@@ -1,37 +1,252 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, Loader2, MapPin, Search, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Loader2,
+  MapPin,
+  Search,
+  X,
+} from "lucide-react";
 
 import { ApiError } from "@/lib/api";
 import { useAppState } from "@/lib/app-state";
+import { useLocale } from "@/lib/i18n";
 
-const DEFAULT_SLOTS = [
-  { suffix: "01", dayOfWeek: "Thứ 2 & Thứ 4", slot: "Slot 1 (07:00 - 09:15)" },
-  { suffix: "02", dayOfWeek: "Thứ 2 & Thứ 4", slot: "Slot 2 (09:30 - 11:45)" },
-  { suffix: "03", dayOfWeek: "Thứ 3 & Thứ 5", slot: "Slot 3 (12:30 - 14:45)" },
-  { suffix: "04", dayOfWeek: "Thứ 3 & Thứ 5", slot: "Slot 4 (15:00 - 17:15)" },
+const DAY_OPTIONS = [
+  { key: "T2", short: "T2", fullVi: "Thứ 2", shortEn: "Mon" },
+  { key: "T3", short: "T3", fullVi: "Thứ 3", shortEn: "Tue" },
+  { key: "T4", short: "T4", fullVi: "Thứ 4", shortEn: "Wed" },
+  { key: "T5", short: "T5", fullVi: "Thứ 5", shortEn: "Thu" },
+  { key: "T6", short: "T6", fullVi: "Thứ 6", shortEn: "Fri" },
+  { key: "T7", short: "T7", fullVi: "Thứ 7", shortEn: "Sat" },
+] as const;
+
+type DayKey = (typeof DAY_OPTIONS)[number]["key"];
+
+const DAY_ORDER: Record<DayKey, number> = {
+  T2: 0,
+  T3: 1,
+  T4: 2,
+  T5: 3,
+  T6: 4,
+  T7: 5,
+};
+
+interface SlotTemplate {
+  key: string;
+  label: string;
+  timeRange: string;
+  apiValue: string;
+}
+
+const DEFAULT_SLOTS: SlotTemplate[] = [
+  { key: "1", label: "Slot 1", timeRange: "07:00 - 09:15", apiValue: "Slot 1 (07:00 - 09:15)" },
+  { key: "2", label: "Slot 2", timeRange: "09:30 - 11:45", apiValue: "Slot 2 (09:30 - 11:45)" },
+  { key: "3", label: "Slot 3", timeRange: "12:30 - 14:45", apiValue: "Slot 3 (12:30 - 14:45)" },
+  { key: "4", label: "Slot 4", timeRange: "15:00 - 17:15", apiValue: "Slot 4 (15:00 - 17:15)" },
+  { key: "5", label: "Slot 5", timeRange: "17:30 - 19:45", apiValue: "Slot 5 (17:30 - 19:45)" },
 ];
 
-const VOVINAM_SLOTS = [
-  { suffix: "01", dayOfWeek: "Thứ 2 & Thứ 4", slot: "Slot 1 (07:00 - 08:30)" },
-  { suffix: "02", dayOfWeek: "Thứ 2 & Thứ 4", slot: "Slot 2 (08:45 - 10:15)" },
-  { suffix: "03", dayOfWeek: "Thứ 2 & Thứ 4", slot: "Slot 3 (10:30 - 12:00)" },
-  { suffix: "04", dayOfWeek: "Thứ 3 & Thứ 5", slot: "Slot 4 (12:30 - 14:00)" },
-  { suffix: "05", dayOfWeek: "Thứ 3 & Thứ 5", slot: "Slot 5 (14:15 - 15:45)" },
-  { suffix: "06", dayOfWeek: "Thứ 3 & Thứ 5", slot: "Slot 6 (16:00 - 17:30)" },
+const VOVINAM_SLOTS: SlotTemplate[] = [
+  { key: "1", label: "Slot 1", timeRange: "07:00 - 08:30", apiValue: "Slot 1 (07:00 - 08:30)" },
+  { key: "2", label: "Slot 2", timeRange: "08:45 - 10:15", apiValue: "Slot 2 (08:45 - 10:15)" },
+  { key: "3", label: "Slot 3", timeRange: "10:30 - 12:00", apiValue: "Slot 3 (10:30 - 12:00)" },
+  { key: "4", label: "Slot 4", timeRange: "12:30 - 14:00", apiValue: "Slot 4 (12:30 - 14:00)" },
+  { key: "5", label: "Slot 5", timeRange: "14:15 - 15:45", apiValue: "Slot 5 (14:15 - 15:45)" },
+  { key: "6", label: "Slot 6", timeRange: "16:00 - 17:30", apiValue: "Slot 6 (16:00 - 17:30)" },
 ];
+
+function getIsoDateOffset(daysFromNow: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatDaysForApi(days: DayKey[]): string {
+  const sorted = [...days].sort((a, b) => DAY_ORDER[a] - DAY_ORDER[b]);
+  const labels = sorted.map(
+    (k) => DAY_OPTIONS.find((d) => d.key === k)?.fullVi ?? k,
+  );
+  if (labels.length === 0) return "";
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} & ${labels[1]}`;
+  return labels.join(", ");
+}
+
+function toggleDayKey(prev: DayKey[], key: DayKey): DayKey[] {
+  if (prev.includes(key)) {
+    return prev.filter((k) => k !== key);
+  }
+  return [...prev, key].sort((a, b) => DAY_ORDER[a] - DAY_ORDER[b]);
+}
+
+function SchedulePicker({
+  idPrefix,
+  selectedDays,
+  onToggleDay,
+  selectedSlotKey,
+  onSelectSlot,
+  slots,
+  required,
+  disabled,
+  allowDeselectSlot,
+  isEn,
+}: {
+  idPrefix: string;
+  selectedDays: DayKey[];
+  onToggleDay: (key: DayKey) => void;
+  selectedSlotKey: string;
+  onSelectSlot: (key: string) => void;
+  slots: SlotTemplate[];
+  required?: boolean;
+  disabled?: boolean;
+  allowDeselectSlot?: boolean;
+  isEn: boolean;
+}) {
+  const pickedSlot = slots.find((s) => s.key === selectedSlotKey);
+  const daysPreview = formatDaysForApi(selectedDays);
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 dark:border-slate-700/80 dark:bg-slate-800/40">
+      <div>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span
+            id={`${idPrefix}-days-label`}
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300"
+          >
+            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+            {isEn ? "Study days" : "Ngày học"}
+            {required && <span className="text-rose-500">*</span>}
+          </span>
+          <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            {selectedDays.length > 0
+              ? isEn
+                ? `${selectedDays.length} selected`
+                : `Đã chọn ${selectedDays.length} buổi`
+              : isEn
+                ? "Pick 1 or more"
+                : "Chọn 1 hoặc nhiều ngày"}
+          </span>
+        </div>
+        <div
+          role="group"
+          aria-labelledby={`${idPrefix}-days-label`}
+          className="grid grid-cols-6 gap-1.5"
+        >
+          {DAY_OPTIONS.map((day) => {
+            const active = selectedDays.includes(day.key);
+            return (
+              <button
+                key={day.key}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() => onToggleDay(day.key)}
+                className={`rounded-lg border py-1.5 text-center text-xs font-semibold transition-all disabled:opacity-50 ${
+                  active
+                    ? "border-orange-500 bg-orange-500 text-white shadow-xs"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-orange-500/50 dark:hover:text-orange-300"
+                }`}
+              >
+                {isEn ? day.shortEn : day.short}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <span
+          id={`${idPrefix}-slot-label`}
+          className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300"
+        >
+          <Clock className="h-3.5 w-3.5 text-slate-400" />
+          {isEn ? "Time slot" : "Ca học (Slot)"}
+          {required && <span className="text-rose-500">*</span>}
+        </span>
+        <div
+          role="radiogroup"
+          aria-labelledby={`${idPrefix}-slot-label`}
+          className="grid grid-cols-2 gap-1.5"
+        >
+          {slots.map((slot) => {
+            const active = selectedSlotKey === slot.key;
+            return (
+              <button
+                key={slot.key}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={disabled}
+                onClick={() =>
+                  onSelectSlot(allowDeselectSlot && active ? "" : slot.key)
+                }
+                className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-all disabled:opacity-50 ${
+                  active
+                    ? "border-orange-500 bg-orange-50 text-orange-700 ring-1 ring-orange-500/30 dark:border-orange-500 dark:bg-orange-500/20 dark:text-orange-200"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-orange-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-orange-500/50"
+                }`}
+              >
+                <span className="text-xs font-bold leading-tight">
+                  {slot.label}
+                </span>
+                <span
+                  className={`text-[11px] leading-tight ${
+                    active
+                      ? "text-orange-600/90 dark:text-orange-300/90"
+                      : "text-slate-500 dark:text-slate-400"
+                  }`}
+                >
+                  {slot.timeRange}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {daysPreview && pickedSlot && (
+        <div className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+          <span className="truncate">
+            {daysPreview} • {pickedSlot.apiValue}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function CreateRequestForm({
   onCreated,
   onCancel,
   initialCourseCode,
+  initialCurrentClassCode,
+  initialNote,
+  isFirstRequest,
 }: {
-  onCreated?: () => void;
+  onCreated?: (created: { courseCode: string; courseName: string }) => void;
   onCancel?: () => void;
   initialCourseCode?: string;
+  initialCurrentClassCode?: string;
+  initialNote?: string;
+  isFirstRequest?: boolean;
 }) {
   const { student, semesters, courses, addRequest } = useAppState();
+  const { locale } = useLocale();
+  const isEn = locale === "en";
+  const formUid = useId();
+
+  const todayIso = useMemo(() => getIsoDateOffset(0), []);
+  const defaultExpiresIso = useMemo(() => getIsoDateOffset(14), []);
 
   const [semesterIdOverride, setSemesterIdOverride] = useState<string | null>(
     null,
@@ -53,10 +268,14 @@ export function CreateRequestForm({
 
   const [courseSearch, setCourseSearch] = useState("");
   const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(0);
   const [courseIdOverride, setCourseIdOverride] = useState<string | null>(null);
   const coursePickerRef = useRef<HTMLDivElement>(null);
+  const courseSearchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!courseDropdownOpen) return;
+    courseSearchInputRef.current?.focus();
     const handleClickOutside = (e: MouseEvent) => {
       if (
         coursePickerRef.current &&
@@ -67,7 +286,7 @@ export function CreateRequestForm({
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [courseDropdownOpen]);
 
   const filteredCourses = useMemo(() => {
     const q = courseSearch.trim().toLowerCase();
@@ -77,6 +296,11 @@ export function CreateRequestForm({
         c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q),
     );
   }, [courseSearch, courses]);
+
+  const visibleCourses = useMemo(
+    () => filteredCourses.slice(0, 80),
+    [filteredCourses],
+  );
 
   const courseId = useMemo(() => {
     if (courseIdOverride && courses.some((c) => c.id === courseIdOverride)) {
@@ -96,39 +320,65 @@ export function CreateRequestForm({
     [courses, courseId],
   );
 
+  const isVovinam = Boolean(
+    selectedCourse?.code.toUpperCase().startsWith("VOV"),
+  );
   const slotTemplates = useMemo(
-    () =>
-      selectedCourse?.code.toUpperCase().startsWith("VOV")
-        ? VOVINAM_SLOTS
-        : DEFAULT_SLOTS,
-    [selectedCourse],
+    () => (isVovinam ? VOVINAM_SLOTS : DEFAULT_SLOTS),
+    [isVovinam],
   );
 
+  const [classCodeTouched, setClassCodeTouched] = useState(
+    Boolean(initialCurrentClassCode),
+  );
   const [currentClassCodeInput, setCurrentClassCodeInput] = useState(
-    () => student.className || "",
+    () => initialCurrentClassCode || student.className || "",
   );
   const [targetClassCodeInput, setTargetClassCodeInput] = useState("");
-  const [currentSlotIdx, setCurrentSlotIdx] = useState<string>("");
-  const [targetSlotIdx, setTargetSlotIdx] = useState<string>("");
-  const [note, setNote] = useState("");
-  const [expiresAt, setExpiresAt] = useState("2027-02-01");
+  const [currentDays, setCurrentDays] = useState<DayKey[]>([]);
+  const [currentSlotKey, setCurrentSlotKey] = useState("");
+  const [targetDays, setTargetDays] = useState<DayKey[]>([]);
+  const [targetSlotKey, setTargetSlotKey] = useState("");
+  const [note, setNote] = useState(initialNote || "");
+  const [expiresAt, setExpiresAt] = useState(defaultExpiresIso);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Sync student.className if auth profile finishes loading after mount
+  useEffect(() => {
+    if (!classCodeTouched && !currentClassCodeInput && student.className) {
+      queueMicrotask(() => setCurrentClassCodeInput(student.className || ""));
+    }
+  }, [student.className, classCodeTouched, currentClassCodeInput]);
 
   const handleCourseSelect = (newCourseId: string) => {
     setCourseIdOverride(newCourseId);
     setCourseSearch("");
+    setHighlightedIdx(0);
     setCourseDropdownOpen(false);
     setTargetClassCodeInput("");
-    setCurrentSlotIdx("");
-    setTargetSlotIdx("");
+    setCurrentDays([]);
+    setCurrentSlotKey("");
+    setTargetDays([]);
+    setTargetSlotKey("");
     setError("");
   };
 
   const handleSemesterChange = (newSemesterId: string) => {
     setSemesterIdOverride(newSemesterId);
     setTargetClassCodeInput("");
+    setTargetDays([]);
+    setTargetSlotKey("");
     setError("");
+  };
+
+  const handleTargetClassChange = (raw: string) => {
+    const upper = raw.toUpperCase();
+    setTargetClassCodeInput(upper);
+    if (!upper.trim()) {
+      setTargetDays([]);
+      setTargetSlotKey("");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,32 +389,79 @@ export function CreateRequestForm({
     const targCode = targetClassCodeInput.trim().toUpperCase();
 
     if (!semester || !course) {
-      setError("Vui lòng chọn học kỳ và môn học.");
+      setError(
+        isEn
+          ? "Please select a semester and course."
+          : "Vui lòng chọn học kỳ và môn học.",
+      );
       return;
     }
     if (!currCode) {
-      setError("Vui lòng nhập mã lớp hiện tại của bạn.");
+      setError(
+        isEn
+          ? "Please enter your current class code."
+          : "Vui lòng nhập mã lớp hiện tại của bạn.",
+      );
       return;
     }
-    if (currentSlotIdx === "") {
-      setError("Vui lòng chọn slot học hiện tại của bạn.");
+    if (currentDays.length === 0) {
+      setError(
+        isEn
+          ? "Please pick at least one study day for your current class."
+          : "Vui lòng chọn ngày học hiện tại của bạn.",
+      );
+      return;
+    }
+    const pickedCurrSlot = slotTemplates.find((s) => s.key === currentSlotKey);
+    if (!pickedCurrSlot) {
+      setError(
+        isEn
+          ? "Please select your current time slot."
+          : "Vui lòng chọn ca học (slot) hiện tại của bạn.",
+      );
       return;
     }
     if (targCode && currCode === targCode) {
-      setError("Lớp hiện tại và lớp mong muốn không được trùng nhau.");
+      setError(
+        isEn
+          ? "Current class and desired class cannot be the same."
+          : "Lớp hiện tại và lớp mong muốn không được trùng nhau.",
+      );
       return;
     }
 
-    const pickedCurrSlot = slotTemplates[Number(currentSlotIdx)];
-    const pickedTargSlot =
-      targCode && targetSlotIdx !== ""
-        ? slotTemplates[Number(targetSlotIdx)]
-        : undefined;
+    const hasTargetDays = targetDays.length > 0;
+    const hasTargetSlot = targetSlotKey !== "";
+    if (targCode && hasTargetDays !== hasTargetSlot) {
+      setError(
+        isEn
+          ? "For the desired class schedule, please select both study days and time slot, or leave both empty."
+          : "Với lịch lớp mong muốn, hãy chọn đủ cả ngày học và slot, hoặc bỏ chọn cả hai.",
+      );
+      return;
+    }
 
-    const currentScheduleText = `${pickedCurrSlot.dayOfWeek} • ${pickedCurrSlot.slot}`;
+    if (expiresAt && expiresAt < todayIso) {
+      setError(
+        isEn
+          ? "Expiration date cannot be in the past."
+          : "Thời hạn yêu cầu không thể là ngày trong quá khứ.",
+      );
+      return;
+    }
+
+    const currDaysText = formatDaysForApi(currentDays);
+    const currentScheduleText = `${currDaysText} • ${pickedCurrSlot.apiValue}`;
+
+    const pickedTargSlot =
+      targCode && hasTargetSlot
+        ? slotTemplates.find((s) => s.key === targetSlotKey)
+        : undefined;
+    const targDaysText =
+      targCode && hasTargetDays ? formatDaysForApi(targetDays) : undefined;
     const targetScheduleText =
-      targCode && pickedTargSlot
-        ? `${pickedTargSlot.dayOfWeek} • ${pickedTargSlot.slot}`
+      targCode && targDaysText && pickedTargSlot
+        ? `${targDaysText} • ${pickedTargSlot.apiValue}`
         : undefined;
 
     setError("");
@@ -179,70 +476,95 @@ export function CreateRequestForm({
         currentClassId: `cls-custom-${currCode}`,
         currentClassCode: currCode,
         currentScheduleText,
-        currentDayOfWeek: pickedCurrSlot.dayOfWeek,
-        currentSlot: pickedCurrSlot.slot,
+        currentDayOfWeek: currDaysText,
+        currentSlot: pickedCurrSlot.apiValue,
         targetClassId: targCode ? `cls-custom-${targCode}` : undefined,
         targetClassCode: targCode || undefined,
         targetScheduleText,
-        targetDayOfWeek: pickedTargSlot?.dayOfWeek,
-        targetSlot: pickedTargSlot?.slot,
+        targetDayOfWeek: targDaysText,
+        targetSlot: pickedTargSlot?.apiValue,
         note: note.trim() || undefined,
         expiresAt,
       });
       setNote("");
       setTargetClassCodeInput("");
-      setTargetSlotIdx("");
-      onCreated?.();
+      setTargetDays([]);
+      setTargetSlotKey("");
+      setCurrentDays([]);
+      setCurrentSlotKey("");
+      onCreated?.({ courseCode: course.code, courseName: course.name });
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Không thể tạo yêu cầu đổi lớp. Vui lòng thử lại.",
+          : isEn
+            ? "Could not create swap request. Please try again."
+            : "Không thể tạo yêu cầu đổi lớp. Vui lòng thử lại.",
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const courseDisplayValue = courseDropdownOpen
-    ? courseSearch
-    : selectedCourse
-      ? `${selectedCourse.code} — ${selectedCourse.name}`
-      : courseSearch;
+  const hasTargetClass = targetClassCodeInput.trim().length > 0;
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 rounded-2xl border border-orange-200 bg-white p-6 shadow-sm dark:border-orange-500/35 dark:bg-slate-900"
+      noValidate
+      className="space-y-5 rounded-2xl border border-orange-200 bg-white p-5 shadow-sm dark:border-orange-500/35 dark:bg-slate-900 sm:p-6"
     >
       <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
         <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-          Tạo yêu cầu đổi lớp mới
+          {isEn ? "Create New Swap Request" : "Tạo yêu cầu đổi lớp mới"}
         </h2>
+        {isFirstRequest && (
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {isEn
+              ? "You don't have any swap requests yet. Fill out the form below to post your first one."
+              : "Bạn chưa có yêu cầu nào. Điền nhanh thông tin lớp và lịch học bên dưới để bắt đầu tìm người đổi lớp."}
+          </p>
+        )}
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-200">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-200"
+        >
           {error}
         </div>
       )}
 
+      {/* Campus & Semester */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Cơ sở (Campus)
+            {isEn ? "Campus" : "Cơ sở (Campus)"}
           </label>
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <MapPin className="h-4 w-4 shrink-0 text-orange-500" />
-            <span className="font-semibold">{student.campusName}</span>
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <span className="flex min-w-0 items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-orange-500" />
+              <span className="truncate font-semibold">{student.campusName}</span>
+            </span>
+            <Link
+              href="/profile"
+              className="shrink-0 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
+            >
+              {isEn ? "Change" : "Đổi cơ sở"}
+            </Link>
           </div>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Học kỳ
+          <label
+            htmlFor={`${formUid}-semester`}
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            {isEn ? "Semester" : "Học kỳ"}
           </label>
           <select
+            id={`${formUid}-semester`}
             value={semesterId}
             onChange={(e) => handleSemesterChange(e.target.value)}
             disabled={submitting}
@@ -257,190 +579,285 @@ export function CreateRequestForm({
         </div>
       </div>
 
+      {/* Course Picker (keeps selected course visible while searching) */}
       <div className="space-y-1.5" ref={coursePickerRef}>
-        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-          Môn học ({courses.length} môn)
+        <label
+          id={`${formUid}-course-label`}
+          className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+        >
+          {isEn
+            ? `Course (${courses.length} courses)`
+            : `Môn học (${courses.length} môn)`}
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={courseDisplayValue}
-            onFocus={() => {
-              setCourseSearch("");
-              setCourseDropdownOpen(true);
-            }}
-            onChange={(e) => {
-              setCourseSearch(e.target.value);
-              setCourseDropdownOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                setCourseDropdownOpen(false);
-              } else if (e.key === "Enter" && courseDropdownOpen && filteredCourses.length > 0) {
-                e.preventDefault();
-                handleCourseSelect(filteredCourses[0].id);
-              }
-            }}
-            placeholder={
-              selectedCourse
-                ? `${selectedCourse.code} — ${selectedCourse.name} (gõ để tìm môn khác)`
-                : "Nhập mã môn hoặc tên môn (VD: MAI391, PRF192, VOV112...)"
-            }
+          <button
+            type="button"
             disabled={submitting}
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-14 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
-          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
-            {(courseSearch || courseDropdownOpen) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCourseSearch("");
-                  setCourseDropdownOpen(true);
-                }}
-                aria-label="Xóa tìm kiếm môn học"
-                className="rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                if (!courseDropdownOpen) setCourseSearch("");
-                setCourseDropdownOpen((v) => !v);
-              }}
-              aria-label="Mở danh sách môn học"
-              className="rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            >
-              <ChevronDown className="h-4 w-4" />
-            </button>
-          </div>
+            aria-labelledby={`${formUid}-course-label`}
+            aria-haspopup="listbox"
+            aria-expanded={courseDropdownOpen}
+            onClick={() => {
+              setCourseDropdownOpen((v) => !v);
+              setHighlightedIdx(0);
+            }}
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
+          >
+            <span className="truncate">
+              {selectedCourse ? (
+                <>
+                  <span className="font-bold text-slate-900 dark:text-slate-100">
+                    {selectedCourse.code}
+                  </span>
+                  <span className="text-slate-400"> — </span>
+                  <span className="text-slate-700 dark:text-slate-200">
+                    {selectedCourse.name}
+                  </span>
+                </>
+              ) : (
+                <span className="text-slate-400">
+                  {isEn ? "Select a course..." : "Chọn môn học..."}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                courseDropdownOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
           {courseDropdownOpen && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
-              {filteredCourses.length === 0 ? (
-                <div className="px-3.5 py-3 text-xs text-slate-500 dark:text-slate-400">
-                  Không tìm thấy môn học phù hợp với &ldquo;{courseSearch}&rdquo;
-                </div>
-              ) : (
-                filteredCourses.slice(0, 80).map((c) => {
-                  const isSelected = c.id === courseId;
-                  return (
+            <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
+              <div className="border-b border-slate-100 p-2 dark:border-slate-700">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    ref={courseSearchInputRef}
+                    type="text"
+                    value={courseSearch}
+                    onChange={(e) => {
+                      setCourseSearch(e.target.value);
+                      setHighlightedIdx(0);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setCourseDropdownOpen(false);
+                      } else if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setHighlightedIdx((prev) =>
+                          visibleCourses.length === 0
+                            ? 0
+                            : (prev + 1) % visibleCourses.length,
+                        );
+                      } else if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        setHighlightedIdx((prev) =>
+                          visibleCourses.length === 0
+                            ? 0
+                            : (prev - 1 + visibleCourses.length) %
+                              visibleCourses.length,
+                        );
+                      } else if (
+                        e.key === "Enter" &&
+                        visibleCourses.length > 0
+                      ) {
+                        e.preventDefault();
+                        const chosen =
+                          visibleCourses[highlightedIdx] || visibleCourses[0];
+                        if (chosen) handleCourseSelect(chosen.id);
+                      }
+                    }}
+                    placeholder={
+                      isEn
+                        ? "Search by code or name (e.g. MAI391, PRF192, VOV112...)"
+                        : "Gõ mã môn hoặc tên môn (VD: MAI391, PRF192, VOV112...)"
+                    }
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs outline-none focus:border-orange-500 focus:bg-white dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                  {courseSearch && (
                     <button
-                      key={c.id}
                       type="button"
-                      onClick={() => handleCourseSelect(c.id)}
-                      className={`flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors hover:bg-orange-50 dark:hover:bg-orange-500/15 ${
-                        isSelected
-                          ? "bg-orange-50/80 font-semibold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"
-                          : "text-slate-700 dark:text-slate-200"
-                      }`}
+                      onClick={() => {
+                        setCourseSearch("");
+                        setHighlightedIdx(0);
+                        courseSearchInputRef.current?.focus();
+                      }}
+                      aria-label={isEn ? "Clear search" : "Xóa tìm kiếm"}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                     >
-                      <span>
-                        <span className="font-bold">{c.code}</span>
-                        <span className="text-slate-400"> — </span>
-                        <span>{c.name}</span>
-                      </span>
-                      {isSelected && (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-orange-500" />
-                      )}
+                      <X className="h-3.5 w-3.5" />
                     </button>
-                  );
-                })
+                  )}
+                </div>
+              </div>
+
+              <div
+                role="listbox"
+                aria-labelledby={`${formUid}-course-label`}
+                className="max-h-60 overflow-y-auto"
+              >
+                {visibleCourses.length === 0 ? (
+                  <div className="px-3.5 py-3 text-xs text-slate-500 dark:text-slate-400">
+                    {isEn
+                      ? `No courses matching "${courseSearch}"`
+                      : `Không tìm thấy môn học phù hợp với "${courseSearch}"`}
+                  </div>
+                ) : (
+                  visibleCourses.map((c, idx) => {
+                    const isSelected = c.id === courseId;
+                    const isHighlighted = idx === highlightedIdx;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseEnter={() => setHighlightedIdx(idx)}
+                        onClick={() => handleCourseSelect(c.id)}
+                        className={`flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors ${
+                          isSelected
+                            ? "bg-orange-50 font-semibold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"
+                            : isHighlighted
+                              ? "bg-slate-100 text-slate-900 dark:bg-slate-700/70 dark:text-slate-100"
+                              : "text-slate-700 hover:bg-orange-50/70 dark:text-slate-200 dark:hover:bg-orange-500/15"
+                        }`}
+                      >
+                        <span className="truncate">
+                          <span className="font-bold">{c.code}</span>
+                          <span className="text-slate-400"> — </span>
+                          <span>{c.name}</span>
+                        </span>
+                        {isSelected && (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-orange-500" />
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {filteredCourses.length > 80 && (
+                <div className="border-t border-slate-100 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
+                  {isEn
+                    ? `Showing 80 of ${filteredCourses.length} courses — type to narrow down.`
+                    : `Đang hiển thị 80 / ${filteredCourses.length} môn — hãy gõ thêm để thu hẹp.`}
+                </div>
               )}
             </div>
           )}
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Lớp hiện tại của bạn <span className="text-rose-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={currentClassCodeInput}
-            autoCapitalize="characters"
-            onChange={(e) =>
-              setCurrentClassCodeInput(e.target.value.toUpperCase())
-            }
-            placeholder="VD: AI21A01, SE1801..."
-            disabled={submitting}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
+      {/* Current Class & Desired Class */}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-2.5">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-              Slot học hiện tại <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={currentSlotIdx}
-              onChange={(e) => setCurrentSlotIdx(e.target.value)}
-              disabled={submitting}
-              required
-              aria-label="Slot học hiện tại (bắt buộc)"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            <label
+              htmlFor={`${formUid}-current-class`}
+              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
             >
-              <option value="">Chọn slot học hiện tại (bắt buộc)...</option>
-              {slotTemplates.map((s, idx) => (
-                <option key={`cslot-${s.suffix}`} value={String(idx)}>
-                  {s.dayOfWeek} • {s.slot}
-                </option>
-              ))}
-            </select>
+              {isEn ? "Your current class" : "Lớp hiện tại của bạn"}{" "}
+              <span className="text-rose-500">*</span>
+            </label>
+            <input
+              id={`${formUid}-current-class`}
+              type="text"
+              value={currentClassCodeInput}
+              autoCapitalize="characters"
+              onChange={(e) => {
+                setClassCodeTouched(true);
+                setCurrentClassCodeInput(e.target.value.toUpperCase());
+              }}
+              placeholder="VD: AI21A01, SE1801..."
+              disabled={submitting}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
           </div>
+
+          <SchedulePicker
+            idPrefix={`${formUid}-curr`}
+            selectedDays={currentDays}
+            onToggleDay={(k) => setCurrentDays((prev) => toggleDayKey(prev, k))}
+            selectedSlotKey={currentSlotKey}
+            onSelectSlot={setCurrentSlotKey}
+            slots={slotTemplates}
+            required
+            disabled={submitting}
+            isEn={isEn}
+          />
         </div>
 
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
-              Lớp mong muốn chuyển sang
-            </label>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              Không bắt buộc
-            </span>
-          </div>
-          <input
-            type="text"
-            value={targetClassCodeInput}
-            autoCapitalize="characters"
-            onChange={(e) =>
-              setTargetClassCodeInput(e.target.value.toUpperCase())
-            }
-            placeholder="Để trống nếu muốn đổi sang lớp khác bất kỳ (VD: AI21A02)"
-            disabled={submitting}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
+        <div className="space-y-2.5">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
-              Slot mong muốn (không bắt buộc)
-            </label>
-            <select
-              value={targetSlotIdx}
-              onChange={(e) => setTargetSlotIdx(e.target.value)}
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+              <label
+                htmlFor={`${formUid}-target-class`}
+                className="text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                {isEn ? "Desired class" : "Lớp mong muốn chuyển sang"}
+              </label>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {isEn ? "Optional" : "Không bắt buộc"}
+              </span>
+            </div>
+            <input
+              id={`${formUid}-target-class`}
+              type="text"
+              value={targetClassCodeInput}
+              autoCapitalize="characters"
+              onChange={(e) => handleTargetClassChange(e.target.value)}
+              placeholder={
+                isEn
+                  ? "Leave blank for any other class (e.g. AI21A02)"
+                  : "Để trống nếu đổi sang lớp khác bất kỳ (VD: AI21A02)"
+              }
               disabled={submitting}
-              aria-label="Khung giờ lớp mong muốn (tùy chọn)"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              <option value="">Slot mong muốn (không bắt buộc)</option>
-              {slotTemplates.map((s, idx) => (
-                <option key={`tslot-${s.suffix}`} value={String(idx)}>
-                  {s.dayOfWeek} • {s.slot}
-                </option>
-              ))}
-            </select>
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
           </div>
+
+          {hasTargetClass ? (
+            <SchedulePicker
+              idPrefix={`${formUid}-target`}
+              selectedDays={targetDays}
+              onToggleDay={(k) => setTargetDays((prev) => toggleDayKey(prev, k))}
+              selectedSlotKey={targetSlotKey}
+              onSelectSlot={setTargetSlotKey}
+              slots={slotTemplates}
+              disabled={submitting}
+              allowDeselectSlot
+              isEn={isEn}
+            />
+          ) : (
+            <div className="flex h-[calc(100%-4.25rem)] min-h-[120px] flex-col justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-4 text-xs leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-800/30 dark:text-slate-400">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">
+                {isEn
+                  ? "Open to any compatible class"
+                  : "Đang mở nhận mọi lớp khác cùng môn"}
+              </p>
+              <p className="mt-1">
+                {isEn
+                  ? "Enter a specific class code above if you want to pin its study days & slot. To request a preferred time of day (e.g. afternoon), mention it in the note below."
+                  : "Nhập mã lớp cụ thể ở trên nếu bạn muốn chọn thêm ngày học & slot mong muốn. Nếu chỉ muốn đổi theo buổi (VD: buổi chiều), hãy ghi ở phần Ghi chú bên dưới."}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Expiry Date & Note */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Thời hạn yêu cầu
+          <label
+            htmlFor={`${formUid}-expires`}
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            {isEn ? "Request expiration date" : "Thời hạn yêu cầu"}
           </label>
           <input
+            id={`${formUid}-expires`}
             type="date"
+            min={todayIso}
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
             disabled={submitting}
@@ -449,15 +866,23 @@ export function CreateRequestForm({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Ghi chú tùy chọn
+          <label
+            htmlFor={`${formUid}-note`}
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            {isEn ? "Optional note" : "Ghi chú tùy chọn"}
           </label>
           <input
+            id={`${formUid}-note`}
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             disabled={submitting}
-            placeholder="VD: Trùng lịch thực tập buổi sáng..."
+            placeholder={
+              isEn
+                ? "e.g. Morning internship conflict, prefer afternoon slot..."
+                : "VD: Trùng lịch thực tập buổi sáng, ưu tiên slot chiều..."
+            }
             className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </div>
@@ -471,7 +896,7 @@ export function CreateRequestForm({
             disabled={submitting}
             className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            Đóng
+            {isEn ? "Close" : "Đóng"}
           </button>
         )}
         <button
@@ -484,7 +909,13 @@ export function CreateRequestForm({
           ) : (
             <CheckCircle2 className="h-4 w-4" />
           )}
-          {submitting ? "Đang đăng..." : "Đăng yêu cầu"}
+          {submitting
+            ? isEn
+              ? "Posting..."
+              : "Đang đăng..."
+            : isEn
+              ? "Post Request"
+              : "Đăng yêu cầu"}
         </button>
       </div>
     </form>

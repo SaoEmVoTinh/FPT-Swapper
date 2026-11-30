@@ -345,6 +345,10 @@ interface AppStateContextValue {
   requests: SwapRequest[];
   /** Creates a request. When logged in it is saved to the database; throws ApiError on failure. */
   addRequest: (req: Omit<SwapRequest, "id" | "studentId" | "status" | "createdAt">) => Promise<void>;
+  updateRequest: (
+    id: string,
+    patch: { note?: string | null; expiresAt?: string | null }
+  ) => Promise<void>;
   updateRequestStatus: (id: string, status: SwapRequestStatus) => Promise<void>;
   discoverCards: DiscoverCard[];
   swipeCard: (
@@ -982,6 +986,43 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setRequests((prev) => [newReq, ...prev]);
   };
 
+  const updateRequest = async (
+    id: string,
+    patch: { note?: string | null; expiresAt?: string | null }
+  ) => {
+    if (backendAuthed) {
+      const body: Record<string, unknown> = {};
+      if ("note" in patch) {
+        body.note = patch.note?.trim() ? patch.note.trim() : null;
+      }
+      if ("expiresAt" in patch) {
+        body.expires_at = patch.expiresAt ? `${patch.expiresAt}T23:59:59Z` : null;
+      }
+      try {
+        await apiFetch(`/class-swap/requests/${id}`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        });
+      } catch (err) {
+        reportError(err, "Không thể cập nhật yêu cầu. Vui lòng thử lại.");
+        throw err;
+      }
+      await refreshWorkspace();
+      return;
+    }
+    setRequests((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              ...("note" in patch ? { note: patch.note?.trim() || undefined } : {}),
+              ...("expiresAt" in patch ? { expiresAt: patch.expiresAt || "—" } : {}),
+            }
+          : item
+      )
+    );
+  };
+
   const updateRequestStatus = async (id: string, status: SwapRequestStatus) => {
     if (backendAuthed) {
       try {
@@ -1405,6 +1446,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         updateStudent,
         requests,
         addRequest,
+        updateRequest,
         updateRequestStatus,
         discoverCards,
         swipeCard,
