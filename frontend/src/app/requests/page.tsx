@@ -67,14 +67,14 @@ function formatExpiryDate(iso: string, isEn: boolean): string {
   return isEn ? `${mm}/${dd}/${yyyy}` : `${dd}/${mm}/${yyyy}`;
 }
 
-function getDaysUntil(iso: string): number | null {
-  if (!iso || iso === "—") return null;
+function getDaysUntil(iso: string, todayIso: string): number | null {
+  if (!iso || iso === "—" || !todayIso) return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!match) return null;
-  const target = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  const todayMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayIso.trim());
+  if (!match || !todayMatch) return null;
+  const target = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const today = Date.UTC(Number(todayMatch[1]), Number(todayMatch[2]) - 1, Number(todayMatch[3]));
+  return Math.round((target - today) / (1000 * 60 * 60 * 24));
 }
 
 function buildGuestTimetable(requests: SwapRequest[]): TimetableSlot[] {
@@ -143,7 +143,10 @@ export default function MyRequestsPage() {
   const { locale } = useLocale();
   const isEn = locale === "en";
 
-  const todayIso = useMemo(() => getTodayIso(), []);
+  const [todayIso, setTodayIso] = useState("");
+  useEffect(() => {
+    setTodayIso(getTodayIso());
+  }, []);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -298,7 +301,7 @@ export default function MyRequestsPage() {
 
   const handleSaveEdit = async (reqId: string) => {
     if (busyRequestId) return;
-    if (editExpiresAt && editExpiresAt < todayIso) {
+    if (editExpiresAt && todayIso && editExpiresAt < todayIso) {
       setEditError(
         isEn
           ? "Expiration date cannot be in the past."
@@ -661,7 +664,7 @@ export default function MyRequestsPage() {
               const isEditing = editingId === req.id;
               const isClosed = CLOSED_STATUSES.includes(req.status);
               const matchedItem = matchByRequestId.get(req.id);
-              const daysLeft = getDaysUntil(req.expiresAt);
+              const daysLeft = getDaysUntil(req.expiresAt, todayIso);
               const showExpiringSoon =
                 (req.status === "ACTIVE" || req.status === "PAUSED") &&
                 daysLeft !== null &&
@@ -945,7 +948,7 @@ export default function MyRequestsPage() {
                           <input
                             id={`edit-exp-${req.id}`}
                             type="date"
-                            min={todayIso}
+                            min={todayIso || undefined}
                             value={editExpiresAt}
                             onChange={(e) => setEditExpiresAt(e.target.value)}
                             disabled={isBusy}
