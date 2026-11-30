@@ -77,6 +77,11 @@ export interface StudentProfile {
   noShowCount?: number;
 }
 
+export interface ScheduleEntry {
+  dayOfWeek: string;
+  slot: string;
+}
+
 export interface SwapRequest {
   id: string;
   studentId: string;
@@ -90,11 +95,14 @@ export interface SwapRequest {
   currentScheduleText: string;
   currentDayOfWeek?: string;
   currentSlot?: string;
+  /** One entry per study day; days may have different slots. */
+  currentSchedules?: ScheduleEntry[];
   targetClassId?: string;
   targetClassCode?: string;
   targetScheduleText?: string;
   targetDayOfWeek?: string;
   targetSlot?: string;
+  targetSchedules?: ScheduleEntry[];
   alternativeClassCode?: string;
   note?: string;
   expiresAt: string;

@@ -98,26 +98,30 @@ function buildGuestTimetable(requests: SwapRequest[]): TimetableSlot[] {
       continue;
     }
 
-    const parts = schedText.split("•").map((p) => p.trim());
-    const daysPart = parts[0] || schedText;
-    const slotPart = parts.slice(1).join(" • ") || schedText;
-    const slotNumMatch = /slot\s*(\d+)/i.exec(slotPart);
-    const slotKey = slotNumMatch ? `SLOT_${slotNumMatch[1]}` : slotPart;
+    // Schedule text may contain several groups separated by ";"
+    // e.g. "Thứ 2 & Thứ 4 • Slot 1 (...); Thứ 6 • Slot 3 (...)".
+    for (const group of schedText.split(";")) {
+      const parts = group.split("•").map((p) => p.trim());
+      const daysPart = parts[0] || group;
+      const slotPart = parts.slice(1).join(" • ") || group.trim();
+      const slotNumMatch = /slot\s*(\d+)/i.exec(slotPart);
+      const slotKey = slotNumMatch ? `SLOT_${slotNumMatch[1]}` : slotPart;
 
-    for (const rule of DAY_PARSE_RULES) {
-      if (rule.pattern.test(daysPart)) {
-        slots.push({
-          request_id: req.id,
-          course_code: req.courseCode,
-          course_name: req.courseName,
-          class_code: classCode,
-          semester_name: req.semesterName,
-          day_key: rule.key,
-          day_label: rule.label,
-          slot_key: slotKey,
-          slot_label: slotPart,
-          status: req.status,
-        });
+      for (const rule of DAY_PARSE_RULES) {
+        if (rule.pattern.test(daysPart)) {
+          slots.push({
+            request_id: req.id,
+            course_code: req.courseCode,
+            course_name: req.courseName,
+            class_code: classCode,
+            semester_name: req.semesterName,
+            day_key: rule.key,
+            day_label: rule.label,
+            slot_key: slotKey,
+            slot_label: slotPart,
+            status: req.status,
+          });
+        }
       }
     }
   }
@@ -145,7 +149,7 @@ export default function MyRequestsPage() {
 
   const [todayIso, setTodayIso] = useState("");
   useEffect(() => {
-    setTodayIso(getTodayIso());
+    queueMicrotask(() => setTodayIso(getTodayIso()));
   }, []);
 
   const [showCreateForm, setShowCreateForm] = useState(false);

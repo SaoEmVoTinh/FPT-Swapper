@@ -958,6 +958,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
                 current_class_code: req.currentClassCode,
                 current_day_of_week: req.currentDayOfWeek ?? null,
                 current_slot: req.currentSlot ?? null,
+                current_schedules: (req.currentSchedules ?? []).map((e) => ({
+                  day_of_week: e.dayOfWeek,
+                  slot: e.slot,
+                })),
               }),
           ...(req.targetClassId && uuidRe.test(req.targetClassId)
             ? { target_class_id: req.targetClassId }
@@ -966,6 +970,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
                   target_class_code: req.targetClassCode,
                   target_day_of_week: req.targetDayOfWeek ?? null,
                   target_slot: req.targetSlot ?? null,
+                  target_schedules: (req.targetSchedules ?? []).map((e) => ({
+                    day_of_week: e.dayOfWeek,
+                    slot: e.slot,
+                  })),
                 }
               : {}),
           note: req.note ?? null,

@@ -81,19 +81,98 @@ function formatDaysForApi(days: DayKey[]): string {
   return labels.join(", ");
 }
 
-function toggleDayKey(prev: DayKey[], key: DayKey): DayKey[] {
-  if (prev.includes(key)) {
-    return prev.filter((k) => k !== key);
+interface ScheduleState {
+  days: DayKey[];
+  /** Slot key chosen for each selected day (days can have different slots). */
+  slots: Partial<Record<DayKey, string>>;
+}
+
+const EMPTY_SCHEDULE: ScheduleState = { days: [], slots: {} };
+
+function dayLabel(key: DayKey): string {
+  return DAY_OPTIONS.find((d) => d.key === key)?.fullVi ?? key;
+}
+
+function toggleScheduleDay(prev: ScheduleState, key: DayKey): ScheduleState {
+  if (prev.days.includes(key)) {
+    const nextSlots = { ...prev.slots };
+    delete nextSlots[key];
+    return { days: prev.days.filter((k) => k !== key), slots: nextSlots };
   }
-  return [...prev, key].sort((a, b) => DAY_ORDER[a] - DAY_ORDER[b]);
+  const days = [...prev.days, key].sort((a, b) => DAY_ORDER[a] - DAY_ORDER[b]);
+  // Convenience: a new day inherits the slot of the last picked day.
+  const lastSlot = [...prev.days]
+    .reverse()
+    .map((d) => prev.slots[d])
+    .find(Boolean);
+  return {
+    days,
+    slots: lastSlot ? { ...prev.slots, [key]: lastSlot } : prev.slots,
+  };
+}
+
+function selectScheduleSlot(
+  prev: ScheduleState,
+  day: DayKey,
+  slotKey: string,
+  allowDeselect: boolean,
+): ScheduleState {
+  const nextSlots = { ...prev.slots };
+  if (allowDeselect && nextSlots[day] === slotKey) {
+    delete nextSlots[day];
+  } else {
+    nextSlots[day] = slotKey;
+  }
+  return { ...prev, slots: nextSlots };
+}
+
+function applySlotToAllDays(prev: ScheduleState, slotKey: string): ScheduleState {
+  const nextSlots: Partial<Record<DayKey, string>> = {};
+  for (const d of prev.days) nextSlots[d] = slotKey;
+  return { ...prev, slots: nextSlots };
+}
+
+function isScheduleComplete(state: ScheduleState): boolean {
+  return state.days.length > 0 && state.days.every((d) => Boolean(state.slots[d]));
+}
+
+interface BuiltSchedule {
+  /** One entry per study day (sent to backend). */
+  entries: { dayOfWeek: string; slot: string }[];
+  /** Human text, days sharing a slot are merged: "Thứ 2 & Thứ 4 • Slot 1 (..); Thứ 6 • Slot 3 (..)" */
+  text: string;
+  firstDayOfWeek: string;
+  firstSlot: string;
+}
+
+function buildSchedule(state: ScheduleState, templates: SlotTemplate[]): BuiltSchedule {
+  const entries: BuiltSchedule["entries"] = [];
+  const groups: { slot: SlotTemplate; days: DayKey[] }[] = [];
+  for (const day of state.days) {
+    const slot = templates.find((s) => s.key === state.slots[day]);
+    if (!slot) continue;
+    entries.push({ dayOfWeek: dayLabel(day), slot: slot.apiValue });
+    const group = groups.find((g) => g.slot.key === slot.key);
+    if (group) group.days.push(day);
+    else groups.push({ slot, days: [day] });
+  }
+  const text = groups
+    .map((g) => `${formatDaysForApi(g.days)} • ${g.slot.apiValue}`)
+    .join("; ");
+  return {
+    entries,
+    text,
+    firstDayOfWeek: groups[0] ? formatDaysForApi(groups[0].days) : "",
+    firstSlot: groups[0]?.slot.apiValue ?? "",
+  };
 }
 
 function SchedulePicker({
   idPrefix,
-  selectedDays,
+  state,
   onToggleDay,
-  selectedSlotKey,
   onSelectSlot,
+  onApplyAll,
   slots,
   required,
   disabled,
@@ -101,18 +180,22 @@ function SchedulePicker({
   isEn,
 }: {
   idPrefix: string;
-  selectedDays: DayKey[];
+  state: ScheduleState;
   onToggleDay: (key: DayKey) => void;
-  selectedSlotKey: string;
-  onSelectSlot: (key: string) => void;
+  onSelectSlot: (day: DayKey, slotKey: string) => void;
+  onApplyAll: (slotKey: string) => void;
   slots: SlotTemplate[];
   required?: boolean;
   disabled?: boolean;
   allowDeselectSlot?: boolean;
   isEn: boolean;
 }) {
-  const pickedSlot = slots.find((s) => s.key === selectedSlotKey);
-  const daysPreview = formatDaysForApi(selectedDays);
+  const complete = isScheduleComplete(state);
+  const built = useMemo(() => buildSchedule(state, slots), [state, slots]);
+  const firstSlotKey = state.slots[state.days[0]];
+  const allSame =
+    state.days.length > 1 &&
+    state.days.every((d) => state.slots[d] === firstSlotKey && firstSlotKey);
 
   return (
     <div className="space-y-3 rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 dark:border-slate-700/80 dark:bg-slate-800/40">
@@ -127,10 +210,10 @@ function SchedulePicker({
             {required && <span className="text-rose-500">*</span>}
           </span>
           <span className="text-[11px] text-slate-400 dark:text-slate-500">
-            {selectedDays.length > 0
+            {state.days.length > 0
               ? isEn
-                ? `${selectedDays.length} selected`
-                : `Đã chọn ${selectedDays.length} buổi`
+                ? `${state.days.length} selected`
+                : `Đã chọn ${state.days.length} buổi`
               : isEn
                 ? "Pick 1 or more"
                 : "Chọn 1 hoặc nhiều ngày"}
@@ -142,7 +225,7 @@ function SchedulePicker({
           className="grid grid-cols-6 gap-1.5"
         >
           {DAY_OPTIONS.map((day) => {
-            const active = selectedDays.includes(day.key);
+            const active = state.days.includes(day.key);
             return (
               <button
                 key={day.key}
@@ -163,61 +246,96 @@ function SchedulePicker({
         </div>
       </div>
 
-      <div>
-        <span
-          id={`${idPrefix}-slot-label`}
-          className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300"
-        >
-          <Clock className="h-3.5 w-3.5 text-slate-400" />
-          {isEn ? "Time slot" : "Ca học (Slot)"}
-          {required && <span className="text-rose-500">*</span>}
-        </span>
-        <div
-          role="radiogroup"
-          aria-labelledby={`${idPrefix}-slot-label`}
-          className="grid grid-cols-2 gap-1.5"
-        >
-          {slots.map((slot) => {
-            const active = selectedSlotKey === slot.key;
-            return (
+      {state.days.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <Clock className="h-3.5 w-3.5 text-slate-400" />
+              {isEn ? "Time slot for each day" : "Ca học (Slot) cho từng ngày"}
+              {required && <span className="text-rose-500">*</span>}
+            </span>
+            {state.days.length > 1 && firstSlotKey && !allSame && (
               <button
-                key={slot.key}
                 type="button"
-                role="radio"
-                aria-checked={active}
                 disabled={disabled}
-                onClick={() =>
-                  onSelectSlot(allowDeselectSlot && active ? "" : slot.key)
-                }
-                className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-all disabled:opacity-50 ${
-                  active
-                    ? "border-orange-500 bg-orange-50 text-orange-700 ring-1 ring-orange-500/30 dark:border-orange-500 dark:bg-orange-500/20 dark:text-orange-200"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-orange-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-orange-500/50"
-                }`}
+                onClick={() => onApplyAll(firstSlotKey)}
+                className="text-[11px] font-semibold text-orange-600 hover:underline disabled:opacity-50 dark:text-orange-400"
               >
-                <span className="text-xs font-bold leading-tight">
-                  {slot.label}
-                </span>
-                <span
-                  className={`text-[11px] leading-tight ${
-                    active
-                      ? "text-orange-600/90 dark:text-orange-300/90"
-                      : "text-slate-500 dark:text-slate-400"
-                  }`}
-                >
-                  {slot.timeRange}
-                </span>
+                {isEn ? "Use first day's slot for all" : "Dùng slot ngày đầu cho tất cả"}
               </button>
+            )}
+          </div>
+
+          {state.days.map((day) => {
+            const picked = state.slots[day];
+            return (
+              <div
+                key={day}
+                role="radiogroup"
+                aria-label={`${isEn ? "Slot for" : "Slot của"} ${dayLabel(day)}`}
+                className="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  {dayLabel(day)}
+                  {!picked && (
+                    <span className="font-medium text-rose-500">
+                      {isEn ? "— choose a slot" : "— chọn slot"}
+                    </span>
+                  )}
+                </p>
+                <div className="grid grid-cols-3 gap-1">
+                  {slots.map((slot) => {
+                    const active = picked === slot.key;
+                    return (
+                      <button
+                        key={slot.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        disabled={disabled}
+                        onClick={() => onSelectSlot(day, slot.key)}
+                        className={`flex flex-col items-center rounded-md border px-1 py-1 text-center transition-all disabled:opacity-50 ${
+                          active
+                            ? "border-orange-500 bg-orange-50 text-orange-700 ring-1 ring-orange-500/30 dark:bg-orange-500/20 dark:text-orange-200"
+                            : "border-slate-200 text-slate-700 hover:border-orange-300 dark:border-slate-700 dark:text-slate-200 dark:hover:border-orange-500/50"
+                        }`}
+                      >
+                        <span className="text-[11px] font-bold leading-tight">
+                          {slot.label}
+                        </span>
+                        <span
+                          className={`text-[10px] leading-tight ${
+                            active
+                              ? "text-orange-600/90 dark:text-orange-300/90"
+                              : "text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          {slot.timeRange}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {allowDeselectSlot && picked && (
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    {isEn ? "Tap the selected slot again to clear." : "Bấm lại slot đã chọn để bỏ chọn."}
+                  </p>
+                )}
+              </div>
             );
           })}
         </div>
-      </div>
+      )}
 
-      {daysPreview && pickedSlot && (
-        <div className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-          <span className="truncate">
-            {daysPreview} • {pickedSlot.apiValue}
+      {complete && (
+        <div className="flex items-start gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700">
+          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+          <span className="break-words">
+            {built.text.split("; ").map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
           </span>
         </div>
       )}
@@ -335,10 +453,10 @@ export function CreateRequestForm({
     () => initialCurrentClassCode || student.className || "",
   );
   const [targetClassCodeInput, setTargetClassCodeInput] = useState("");
-  const [currentDays, setCurrentDays] = useState<DayKey[]>([]);
-  const [currentSlotKey, setCurrentSlotKey] = useState("");
-  const [targetDays, setTargetDays] = useState<DayKey[]>([]);
-  const [targetSlotKey, setTargetSlotKey] = useState("");
+  const [currentSchedule, setCurrentSchedule] =
+    useState<ScheduleState>(EMPTY_SCHEDULE);
+  const [targetSchedule, setTargetSchedule] =
+    useState<ScheduleState>(EMPTY_SCHEDULE);
   const [note, setNote] = useState(initialNote || "");
   const [expiresAt, setExpiresAt] = useState(defaultExpiresIso);
   const [error, setError] = useState("");
@@ -357,18 +475,15 @@ export function CreateRequestForm({
     setHighlightedIdx(0);
     setCourseDropdownOpen(false);
     setTargetClassCodeInput("");
-    setCurrentDays([]);
-    setCurrentSlotKey("");
-    setTargetDays([]);
-    setTargetSlotKey("");
+    setCurrentSchedule(EMPTY_SCHEDULE);
+    setTargetSchedule(EMPTY_SCHEDULE);
     setError("");
   };
 
   const handleSemesterChange = (newSemesterId: string) => {
     setSemesterIdOverride(newSemesterId);
     setTargetClassCodeInput("");
-    setTargetDays([]);
-    setTargetSlotKey("");
+    setTargetSchedule(EMPTY_SCHEDULE);
     setError("");
   };
 
@@ -376,8 +491,7 @@ export function CreateRequestForm({
     const upper = raw.toUpperCase();
     setTargetClassCodeInput(upper);
     if (!upper.trim()) {
-      setTargetDays([]);
-      setTargetSlotKey("");
+      setTargetSchedule(EMPTY_SCHEDULE);
     }
   };
 
@@ -404,7 +518,7 @@ export function CreateRequestForm({
       );
       return;
     }
-    if (currentDays.length === 0) {
+    if (currentSchedule.days.length === 0) {
       setError(
         isEn
           ? "Please pick at least one study day for your current class."
@@ -412,12 +526,11 @@ export function CreateRequestForm({
       );
       return;
     }
-    const pickedCurrSlot = slotTemplates.find((s) => s.key === currentSlotKey);
-    if (!pickedCurrSlot) {
+    if (!isScheduleComplete(currentSchedule)) {
       setError(
         isEn
-          ? "Please select your current time slot."
-          : "Vui lòng chọn ca học (slot) hiện tại của bạn.",
+          ? "Please select a time slot for every study day of your current class."
+          : "Vui lòng chọn ca học (slot) cho từng ngày học hiện tại của bạn.",
       );
       return;
     }
@@ -430,13 +543,15 @@ export function CreateRequestForm({
       return;
     }
 
-    const hasTargetDays = targetDays.length > 0;
-    const hasTargetSlot = targetSlotKey !== "";
-    if (targCode && hasTargetDays !== hasTargetSlot) {
+    if (
+      targCode &&
+      targetSchedule.days.length > 0 &&
+      !isScheduleComplete(targetSchedule)
+    ) {
       setError(
         isEn
-          ? "For the desired class schedule, please select both study days and time slot, or leave both empty."
-          : "Với lịch lớp mong muốn, hãy chọn đủ cả ngày học và slot, hoặc bỏ chọn cả hai.",
+          ? "Please select a time slot for every study day of the desired class, or remove those days."
+          : "Hãy chọn slot cho từng ngày học của lớp mong muốn, hoặc bỏ chọn các ngày đó.",
       );
       return;
     }
@@ -450,18 +565,10 @@ export function CreateRequestForm({
       return;
     }
 
-    const currDaysText = formatDaysForApi(currentDays);
-    const currentScheduleText = `${currDaysText} • ${pickedCurrSlot.apiValue}`;
-
-    const pickedTargSlot =
-      targCode && hasTargetSlot
-        ? slotTemplates.find((s) => s.key === targetSlotKey)
-        : undefined;
-    const targDaysText =
-      targCode && hasTargetDays ? formatDaysForApi(targetDays) : undefined;
-    const targetScheduleText =
-      targCode && targDaysText && pickedTargSlot
-        ? `${targDaysText} • ${pickedTargSlot.apiValue}`
+    const currBuilt = buildSchedule(currentSchedule, slotTemplates);
+    const targBuilt =
+      targCode && isScheduleComplete(targetSchedule)
+        ? buildSchedule(targetSchedule, slotTemplates)
         : undefined;
 
     setError("");
@@ -475,23 +582,23 @@ export function CreateRequestForm({
         courseName: course.name,
         currentClassId: `cls-custom-${currCode}`,
         currentClassCode: currCode,
-        currentScheduleText,
-        currentDayOfWeek: currDaysText,
-        currentSlot: pickedCurrSlot.apiValue,
+        currentScheduleText: currBuilt.text,
+        currentDayOfWeek: currBuilt.firstDayOfWeek,
+        currentSlot: currBuilt.firstSlot,
+        currentSchedules: currBuilt.entries,
         targetClassId: targCode ? `cls-custom-${targCode}` : undefined,
         targetClassCode: targCode || undefined,
-        targetScheduleText,
-        targetDayOfWeek: targDaysText,
-        targetSlot: pickedTargSlot?.apiValue,
+        targetScheduleText: targBuilt?.text,
+        targetDayOfWeek: targBuilt?.firstDayOfWeek,
+        targetSlot: targBuilt?.firstSlot,
+        targetSchedules: targBuilt?.entries,
         note: note.trim() || undefined,
         expiresAt,
       });
       setNote("");
       setTargetClassCodeInput("");
-      setTargetDays([]);
-      setTargetSlotKey("");
-      setCurrentDays([]);
-      setCurrentSlotKey("");
+      setTargetSchedule(EMPTY_SCHEDULE);
+      setCurrentSchedule(EMPTY_SCHEDULE);
       onCreated?.({ courseCode: course.code, courseName: course.name });
     } catch (err) {
       setError(
@@ -776,10 +883,18 @@ export function CreateRequestForm({
 
           <SchedulePicker
             idPrefix={`${formUid}-curr`}
-            selectedDays={currentDays}
-            onToggleDay={(k) => setCurrentDays((prev) => toggleDayKey(prev, k))}
-            selectedSlotKey={currentSlotKey}
-            onSelectSlot={setCurrentSlotKey}
+            state={currentSchedule}
+            onToggleDay={(k) =>
+              setCurrentSchedule((prev) => toggleScheduleDay(prev, k))
+            }
+            onSelectSlot={(day, slotKey) =>
+              setCurrentSchedule((prev) =>
+                selectScheduleSlot(prev, day, slotKey, false),
+              )
+            }
+            onApplyAll={(slotKey) =>
+              setCurrentSchedule((prev) => applySlotToAllDays(prev, slotKey))
+            }
             slots={slotTemplates}
             required
             disabled={submitting}
@@ -819,10 +934,18 @@ export function CreateRequestForm({
           {hasTargetClass ? (
             <SchedulePicker
               idPrefix={`${formUid}-target`}
-              selectedDays={targetDays}
-              onToggleDay={(k) => setTargetDays((prev) => toggleDayKey(prev, k))}
-              selectedSlotKey={targetSlotKey}
-              onSelectSlot={setTargetSlotKey}
+              state={targetSchedule}
+              onToggleDay={(k) =>
+                setTargetSchedule((prev) => toggleScheduleDay(prev, k))
+              }
+              onSelectSlot={(day, slotKey) =>
+                setTargetSchedule((prev) =>
+                  selectScheduleSlot(prev, day, slotKey, true),
+                )
+              }
+              onApplyAll={(slotKey) =>
+                setTargetSchedule((prev) => applySlotToAllDays(prev, slotKey))
+              }
               slots={slotTemplates}
               disabled={submitting}
               allowDeselectSlot

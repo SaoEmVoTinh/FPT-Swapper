@@ -23,8 +23,11 @@ from app.modules.matching.schemas import DiscoverItem, MatchResponse
 def schedule_text(cls: AcademicClass | None) -> str:
     if cls is None or not cls.schedules:
         return "Theo TKB trường (FAP)"
-    s = cls.schedules[0]
-    return f"{s.day_of_week} • {s.slot}"
+    # Merge days that share the same slot: "Thứ 2 & Thứ 4 • Slot 1 (..); Thứ 6 • Slot 3 (..)"
+    groups: dict[str, list[str]] = {}
+    for s in cls.schedules:
+        groups.setdefault(s.slot, []).append(s.day_of_week)
+    return "; ".join(f"{' & '.join(days)} • {slot}" for slot, days in groups.items())
 
 
 def display_name(db: Session, student_id: uuid.UUID) -> str:

@@ -6,6 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.common.enums import SwapRequestStatus
 
 
+class ScheduleEntrySchema(BaseModel):
+    day_of_week: str = Field(max_length=40)
+    slot: str = Field(max_length=64)
+
+
 class CreateRequestSchema(BaseModel):
     semester_id: uuid.UUID
     course_id: uuid.UUID
@@ -17,6 +22,9 @@ class CreateRequestSchema(BaseModel):
     current_slot: str | None = Field(default=None, max_length=64)
     target_day_of_week: str | None = Field(default=None, max_length=40)
     target_slot: str | None = Field(default=None, max_length=64)
+    # One entry per study day; lets each day have a different slot.
+    current_schedules: list[ScheduleEntrySchema] = Field(default_factory=list, max_length=7)
+    target_schedules: list[ScheduleEntrySchema] = Field(default_factory=list, max_length=7)
     note: str | None = None
     expires_at: datetime | None = None
 

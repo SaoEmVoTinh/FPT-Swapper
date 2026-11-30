@@ -8,7 +8,11 @@ from app.common.enums import SwapRequestStatus
 from app.database.models.academic import AcademicClass, ClassSchedule, Course, Semester
 from app.database.models.identity import Student
 from app.database.models.matching import MatchingRequest
-from app.modules.class_swap.schemas import CreateRequestSchema, UpdateRequestSchema
+from app.modules.class_swap.schemas import (
+    CreateRequestSchema,
+    ScheduleEntrySchema,
+    UpdateRequestSchema,
+)
 
 # States a student can transition to manually
 _ALLOWED_TRANSITIONS: dict[SwapRequestStatus, set[SwapRequestStatus]] = {
@@ -47,6 +51,22 @@ class ClassSwapService:
             )
 
     @staticmethod
+    def _schedule_pairs(
+        schedules: list[ScheduleEntrySchema],
+        day_of_week: str | None,
+        slot: str | None,
+    ) -> list[tuple[str, str]]:
+        """Normalize per-day entries, falling back to the legacy single day/slot."""
+        pairs = [
+            ((e.day_of_week or "Theo lịch học").strip(), e.slot.strip())
+            for e in schedules
+            if e.slot and e.slot.strip()
+        ]
+        if not pairs and slot and slot.strip():
+            pairs = [((day_of_week or "Theo lịch học").strip(), slot.strip())]
+        return pairs
+
+    @staticmethod
     def _resolve_or_create_class(
         db: Session,
         course_id: uuid.UUID,
@@ -55,8 +75,10 @@ class ClassSwapService:
         code: str,
         day_of_week: str | None = None,
         slot: str | None = None,
+        schedules: list[ScheduleEntrySchema] | None = None,
     ) -> AcademicClass:
         cleaned_code = code.strip().upper()
+        pairs = ClassSwapService._schedule_pairs(schedules or [], day_of_week, slot)
         cls = (
             db.query(AcademicClass)
             .filter(
@@ -77,24 +99,14 @@ class ClassSwapService:
             )
             db.add(cls)
             db.flush()
-            if slot and slot.strip():
-                db.add(
-                    ClassSchedule(
-                        class_id=cls.id,
-                        day_of_week=(day_of_week or "Theo lịch học").strip(),
-                        slot=slot.strip(),
-                    )
-                )
-                db.flush()
-        elif slot and slot.strip() and not cls.schedules:
-            db.add(
-                ClassSchedule(
-                    class_id=cls.id,
-                    day_of_week=(day_of_week or "Theo lịch học").strip(),
-                    slot=slot.strip(),
-                )
-            )
+            for day, slot_text in pairs:
+                db.add(ClassSchedule(class_id=cls.id, day_of_week=day, slot=slot_text))
             db.flush()
+        elif pairs and not cls.schedules:
+            for day, slot_text in pairs:
+                db.add(ClassSchedule(class_id=cls.id, day_of_week=day, slot=slot_text))
+            db.flush()
+            db.refresh(cls)
         return cls
 
     @staticmethod
@@ -122,6 +134,7 @@ class ClassSwapService:
                 code=data.current_class_code or "",
                 day_of_week=data.current_day_of_week,
                 slot=data.current_slot,
+                schedules=data.current_schedules,
             )
 
         target: AcademicClass | None = None
@@ -141,6 +154,7 @@ class ClassSwapService:
                 code=data.target_class_code,
                 day_of_week=data.target_day_of_week,
                 slot=data.target_slot,
+                schedules=data.target_schedules,
             )
 
         if current is None:
