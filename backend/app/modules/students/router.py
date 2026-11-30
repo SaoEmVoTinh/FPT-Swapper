@@ -20,6 +20,7 @@ from app.modules.students.schemas import (
     IdentityCorrectionResponse,
     ProfileResponse,
     ProfileUpdateRequest,
+    PublicStudentProfileResponse,
 )
 from app.modules.students.service import StudentService
 
@@ -201,6 +202,15 @@ def unblock_student(
     db: Session = Depends(get_db),
 ) -> None:
     StudentService(db).unblock_student(student.id, target_student_id)
+
+
+@router.get("/{student_id}/public-profile", response_model=PublicStudentProfileResponse)
+def get_student_public_profile(
+    student_id: uuid.UUID,
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+) -> PublicStudentProfileResponse:
+    return StudentService(db).get_public_profile(current_student.id, student_id)
 
 
 @router.get("/{student_id}", response_model=ProfileResponse)

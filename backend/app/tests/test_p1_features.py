@@ -710,4 +710,31 @@ def test_unified_contact_sharing_after_match(client, db_session):
     )
     assert msg.status_code == 200
 
+    # Public profile check: B sees A's email & student_code because A enabled sharing & match is CONFIRMED
+    pub_a_for_b = client.get(f"/api/v1/students/{stu_a.id}/public-profile", headers=auth_headers(tok_b))
+    assert pub_a_for_b.status_code == 200, pub_a_for_b.text
+    pa = pub_a_for_b.json()
+    assert pa["email"] == "split_a@fpt.edu.vn"
+    assert pa["student_code"] == stu_a.student_code
+    assert pa["conversation_id"] == conv_id
+    assert pa["match_id"] == match_id
+    assert pa["is_self"] is False
+
+    # A sees B's public profile WITHOUT email/student_code (B has sharing disabled)
+    pub_b_for_a = client.get(f"/api/v1/students/{stu_b.id}/public-profile", headers=auth_headers(tok_a))
+    assert pub_b_for_a.status_code == 200, pub_b_for_a.text
+    pb = pub_b_for_a.json()
+    assert pb["email"] is None
+    assert pb["student_code"] is None
+    assert pb["student_code_masked"].endswith("****")
+    assert pb["conversation_id"] == conv_id
+    assert a_view["partner_id"] == str(stu_b.id)
+
+    # If B blocks A, A can no longer view B's public profile (404)
+    blk = client.post(f"/api/v1/students/me/blocks/{stu_a.id}", json={"reason": "test"}, headers=auth_headers(tok_b))
+    assert blk.status_code == 200
+    pub_b_blocked = client.get(f"/api/v1/students/{stu_b.id}/public-profile", headers=auth_headers(tok_a))
+    assert pub_b_blocked.status_code == 404
+
+
 

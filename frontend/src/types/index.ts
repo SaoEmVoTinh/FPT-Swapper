@@ -148,6 +148,7 @@ export interface MatchItem {
   id: string;
   myRequestId: string;
   partnerRequestId: string;
+  partnerId?: string;
   partnerName: string;
   partnerCampus: string;
   courseCode: string;
@@ -290,5 +291,57 @@ export interface ClassHeatmapItem {
 export interface SwapInsights {
   recommendations: SmartRecommendation[];
   heatmap: ClassHeatmapItem[];
+}
+
+export interface PublicSwapRequestItem {
+  id: string;
+  course_code: string;
+  course_name: string;
+  semester_name: string;
+  current_class_code: string;
+  current_schedule_text: string;
+  target_class_code?: string | null;
+  target_schedule_text?: string | null;
+  note?: string | null;
+  expires_at?: string | null;
+  created_at: string;
+}
+
+export interface PublicReviewItem {
+  id: string;
+  rating: number;
+  outcome: string;
+  comment?: string | null;
+  reviewer_name: string;
+  reviewer_avatar_url?: string | null;
+  course_code?: string | null;
+  created_at: string;
+}
+
+export interface PublicStudentProfile {
+  student_id: string;
+  full_name: string;
+  student_code_masked: string;
+  student_code?: string | null;
+  email?: string | null;
+  campus_id?: string | null;
+  campus_name?: string | null;
+  major: string;
+  class_name?: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  joined_at: string;
+  trust_score: number;
+  completed_swaps_count: number;
+  no_show_count: number;
+  active_requests_count: number;
+  reviews_count: number;
+  is_self: boolean;
+  is_blocked_by_me: boolean;
+  match_id?: string | null;
+  match_status?: string | null;
+  conversation_id?: string | null;
+  active_requests: PublicSwapRequestItem[];
+  reviews: PublicReviewItem[];
 }
 

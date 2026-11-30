@@ -28,6 +28,7 @@ class MatchResponse(BaseModel):
     # Viewer-relative display fields (filled by views.match_view)
     my_request_id: uuid.UUID | None = None
     partner_request_id: uuid.UUID | None = None
+    partner_id: uuid.UUID | None = None
     partner_name: str | None = None
     partner_campus: str | None = None
     course_code: str | None = None

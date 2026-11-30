@@ -128,6 +128,7 @@ interface ApiMatch {
   created_at: string;
   my_request_id?: string | null;
   partner_request_id?: string | null;
+  partner_id?: string | null;
   partner_name?: string | null;
   partner_campus?: string | null;
   course_code?: string | null;
@@ -261,6 +262,7 @@ function mapMatch(m: ApiMatch): MatchItem {
     id: m.id,
     myRequestId: m.my_request_id || "",
     partnerRequestId: m.partner_request_id || "",
+    partnerId: m.partner_id || undefined,
     partnerName: m.partner_name || "Sinh viên",
     partnerCampus: normalizeCampusName(m.partner_campus),
     courseCode: m.course_code || "—",

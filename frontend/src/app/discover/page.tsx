@@ -892,12 +892,25 @@ export default function DiscoverPage() {
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {currentCard.studentDisplayName}{" "}
-                          <span className="font-normal text-slate-400">
-                            ({currentCard.studentCodeMasked})
-                          </span>
-                        </p>
+                        {currentCard.studentId ? (
+                          <Link
+                            href={`/students/${currentCard.studentId}`}
+                            className="text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-slate-100 dark:hover:text-orange-400"
+                            title="Xem trang cá nhân"
+                          >
+                            {currentCard.studentDisplayName}{" "}
+                            <span className="font-normal text-slate-400">
+                              ({currentCard.studentCodeMasked})
+                            </span>
+                          </Link>
+                        ) : (
+                          <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {currentCard.studentDisplayName}{" "}
+                            <span className="font-normal text-slate-400">
+                              ({currentCard.studentCodeMasked})
+                            </span>
+                          </p>
+                        )}
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                           <Star className="h-3 w-3 fill-current" />
                           {(currentCard.studentTrustScore ?? 5).toFixed(1)}

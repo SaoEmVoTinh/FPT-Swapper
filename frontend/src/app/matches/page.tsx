@@ -363,9 +363,19 @@ export default function MatchesPage() {
                   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="text-base font-bold text-slate-900 dark:text-slate-100">
-                          {m.partnerName}
-                        </span>
+                        {m.partnerId ? (
+                          <Link
+                            href={`/students/${m.partnerId}`}
+                            className="text-base font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-slate-100 dark:hover:text-orange-400"
+                            title="Xem trang cá nhân"
+                          >
+                            {m.partnerName}
+                          </Link>
+                        ) : (
+                          <span className="text-base font-bold text-slate-900 dark:text-slate-100">
+                            {m.partnerName}
+                          </span>
+                        )}
                         <span className="text-xs text-slate-400">
                           {m.partnerCampus}
                         </span>

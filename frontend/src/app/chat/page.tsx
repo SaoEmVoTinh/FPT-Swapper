@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, Ban, CheckCheck, Flag, Search, Send, X } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
@@ -315,9 +316,19 @@ export default function ChatPage() {
                     </button>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {activeConv.partnerName}
-                        </span>
+                        {activeConv.partnerId ? (
+                          <Link
+                            href={`/students/${activeConv.partnerId}`}
+                            className="text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-slate-100 dark:hover:text-orange-400"
+                            title="Xem trang cá nhân"
+                          >
+                            {activeConv.partnerName}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {activeConv.partnerName}
+                          </span>
+                        )}
                         <MatchStatusBadge status={activeConv.matchStatus} />
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">

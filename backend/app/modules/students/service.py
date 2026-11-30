@@ -15,6 +15,7 @@ from app.database.models import (
     Campus,
     Course,
     Match,
+    MatchReview,
     MatchingRequest,
     Notification,
     RefreshToken,
@@ -31,7 +32,11 @@ from app.modules.students.schemas import (
     BlockedStudentItem,
     BulkRequestsActionResponse,
     IdentityCorrectionResponse,
+    PublicReviewItem,
+    PublicStudentProfileResponse,
+    PublicSwapRequestItem,
 )
+from app.modules.views import find_match_conversation, schedule_text
 
 SOFT_DELETE_GRACE_DAYS = 14
 
@@ -641,3 +646,185 @@ class StudentService:
                 detail="Người dùng này chưa nằm trong danh sách chặn.",
             )
         self.db.commit()
+
+    def get_public_profile(
+        self,
+        viewer_id: uuid.UUID,
+        target_student_id: uuid.UUID,
+    ) -> PublicStudentProfileResponse:
+        target = self.db.get(Student, target_student_id)
+        if target is None or target.status != AccountStatus.ACTIVE:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Không tìm thấy hồ sơ sinh viên.",
+            )
+
+        profile = target.profile or self.get_profile(target_student_id)
+        if profile is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Không tìm thấy hồ sơ sinh viên.",
+            )
+
+        is_self = viewer_id == target_student_id
+        if not is_self:
+            has_blocked_me = (
+                self.db.query(StudentBlock.id)
+                .filter(
+                    StudentBlock.blocker_id == target_student_id,
+                    StudentBlock.blocked_student_id == viewer_id,
+                )
+                .first()
+                is not None
+            )
+            if has_blocked_me:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Không tìm thấy hồ sơ sinh viên.",
+                )
+
+        is_blocked_by_me = (
+            False
+            if is_self
+            else self.db.query(StudentBlock.id)
+            .filter(
+                StudentBlock.blocker_id == viewer_id,
+                StudentBlock.blocked_student_id == target_student_id,
+            )
+            .first()
+            is not None
+        )
+
+        # Latest match between viewer and target (if any)
+        latest_match = None
+        if not is_self:
+            latest_match = (
+                self.db.query(Match)
+                .filter(
+                    or_(
+                        (Match.student_a_id == viewer_id) & (Match.student_b_id == target_student_id),
+                        (Match.student_a_id == target_student_id) & (Match.student_b_id == viewer_id),
+                    ),
+                    Match.status.in_(
+                        [
+                            MatchStatus.PENDING_CONFIRMATION,
+                            MatchStatus.CONFIRMED,
+                            MatchStatus.COMPLETED,
+                        ]
+                    ),
+                )
+                .order_by(Match.created_at.desc())
+                .first()
+            )
+
+        conv = find_match_conversation(self.db, latest_match.id) if latest_match else None
+        is_match_revealed = bool(
+            latest_match and latest_match.status in (MatchStatus.CONFIRMED, MatchStatus.COMPLETED)
+        )
+
+        reveal_email = is_self or bool(
+            is_match_revealed
+            and (profile.share_contact_after_match or profile.share_email_after_match)
+        )
+        reveal_code = is_self or bool(
+            is_match_revealed
+            and (profile.share_contact_after_match or profile.share_student_code_after_match)
+        )
+
+        campus = self.db.get(Campus, target.campus_id) if target.campus_id else None
+        code = target.student_code or ""
+        masked = f"{code[:4]}****" if code else "****"
+
+        active_reqs = (
+            self.db.query(MatchingRequest)
+            .filter(
+                MatchingRequest.student_id == target_student_id,
+                MatchingRequest.status == SwapRequestStatus.ACTIVE,
+            )
+            .order_by(MatchingRequest.created_at.desc())
+            .limit(20)
+            .all()
+        )
+        req_items: list[PublicSwapRequestItem] = []
+        for req in active_reqs:
+            course = self.db.get(Course, req.course_id)
+            semester = self.db.get(Semester, req.semester_id)
+            curr = self.db.get(AcademicClass, req.current_class_id)
+            targ = self.db.get(AcademicClass, req.target_class_id) if req.target_class_id else None
+            req_items.append(
+                PublicSwapRequestItem(
+                    id=req.id,
+                    course_code=course.code if course else "—",
+                    course_name=course.name if course else "",
+                    semester_name=semester.name if semester else "—",
+                    current_class_code=curr.code if curr else "—",
+                    current_schedule_text=schedule_text(curr),
+                    target_class_code=targ.code if targ else None,
+                    target_schedule_text=schedule_text(targ) if targ else None,
+                    note=req.note,
+                    expires_at=req.expires_at,
+                    created_at=req.created_at,
+                )
+            )
+
+        review_rows = (
+            self.db.query(MatchReview)
+            .filter(MatchReview.reviewee_id == target_student_id)
+            .order_by(MatchReview.created_at.desc())
+            .limit(20)
+            .all()
+        )
+        review_items: list[PublicReviewItem] = []
+        for rev in review_rows:
+            reviewer = self.db.get(Student, rev.reviewer_id)
+            reviewer_profile = reviewer.profile if reviewer else None
+            match_obj = self.db.get(Match, rev.match_id)
+            course_code = None
+            if match_obj is not None:
+                req_obj = self.db.get(MatchingRequest, match_obj.request_low_id)
+                if req_obj is not None:
+                    course_obj = self.db.get(Course, req_obj.course_id)
+                    course_code = course_obj.code if course_obj else None
+            review_items.append(
+                PublicReviewItem(
+                    id=rev.id,
+                    rating=int(rev.rating),
+                    outcome=rev.outcome,
+                    comment=rev.comment,
+                    reviewer_name=(
+                        reviewer_profile.full_name
+                        if reviewer_profile and reviewer_profile.full_name
+                        else "Sinh viên FPT"
+                    ),
+                    reviewer_avatar_url=reviewer_profile.avatar_url if reviewer_profile else None,
+                    course_code=course_code,
+                    created_at=rev.created_at,
+                )
+            )
+
+        return PublicStudentProfileResponse(
+            student_id=target.id,
+            full_name=profile.full_name,
+            student_code_masked=masked,
+            student_code=target.student_code if reveal_code else None,
+            email=target.email if reveal_email else None,
+            campus_id=target.campus_id,
+            campus_name=campus.name if campus else None,
+            major=profile.major,
+            class_name=profile.class_name,
+            avatar_url=profile.avatar_url,
+            bio=profile.bio,
+            joined_at=target.created_at,
+            trust_score=float(profile.trust_score),
+            completed_swaps_count=int(profile.completed_swaps_count),
+            no_show_count=int(profile.no_show_count),
+            active_requests_count=len(req_items),
+            reviews_count=len(review_items),
+            is_self=is_self,
+            is_blocked_by_me=is_blocked_by_me,
+            match_id=latest_match.id if latest_match else None,
+            match_status=latest_match.status.value if latest_match else None,
+            conversation_id=conv.id if conv else None,
+            active_requests=req_items,
+            reviews=review_items,
+        )

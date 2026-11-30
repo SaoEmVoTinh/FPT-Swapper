@@ -217,6 +217,7 @@ def match_view(db: Session, match: Match, viewer_id: uuid.UUID) -> MatchResponse
         updated_at=match.updated_at,
         my_request_id=mine.id if mine else None,
         partner_request_id=partner.id if partner else None,
+        partner_id=partner_student_id,
         partner_name=display_name(db, partner.student_id) if partner else None,
         partner_campus=_campus_name(db, partner_class.campus_id if partner_class else None),
         course_code=course.code if course else None,

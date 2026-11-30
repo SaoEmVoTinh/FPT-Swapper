@@ -147,3 +147,55 @@ class AccountDataExportResponse(BaseModel):
     account: dict[str, Any]
     requests: list[dict[str, Any]]
     notifications: list[dict[str, Any]]
+
+
+class PublicSwapRequestItem(BaseModel):
+    id: uuid.UUID
+    course_code: str
+    course_name: str
+    semester_name: str
+    current_class_code: str
+    current_schedule_text: str
+    target_class_code: str | None = None
+    target_schedule_text: str | None = None
+    note: str | None = None
+    expires_at: datetime | None = None
+    created_at: datetime
+
+
+class PublicReviewItem(BaseModel):
+    id: uuid.UUID
+    rating: int
+    outcome: str
+    comment: str | None = None
+    reviewer_name: str
+    reviewer_avatar_url: str | None = None
+    course_code: str | None = None
+    created_at: datetime
+
+
+class PublicStudentProfileResponse(BaseModel):
+    student_id: uuid.UUID
+    full_name: str
+    student_code_masked: str
+    student_code: str | None = None
+    email: str | None = None
+    campus_id: uuid.UUID | None = None
+    campus_name: str | None = None
+    major: str
+    class_name: str | None = None
+    avatar_url: str | None = None
+    bio: str | None = None
+    joined_at: datetime
+    trust_score: float = 5.0
+    completed_swaps_count: int = 0
+    no_show_count: int = 0
+    active_requests_count: int = 0
+    reviews_count: int = 0
+    is_self: bool = False
+    is_blocked_by_me: bool = False
+    match_id: uuid.UUID | None = None
+    match_status: str | None = None
+    conversation_id: uuid.UUID | None = None
+    active_requests: list[PublicSwapRequestItem] = []
+    reviews: list[PublicReviewItem] = []

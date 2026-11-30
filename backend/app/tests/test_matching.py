@@ -970,3 +970,48 @@ def test_open_swap_without_target_class_and_same_course_priority(client, db_sess
     assert s2.json()["match_created"] is True
     assert s2.json()["match"]["my_class_code"] == "SE1902"
     assert s2.json()["match"]["partner_class_code"] == "SE1901"
+
+
+def test_per_day_schedules_are_stored_and_rendered(client, db_session, flow):
+    """Each study day can have its own slot; days sharing a slot are merged in the text."""
+    from app.database.models.academic import Course
+
+    course = Course(code=f"PDS{uuid.uuid4().hex[:3]}", name="Per-day slots", credits=3)
+    db_session.add(course)
+    db_session.commit()
+    _, tok = make_student(db_session, f"pds_{uuid.uuid4().hex[:4]}@fpt.edu.vn")
+
+    r = client.post(
+        "/api/v1/class-swap/requests",
+        json={
+            "semester_id": str(flow["semester"].id),
+            "course_id": str(course.id),
+            "current_class_code": "PDS1901",
+            "current_day_of_week": "Thứ 2 & Thứ 4",
+            "current_slot": "Slot 1 (07:00 - 09:15)",
+            "current_schedules": [
+                {"day_of_week": "Thứ 2", "slot": "Slot 1 (07:00 - 09:15)"},
+                {"day_of_week": "Thứ 4", "slot": "Slot 1 (07:00 - 09:15)"},
+                {"day_of_week": "Thứ 6", "slot": "Slot 3 (12:30 - 14:45)"},
+            ],
+            "target_class_code": "PDS1902",
+            "target_schedules": [
+                {"day_of_week": "Thứ 3", "slot": "Slot 2 (09:30 - 11:45)"},
+            ],
+        },
+        headers=auth_headers(tok),
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["current_schedule_text"] == (
+        "Thứ 2 & Thứ 4 • Slot 1 (07:00 - 09:15); Thứ 6 • Slot 3 (12:30 - 14:45)"
+    )
+    assert body["target_schedule_text"] == "Thứ 3 • Slot 2 (09:30 - 11:45)"
+
+    tt = client.get("/api/v1/class-swap/timetable", headers=auth_headers(tok))
+    assert tt.status_code == 200, tt.text
+    days = {(e["day_key"], e["slot_key"]) for e in tt.json() if e["class_code"] == "PDS1901"}
+    assert days == {("T2", "SLOT_1"), ("T4", "SLOT_1"), ("T6", "SLOT_3")}
+
+    mine = client.get("/api/v1/class-swap/requests/me", headers=auth_headers(tok))
+    assert mine.status_code == 200, mine.text
