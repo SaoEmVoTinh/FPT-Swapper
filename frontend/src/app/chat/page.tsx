@@ -60,7 +60,9 @@ export default function ChatPage() {
   const [submittingReport, setSubmittingReport] = useState(false);
   const [blockingPartner, setBlockingPartner] = useState(false);
   const [chatNotice, setChatNotice] = useState<string | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const prevConvIdRef = useRef<string | null>(null);
+  const prevMsgCountRef = useRef(0);
   const typingStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingActiveRef = useRef(false);
   const lastTypingSentRef = useRef(0);
@@ -104,9 +106,41 @@ export default function ChatPage() {
     return () => clearInterval(timer);
   }, [isAuthenticated, activeConv?.id, realtimeStatus, loadConversationMessages]);
 
+  // Immediately sync active chat when workspace polling detects a new unread message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeMessages.length]);
+    if (isAuthenticated && activeConv?.id && activeConv.unreadCount > 0) {
+      void loadConversationMessages(activeConv.id, { silent: true });
+    }
+  }, [isAuthenticated, activeConv?.id, activeConv?.unreadCount, loadConversationMessages]);
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const convId = activeConv?.id ?? null;
+    const convChanged = prevConvIdRef.current !== convId;
+    const countIncreased = activeMessages.length > prevMsgCountRef.current;
+    prevConvIdRef.current = convId;
+    prevMsgCountRef.current = activeMessages.length;
+
+    if (convChanged) {
+      container.scrollTop = container.scrollHeight;
+      return;
+    }
+
+    if (countIncreased) {
+      const latest = activeMessages[activeMessages.length - 1];
+      const isFromMe = latest?.senderId === student.id;
+      const distanceFromBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (isFromMe || distanceFromBottom < 140) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "smooth",
+        });
+      }
+    }
+  }, [activeConv?.id, activeMessages, student.id]);
 
   useEffect(() => {
     if (!activeConv?.id || activeMessages.length === 0) return;
@@ -257,7 +291,7 @@ export default function ChatPage() {
         <div className="grid h-[calc(100vh-14rem)] min-h-[500px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-3">
           {/* Conversation List */}
           <div
-            className={`flex flex-col border-r border-slate-200 dark:border-slate-800 ${
+            className={`flex min-h-0 flex-col border-r border-slate-200 dark:border-slate-800 ${
               selectedId ? "hidden md:flex" : "flex"
             }`}
           >
@@ -331,7 +365,7 @@ export default function ChatPage() {
 
           {/* Active Chat Pane */}
           <div
-            className={`flex h-full flex-col md:col-span-2 ${
+            className={`flex h-full min-h-0 flex-col md:col-span-2 ${
               !selectedId ? "hidden md:flex" : "flex"
             }`}
           >
@@ -418,7 +452,10 @@ export default function ChatPage() {
                 </div>
 
                 {/* Messages */}
-                <div className="flex-1 space-y-3 overflow-y-auto bg-white p-4 dark:bg-slate-950/60">
+                <div
+                  ref={messagesContainerRef}
+                  className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-white p-4 dark:bg-slate-950/60"
+                >
                   {activeMessages.map((msg, msgIdx) => {
                     const isMe = msg.senderId === student.id;
                     const isLastMine =
@@ -475,7 +512,6 @@ export default function ChatPage() {
                       </div>
                     </div>
                   )}
-                  <div ref={messagesEndRef} />
                 </div>
 
                 {/* Quick Replies */}

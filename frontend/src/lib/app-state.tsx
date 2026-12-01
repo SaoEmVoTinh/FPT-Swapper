@@ -419,6 +419,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const seenConvStampRef = useRef<Map<string, string>>(new Map());
   const convsInitializedRef = useRef(false);
   const seenWsMessageIdsRef = useRef<Set<string>>(new Set());
+  const loadedConvMsgsRef = useRef<Set<string>>(new Set());
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
@@ -578,6 +579,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         seenConvStampRef.current = new Map();
         convsInitializedRef.current = false;
         seenWsMessageIdsRef.current = new Set();
+        loadedConvMsgsRef.current = new Set();
         setRequests([]);
         setDiscoverCards([]);
         setMatches([]);
@@ -604,6 +606,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     seenConvStampRef.current = new Map();
     convsInitializedRef.current = false;
     seenWsMessageIdsRef.current = new Set();
+    loadedConvMsgsRef.current = new Set();
     setBackendAuthed(false);
     setStudent(GUEST_STUDENT);
     setRequests(DEMO_REQUESTS);
@@ -894,6 +897,26 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             createdAt: formatTime(r.created_at),
           }));
 
+        const isInitialized = loadedConvMsgsRef.current.has(conversationId);
+        let hasNewIncoming = false;
+        for (const m of mapped) {
+          if (!seenWsMessageIdsRef.current.has(m.id)) {
+            seenWsMessageIdsRef.current.add(m.id);
+            if (isInitialized && m.senderId !== workspaceOwnerRef.current) {
+              hasNewIncoming = true;
+            }
+          }
+        }
+        loadedConvMsgsRef.current.add(conversationId);
+
+        const latest = mapped.length > 0 ? mapped[mapped.length - 1] : null;
+        if (latest?.rawCreatedAt) {
+          seenConvStampRef.current.set(conversationId, latest.rawCreatedAt);
+        }
+        if (hasNewIncoming) {
+          playNotificationBell("message");
+        }
+
         setMessages((prev) => {
           const others = prev.filter((m) => m.conversationId !== conversationId);
           const pendingLocal = prev.filter(
@@ -905,7 +928,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           return [...others, ...mapped, ...pendingLocal];
         });
         setConversations((prev) =>
-          prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c))
+          prev.map((c) =>
+            c.id === conversationId
+              ? {
+                  ...c,
+                  unreadCount: 0,
+                  ...(latest
+                    ? { lastMessage: latest.content, lastMessageAt: latest.createdAt }
+                    : {}),
+                }
+              : c
+          )
         );
         if (!opts?.silent) {
           void apiFetch(`/conversations/${conversationId}/read`, { method: "POST" }).catch(
