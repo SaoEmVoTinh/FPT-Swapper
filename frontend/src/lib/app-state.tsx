@@ -381,7 +381,7 @@ interface AppStateContextValue {
   sendImageMessage: (conversationId: string, dataUrl: string, caption?: string) => Promise<void>;
   sendTyping: (conversationId: string, isTyping: boolean) => void;
   markConversationRead: (conversationId: string) => void;
-  loadConversationMessages: (conversationId: string) => Promise<void>;
+  loadConversationMessages: (conversationId: string, opts?: { silent?: boolean }) => Promise<void>;
   realtimeStatus: RealtimeStatus;
   notifications: NotificationItem[];
   markNotificationRead: (id: string) => void;
@@ -673,21 +673,34 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     });
 
     (async () => {
-      let loadedCampuses = DEMO_CAMPUSES;
+      const mePromise = apiFetch<AuthMeResponse>("/auth/me").catch(() => null);
+      const campusesPromise = safeFetch<Campus[]>("/academic/campuses");
+      const semestersPromise = safeFetch<
+        Array<{ id: string; code: string; name: string; is_active: boolean }>
+      >("/academic/semesters");
+      const coursesPromise = safeFetch<Course[]>("/academic/courses");
 
-      const [dbCampuses, dbSemesters, dbCourses] = await Promise.all([
-        safeFetch<Campus[]>("/academic/campuses"),
-        safeFetch<
-          Array<{ id: string; code: string; name: string; is_active: boolean }>
-        >("/academic/semesters"),
-        safeFetch<Course[]>("/academic/courses"),
-      ]);
+      let loadedCampuses = DEMO_CAMPUSES;
+      const [me, dbCampuses] = await Promise.all([mePromise, campusesPromise]);
       if (!active) return;
 
       if (dbCampuses && dbCampuses.length > 0) {
         loadedCampuses = sanitizeCampuses(dbCampuses);
         setCampuses(loadedCampuses);
       }
+
+      if (me) {
+        applyAuthMe(me, loadedCampuses);
+      } else {
+        clearAuthSession();
+      }
+
+      const [dbSemesters, dbCourses] = await Promise.all([
+        semestersPromise,
+        coursesPromise,
+      ]);
+      if (!active) return;
+
       if (dbSemesters && dbSemesters.length > 0) {
         setSemesters(
           dbSemesters.map((s) => ({
@@ -700,15 +713,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       }
       if (dbCourses && dbCourses.length > 0) {
         setCourses(dbCourses);
-      }
-
-      try {
-        const me = await apiFetch<AuthMeResponse>("/auth/me");
-        if (!active) return;
-        applyAuthMe(me, loadedCampuses);
-      } catch {
-        if (!active) return;
-        clearAuthSession();
       }
     })();
     return () => {
@@ -860,7 +864,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   });
 
   const loadConversationMessages = useCallback(
-    async (conversationId: string) => {
+    async (conversationId: string, opts?: { silent?: boolean }) => {
       if (!backendAuthed) return;
       try {
         const rows = await apiFetch<
@@ -892,14 +896,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
         setMessages((prev) => {
           const others = prev.filter((m) => m.conversationId !== conversationId);
-          return [...others, ...mapped];
+          const pendingLocal = prev.filter(
+            (m) =>
+              m.conversationId === conversationId &&
+              m.pending &&
+              !mapped.some((s) => s.clientMessageId === m.clientMessageId)
+          );
+          return [...others, ...mapped, ...pendingLocal];
         });
         setConversations((prev) =>
           prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c))
         );
-        void apiFetch(`/conversations/${conversationId}/read`, { method: "POST" }).catch(
-          () => {}
-        );
+        if (!opts?.silent) {
+          void apiFetch(`/conversations/${conversationId}/read`, { method: "POST" }).catch(
+            () => {}
+          );
+        }
       } catch {
         // Ignore if conversation is local demo only
       }

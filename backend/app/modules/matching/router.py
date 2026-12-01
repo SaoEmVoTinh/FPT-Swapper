@@ -29,7 +29,7 @@ from app.modules.matching.schemas import (
 )
 from app.modules.matching.service import MatchingService
 from app.modules.realtime.hub import realtime_hub
-from app.modules.views import discover_view, match_view
+from app.modules.views import discover_views_bulk, match_view, match_views_bulk
 
 router = APIRouter(prefix="/class-swap", tags=["Matching"])
 
@@ -54,19 +54,21 @@ def discover(
 ):
     if request_id is not None:
         mine = ClassSwapService.get_owned(db, request_id, current_student.id)
-        items = [
-            discover_view(
-                db,
+        candidates = MatchingService.get_discover_candidates(
+            db, current_student.id, mine, limit
+        )
+        liked_pairs = MatchingService.liked_pairs_for_targets(db, [mine.id])
+        entries = [
+            (
                 candidate,
                 mine,
-                MatchingService.has_liked(db, candidate.id, mine.id),
-                viewer_id=current_student.id,
-                is_same_course=True,
+                (candidate.id, mine.id) in liked_pairs,
+                False,
+                True,
             )
-            for candidate in MatchingService.get_discover_candidates(
-                db, current_student.id, mine, limit
-            )
+            for candidate in candidates
         ]
+        items = discover_views_bulk(db, entries, viewer_id=current_student.id)
         items.sort(key=lambda item: not item.is_reciprocal_ready)
         return items[:limit]
 
@@ -76,15 +78,18 @@ def discover(
     campus_posts = MatchingService.list_campus_discover_requests(
         db, current_student.id, current_student.campus_id, limit
     )
+    liked_pairs = MatchingService.liked_pairs_for_targets(
+        db, [m.id for m in my_requests]
+    )
 
-    items: list[DiscoverItem] = []
+    entries = []
     for candidate in campus_posts:
         compatible_mine = next(
             (m for m in my_requests if is_compatible(m, candidate)),
             None,
         )
         reciprocal = (
-            MatchingService.has_liked(db, candidate.id, compatible_mine.id)
+            (candidate.id, compatible_mine.id) in liked_pairs
             if compatible_mine is not None
             else False
         )
@@ -93,17 +98,9 @@ def discover(
             compatible_mine is None
             and (candidate.course_id, candidate.semester_id) in busy_pairs
         )
-        items.append(
-            discover_view(
-                db,
-                candidate,
-                compatible_mine,
-                reciprocal,
-                has_course_conflict=conflict,
-                viewer_id=current_student.id,
-                is_same_course=same_course,
-            )
-        )
+        entries.append((candidate, compatible_mine, reciprocal, conflict, same_course))
+
+    items = discover_views_bulk(db, entries, viewer_id=current_student.id)
 
     # Order: 1) already liked you, 2) compatible with your request, 3) same course, 4) other campus posts
     items.sort(
@@ -135,10 +132,8 @@ def list_matches(
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
-    return [
-        match_view(db, m, current_student.id)
-        for m in MatchingService.list_matches(db, current_student.id)
-    ]
+    matches = MatchingService.list_matches(db, current_student.id)
+    return match_views_bulk(db, matches, current_student.id)
 
 
 @router.get("/matches/{match_id}", response_model=MatchResponse)

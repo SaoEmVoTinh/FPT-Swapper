@@ -62,6 +62,9 @@ export default function ChatPage() {
   const [chatNotice, setChatNotice] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const typingStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingActiveRef = useRef(false);
+  const lastTypingSentRef = useRef(0);
+  const lastMarkedMsgIdRef = useRef<string | null>(null);
 
   const filteredConversations = useMemo(() => {
     const q = convSearch.trim().toLowerCase();
@@ -89,6 +92,18 @@ export default function ChatPage() {
     }
   }, [activeConv?.id, loadConversationMessages]);
 
+  // Fallback fast polling for active chat when WebSocket is disconnected (e.g. serverless)
+  useEffect(() => {
+    if (!isAuthenticated || !activeConv?.id || realtimeStatus === "connected") return;
+    const convId = activeConv.id;
+    const timer = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        void loadConversationMessages(convId, { silent: true });
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [isAuthenticated, activeConv?.id, realtimeStatus, loadConversationMessages]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeMessages.length]);
@@ -96,7 +111,12 @@ export default function ChatPage() {
   useEffect(() => {
     if (!activeConv?.id || activeMessages.length === 0) return;
     const latest = activeMessages[activeMessages.length - 1];
-    if (latest && latest.senderId !== student.id) {
+    if (
+      latest &&
+      latest.senderId !== student.id &&
+      lastMarkedMsgIdRef.current !== latest.id
+    ) {
+      lastMarkedMsgIdRef.current = latest.id;
       markConversationRead(activeConv.id);
     }
   }, [activeConv?.id, activeMessages, student.id, markConversationRead]);
@@ -104,20 +124,37 @@ export default function ChatPage() {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeConv || !draft.trim()) return;
+    if (typingStopRef.current) clearTimeout(typingStopRef.current);
+    if (typingActiveRef.current) {
+      typingActiveRef.current = false;
+      sendTyping(activeConv.id, false);
+    }
     sendMessage(activeConv.id, draft);
-    sendTyping(activeConv.id, false);
     setDraft("");
   };
 
   const handleDraftChange = (val: string) => {
     setDraft(val);
     if (!activeConv) return;
-    sendTyping(activeConv.id, Boolean(val.trim()));
+    const hasText = Boolean(val.trim());
     if (typingStopRef.current) clearTimeout(typingStopRef.current);
-    if (val.trim()) {
+
+    if (hasText) {
+      const now = Date.now();
+      if (!typingActiveRef.current || now - lastTypingSentRef.current >= 2000) {
+        typingActiveRef.current = true;
+        lastTypingSentRef.current = now;
+        sendTyping(activeConv.id, true);
+      }
       typingStopRef.current = setTimeout(() => {
-        sendTyping(activeConv.id, false);
+        if (typingActiveRef.current) {
+          typingActiveRef.current = false;
+          sendTyping(activeConv.id, false);
+        }
       }, 2200);
+    } else if (typingActiveRef.current) {
+      typingActiveRef.current = false;
+      sendTyping(activeConv.id, false);
     }
   };
 

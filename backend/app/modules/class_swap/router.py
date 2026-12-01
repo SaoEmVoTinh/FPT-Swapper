@@ -14,7 +14,7 @@ from app.modules.class_swap.schemas import (
 )
 from app.modules.class_swap.service import ClassSwapService
 from app.modules.matching.conflicts import build_weekly_timetable
-from app.modules.views import request_view
+from app.modules.views import request_view, request_views_bulk
 
 router = APIRouter(prefix="/class-swap", tags=["Class Swap"])
 
@@ -34,7 +34,8 @@ def list_my_requests(
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
-    return [request_view(db, r) for r in ClassSwapService.list_mine(db, current_student.id)]
+    reqs = ClassSwapService.list_mine(db, current_student.id)
+    return request_views_bulk(db, reqs, student_id=current_student.id)
 
 
 @router.get("/requests/{request_id}", response_model=RequestResponse)

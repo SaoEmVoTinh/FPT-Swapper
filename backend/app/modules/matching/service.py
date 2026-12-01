@@ -1,3 +1,4 @@
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -26,6 +27,8 @@ from app.modules.views import display_name, match_view
 
 MATCH_CONFIRM_DEADLINE_HOURS = 48
 REQUEST_EXPIRING_REMINDER_HOURS = 48
+_EXPIRE_SWEEP_TTL_SECONDS = 30.0
+_last_expire_sweep_monotonic: float = 0.0
 
 
 def _notify(
@@ -55,6 +58,13 @@ class MatchingService:
     @staticmethod
     def expire_stale_records(db: Session) -> None:
         """Transition past-deadline requests and unconfirmed matches to EXPIRED."""
+        global _last_expire_sweep_monotonic
+        is_sqlite = db.bind is not None and db.bind.dialect.name == "sqlite"
+        now_mono = time.monotonic()
+        if not is_sqlite and (now_mono - _last_expire_sweep_monotonic) < _EXPIRE_SWEEP_TTL_SECONDS:
+            return
+        _last_expire_sweep_monotonic = now_mono
+
         now = datetime.now(timezone.utc)
         changed = False
 
@@ -264,6 +274,23 @@ class MatchingService:
             .first()
             is not None
         )
+
+    @staticmethod
+    def liked_pairs_for_targets(
+        db: Session,
+        target_request_ids: list[uuid.UUID],
+    ) -> set[tuple[uuid.UUID, uuid.UUID]]:
+        if not target_request_ids:
+            return set()
+        rows = (
+            db.query(Swipe.swiper_request_id, Swipe.target_request_id)
+            .filter(
+                Swipe.target_request_id.in_(target_request_ids),
+                Swipe.action == SwipeAction.LIKE,
+            )
+            .all()
+        )
+        return {(r[0], r[1]) for r in rows}
 
     @staticmethod
     def list_my_active_requests(db: Session, student_id: uuid.UUID) -> list[MatchingRequest]:

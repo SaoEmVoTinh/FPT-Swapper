@@ -10,14 +10,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_student
-from app.database.models.communication import Conversation
 from app.database.models.identity import Student
 from app.database.session import get_db
 from app.modules.chat.schemas import ConversationResponse, MessageCreate, MessageResponse
 from app.modules.chat.service import ChatService
 from app.modules.realtime.hub import realtime_hub
 from app.modules.realtime.router import build_chat_message_event
-from app.modules.views import conversation_view
+from app.modules.views import conversation_view, conversation_views_bulk
 
 router = APIRouter(prefix="/conversations", tags=["Chat"])
 
@@ -59,10 +58,8 @@ def list_conversations(
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
-    return [
-        conversation_view(db, conv, current_student.id)
-        for conv in ChatService.list_conversations(db, current_student.id)
-    ]
+    convs = ChatService.list_conversations(db, current_student.id)
+    return conversation_views_bulk(db, convs, current_student.id)
 
 
 @router.get("/{conversation_id}", response_model=ConversationResponse)
@@ -121,8 +118,9 @@ def mark_conversation_read(
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
-    conv, read_at = ChatService.mark_read(db, conversation_id, current_student.id)
-    member_ids = [m.student_id for m in conv.members]
+    member_ids, read_at = ChatService.mark_read_with_members(
+        db, conversation_id, current_student.id
+    )
     realtime_hub.emit_from_sync(
         member_ids,
         {
@@ -144,9 +142,8 @@ def send_message(
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
-    msg = ChatService.send_message(db, conversation_id, current_student.id, data)
-    conv = db.get(Conversation, conversation_id)
-    if conv:
-        member_ids = [m.student_id for m in conv.members]
-        realtime_hub.emit_from_sync(member_ids, build_chat_message_event(msg))
+    msg, member_ids = ChatService.send_message_with_members(
+        db, conversation_id, current_student.id, data
+    )
+    realtime_hub.emit_from_sync(member_ids, build_chat_message_event(msg))
     return msg

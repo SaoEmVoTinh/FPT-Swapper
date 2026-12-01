@@ -7,7 +7,8 @@ service module, so routers *and* services can both use them without cycles.
 
 import uuid
 
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, selectinload
 
 from app.common.enums import ConversationSourceType, ConversationType, MatchStatus
 from app.database.models.academic import AcademicClass, Campus, Course, Semester
@@ -16,7 +17,11 @@ from app.database.models.identity import Student
 from app.database.models.matching import Match, MatchReview, MatchingRequest, ThreeWaySwapProposal
 from app.modules.chat.schemas import ConversationResponse
 from app.modules.class_swap.schemas import RequestResponse
-from app.modules.matching.conflicts import detect_schedule_conflict
+from app.modules.matching.conflicts import (
+    detect_schedule_conflict,
+    detect_schedule_conflict_from_held,
+    preload_held_classes,
+)
 from app.modules.matching.schemas import DiscoverItem, MatchResponse
 
 
@@ -30,8 +35,7 @@ def schedule_text(cls: AcademicClass | None) -> str:
     return "; ".join(f"{' & '.join(days)} • {slot}" for slot, days in groups.items())
 
 
-def display_name(db: Session, student_id: uuid.UUID) -> str:
-    student = db.get(Student, student_id)
+def _student_display_name(student: Student | None) -> str:
     if student is None:
         return "Sinh viên"
     if student.profile and student.profile.full_name:
@@ -39,11 +43,19 @@ def display_name(db: Session, student_id: uuid.UUID) -> str:
     return student.student_code
 
 
+def display_name(db: Session, student_id: uuid.UUID) -> str:
+    return _student_display_name(db.get(Student, student_id))
+
+
 def _campus_name(db: Session, campus_id: uuid.UUID | None) -> str | None:
     if campus_id is None:
         return None
     campus = db.get(Campus, campus_id)
     return campus.name if campus else None
+
+
+def _is_vovinam(course: Course | None) -> bool:
+    return bool(course and course.code.strip().upper().startswith("VOV"))
 
 
 # ───────────────────────── Swap request ─────────────────────────
@@ -79,6 +91,104 @@ def request_view(db: Session, req: MatchingRequest) -> RequestResponse:
             db, req.student_id, target, exclude_request_id=req.id
         ),
     )
+
+
+def request_views_bulk(
+    db: Session,
+    reqs: list[MatchingRequest],
+    student_id: uuid.UUID | None = None,
+) -> list[RequestResponse]:
+    if not reqs:
+        return []
+
+    course_ids = {r.course_id for r in reqs}
+    semester_ids = {r.semester_id for r in reqs}
+    class_ids = {r.current_class_id for r in reqs} | {
+        r.target_class_id for r in reqs if r.target_class_id is not None
+    }
+
+    courses_by_id = (
+        {c.id: c for c in db.query(Course).filter(Course.id.in_(course_ids)).all()}
+        if course_ids
+        else {}
+    )
+    semesters_by_id = (
+        {s.id: s for s in db.query(Semester).filter(Semester.id.in_(semester_ids)).all()}
+        if semester_ids
+        else {}
+    )
+    classes_by_id = (
+        {
+            c.id: c
+            for c in db.query(AcademicClass)
+            .options(selectinload(AcademicClass.schedules))
+            .filter(AcademicClass.id.in_(class_ids))
+            .all()
+        }
+        if class_ids
+        else {}
+    )
+    campus_ids = {c.campus_id for c in classes_by_id.values()}
+    campuses_by_id = (
+        {c.id: c for c in db.query(Campus).filter(Campus.id.in_(campus_ids)).all()}
+        if campus_ids
+        else {}
+    )
+
+    owner_id = student_id
+    if owner_id is None:
+        unique_owners = {r.student_id for r in reqs}
+        if len(unique_owners) == 1:
+            owner_id = next(iter(unique_owners))
+
+    held = preload_held_classes(db, owner_id) if owner_id is not None else None
+
+    out: list[RequestResponse] = []
+    for req in reqs:
+        course = courses_by_id.get(req.course_id)
+        semester = semesters_by_id.get(req.semester_id)
+        current = classes_by_id.get(req.current_class_id)
+        target = classes_by_id.get(req.target_class_id) if req.target_class_id else None
+        campus = campuses_by_id.get(current.campus_id) if current else None
+
+        if target is None or not target.schedules:
+            sched_warning = None
+        elif held is not None and req.student_id == owner_id:
+            sched_warning = detect_schedule_conflict_from_held(
+                held, target, _is_vovinam(course), exclude_request_id=req.id
+            )
+        else:
+            sched_warning = detect_schedule_conflict(
+                db, req.student_id, target, exclude_request_id=req.id
+            )
+
+        out.append(
+            RequestResponse(
+                id=req.id,
+                student_id=req.student_id,
+                semester_id=req.semester_id,
+                course_id=req.course_id,
+                current_class_id=req.current_class_id,
+                target_class_id=req.target_class_id,
+                note=req.note,
+                expires_at=req.expires_at,
+                status=req.status,
+                created_at=req.created_at,
+                updated_at=req.updated_at,
+                course_code=course.code if course else None,
+                course_name=course.name if course else None,
+                semester_name=semester.name if semester else None,
+                campus_id=current.campus_id if current else None,
+                campus_name=campus.name if campus else None,
+                current_class_code=current.code if current else None,
+                current_schedule_text=schedule_text(current),
+                target_class_code=target.code if target else None,
+                target_schedule_text=schedule_text(target) if target else None,
+                lecturer_current=None,
+                schedule_conflict_warning=sched_warning,
+            )
+        )
+    return out
 
 
 # ───────────────────────── Discover card ─────────────────────────
@@ -123,7 +233,7 @@ def discover_view(
         is_same_course=is_same_course or (mine is not None),
         has_course_conflict=has_course_conflict,
         campus_id=current.campus_id if current else None,
-        student_display_name=display_name(db, candidate.student_id),
+        student_display_name=_student_display_name(student),
         student_code_masked=(code[:4] + "****") if code else "****",
         student_class_name=profile.class_name if profile else None,
         major=profile.major if profile else None,
@@ -141,6 +251,122 @@ def discover_view(
         student_trust_score=float(profile.trust_score) if profile else 5.0,
         student_completed_swaps=int(profile.completed_swaps_count) if profile else 0,
     )
+
+
+def discover_views_bulk(
+    db: Session,
+    entries: list[tuple[MatchingRequest, MatchingRequest | None, bool, bool, bool]],
+    viewer_id: uuid.UUID | None = None,
+) -> list[DiscoverItem]:
+    if not entries:
+        return []
+
+    candidates = [e[0] for e in entries]
+    student_ids = {c.student_id for c in candidates}
+    course_ids = {c.course_id for c in candidates}
+    semester_ids = {c.semester_id for c in candidates}
+    class_ids = {c.current_class_id for c in candidates} | {
+        c.target_class_id for c in candidates if c.target_class_id is not None
+    }
+
+    students_by_id = (
+        {
+            s.id: s
+            for s in db.query(Student)
+            .options(selectinload(Student.profile))
+            .filter(Student.id.in_(student_ids))
+            .all()
+        }
+        if student_ids
+        else {}
+    )
+    courses_by_id = (
+        {c.id: c for c in db.query(Course).filter(Course.id.in_(course_ids)).all()}
+        if course_ids
+        else {}
+    )
+    semesters_by_id = (
+        {s.id: s for s in db.query(Semester).filter(Semester.id.in_(semester_ids)).all()}
+        if semester_ids
+        else {}
+    )
+    classes_by_id = (
+        {
+            c.id: c
+            for c in db.query(AcademicClass)
+            .options(selectinload(AcademicClass.schedules))
+            .filter(AcademicClass.id.in_(class_ids))
+            .all()
+        }
+        if class_ids
+        else {}
+    )
+    campus_ids = {c.campus_id for c in classes_by_id.values()}
+    campuses_by_id = (
+        {c.id: c for c in db.query(Campus).filter(Campus.id.in_(campus_ids)).all()}
+        if campus_ids
+        else {}
+    )
+
+    held = preload_held_classes(db, viewer_id) if viewer_id is not None else []
+
+    items: list[DiscoverItem] = []
+    for candidate, mine, reciprocal_ready, has_course_conflict, is_same_course in entries:
+        student = students_by_id.get(candidate.student_id)
+        profile = student.profile if student else None
+        course = courses_by_id.get(candidate.course_id)
+        semester = semesters_by_id.get(candidate.semester_id)
+        current = classes_by_id.get(candidate.current_class_id)
+        target = classes_by_id.get(candidate.target_class_id) if candidate.target_class_id else None
+        campus = campuses_by_id.get(current.campus_id) if current else None
+        code = student.student_code if student else ""
+
+        sched_warning = (
+            detect_schedule_conflict_from_held(
+                held,
+                current,
+                _is_vovinam(course),
+                exclude_request_id=mine.id if mine else None,
+            )
+            if viewer_id is not None
+            else None
+        )
+
+        items.append(
+            DiscoverItem(
+                id=candidate.id,
+                student_id=candidate.student_id,
+                semester_id=candidate.semester_id,
+                course_id=candidate.course_id,
+                current_class_id=candidate.current_class_id,
+                target_class_id=candidate.target_class_id,
+                note=candidate.note,
+                status=candidate.status,
+                for_request_id=mine.id if mine else None,
+                is_compatible=mine is not None,
+                is_same_course=is_same_course or (mine is not None),
+                has_course_conflict=has_course_conflict,
+                campus_id=current.campus_id if current else None,
+                student_display_name=_student_display_name(student),
+                student_code_masked=(code[:4] + "****") if code else "****",
+                student_class_name=profile.class_name if profile else None,
+                major=profile.major if profile else None,
+                campus_name=campus.name if campus else None,
+                semester_name=semester.name if semester else None,
+                course_code=course.code if course else None,
+                course_name=course.name if course else None,
+                current_class_code=current.code if current else None,
+                current_schedule_text=schedule_text(current),
+                target_class_code=target.code if target else None,
+                target_schedule_text=schedule_text(target) if target else None,
+                lecturer_current=None,
+                is_reciprocal_ready=reciprocal_ready,
+                schedule_conflict_warning=sched_warning,
+                student_trust_score=float(profile.trust_score) if profile else 5.0,
+                student_completed_swaps=int(profile.completed_swaps_count) if profile else 0,
+            )
+        )
+    return items
 
 
 # ───────────────────────── Match ─────────────────────────
@@ -218,7 +444,7 @@ def match_view(db: Session, match: Match, viewer_id: uuid.UUID) -> MatchResponse
         my_request_id=mine.id if mine else None,
         partner_request_id=partner.id if partner else None,
         partner_id=partner_student_id,
-        partner_name=display_name(db, partner.student_id) if partner else None,
+        partner_name=_student_display_name(partner_student) if partner else None,
         partner_campus=_campus_name(db, partner_class.campus_id if partner_class else None),
         course_code=course.code if course else None,
         course_name=course.name if course else None,
@@ -239,6 +465,181 @@ def match_view(db: Session, match: Match, viewer_id: uuid.UUID) -> MatchResponse
         my_review_submitted=my_review_submitted,
         schedule_conflict_warning=sched_warning,
     )
+
+
+def match_views_bulk(
+    db: Session,
+    matches: list[Match],
+    viewer_id: uuid.UUID,
+) -> list[MatchResponse]:
+    if not matches:
+        return []
+
+    req_ids = {m.request_low_id for m in matches} | {m.request_high_id for m in matches}
+    reqs_by_id = (
+        {r.id: r for r in db.query(MatchingRequest).filter(MatchingRequest.id.in_(req_ids)).all()}
+        if req_ids
+        else {}
+    )
+
+    course_ids = {r.course_id for r in reqs_by_id.values()}
+    semester_ids = {r.semester_id for r in reqs_by_id.values()}
+    class_ids = {r.current_class_id for r in reqs_by_id.values()}
+    partner_ids = {
+        m.student_b_id if m.student_a_id == viewer_id else m.student_a_id
+        for m in matches
+    }
+    for r in reqs_by_id.values():
+        if r.student_id != viewer_id:
+            partner_ids.add(r.student_id)
+
+    match_ids = [m.id for m in matches]
+
+    courses_by_id = (
+        {c.id: c for c in db.query(Course).filter(Course.id.in_(course_ids)).all()}
+        if course_ids
+        else {}
+    )
+    semesters_by_id = (
+        {s.id: s for s in db.query(Semester).filter(Semester.id.in_(semester_ids)).all()}
+        if semester_ids
+        else {}
+    )
+    classes_by_id = (
+        {
+            c.id: c
+            for c in db.query(AcademicClass)
+            .options(selectinload(AcademicClass.schedules))
+            .filter(AcademicClass.id.in_(class_ids))
+            .all()
+        }
+        if class_ids
+        else {}
+    )
+    campus_ids = {c.campus_id for c in classes_by_id.values()}
+    campuses_by_id = (
+        {c.id: c for c in db.query(Campus).filter(Campus.id.in_(campus_ids)).all()}
+        if campus_ids
+        else {}
+    )
+    students_by_id = (
+        {
+            s.id: s
+            for s in db.query(Student)
+            .options(selectinload(Student.profile))
+            .filter(Student.id.in_(partner_ids))
+            .all()
+        }
+        if partner_ids
+        else {}
+    )
+    convs_by_match_id = {
+        c.source_id: c
+        for c in db.query(Conversation)
+        .filter(
+            Conversation.source_type == ConversationSourceType.CLASS_SWAP,
+            Conversation.source_id.in_(match_ids),
+        )
+        .all()
+    }
+    reviewed_match_ids = {
+        row[0]
+        for row in db.query(MatchReview.match_id)
+        .filter(
+            MatchReview.match_id.in_(match_ids),
+            MatchReview.reviewer_id == viewer_id,
+        )
+        .all()
+    }
+
+    held = preload_held_classes(db, viewer_id)
+
+    out: list[MatchResponse] = []
+    for match in matches:
+        low = reqs_by_id.get(match.request_low_id)
+        high = reqs_by_id.get(match.request_high_id)
+        if low is not None and low.student_id == viewer_id:
+            mine, partner = low, high
+        else:
+            mine, partner = high, low
+
+        viewer_is_a = match.student_a_id == viewer_id
+        my_confirmed = match.student_a_confirmed if viewer_is_a else match.student_b_confirmed
+        partner_confirmed = match.student_b_confirmed if viewer_is_a else match.student_a_confirmed
+
+        course = courses_by_id.get(mine.course_id) if mine else None
+        semester = semesters_by_id.get(mine.semester_id) if mine else None
+        my_class = classes_by_id.get(mine.current_class_id) if mine else None
+        partner_class = classes_by_id.get(partner.current_class_id) if partner else None
+        partner_campus = campuses_by_id.get(partner_class.campus_id) if partner_class else None
+        conversation = convs_by_match_id.get(match.id)
+
+        partner_student_id = (
+            partner.student_id
+            if partner
+            else (match.student_b_id if viewer_is_a else match.student_a_id)
+        )
+        partner_student = students_by_id.get(partner_student_id) if partner_student_id else None
+        partner_profile = partner_student.profile if partner_student else None
+        is_match_revealed = match.status in (MatchStatus.CONFIRMED, MatchStatus.COMPLETED)
+        reveal_contact = bool(
+            is_match_revealed
+            and partner_profile is not None
+            and partner_profile.share_contact_after_match
+        )
+        sched_warning = (
+            detect_schedule_conflict_from_held(
+                held,
+                partner_class,
+                _is_vovinam(course),
+                exclude_request_id=mine.id if mine else None,
+            )
+            if partner_class is not None
+            else None
+        )
+
+        out.append(
+            MatchResponse(
+                id=match.id,
+                request_low_id=match.request_low_id,
+                request_high_id=match.request_high_id,
+                student_a_id=match.student_a_id,
+                student_b_id=match.student_b_id,
+                status=match.status,
+                student_a_confirmed=match.student_a_confirmed,
+                student_b_confirmed=match.student_b_confirmed,
+                created_at=match.created_at,
+                updated_at=match.updated_at,
+                my_request_id=mine.id if mine else None,
+                partner_request_id=partner.id if partner else None,
+                partner_id=partner_student_id,
+                partner_name=_student_display_name(partner_student) if partner else None,
+                partner_campus=partner_campus.name if partner_campus else None,
+                course_code=course.code if course else None,
+                course_name=course.name if course else None,
+                semester_name=semester.name if semester else None,
+                my_class_code=my_class.code if my_class else None,
+                partner_class_code=partner_class.code if partner_class else None,
+                my_confirmed=my_confirmed,
+                partner_confirmed=partner_confirmed,
+                conversation_id=conversation.id if conversation else None,
+                confirm_deadline_at=match.confirm_deadline_at,
+                partner_email=(
+                    partner_student.email if reveal_contact and partner_student else None
+                ),
+                partner_student_code=(
+                    partner_student.student_code if reveal_contact and partner_student else None
+                ),
+                partner_trust_score=float(partner_profile.trust_score) if partner_profile else 5.0,
+                partner_completed_swaps=(
+                    int(partner_profile.completed_swaps_count) if partner_profile else 0
+                ),
+                partner_no_shows=int(partner_profile.no_show_count) if partner_profile else 0,
+                my_review_submitted=match.id in reviewed_match_ids,
+                schedule_conflict_warning=sched_warning,
+            )
+        )
+    return out
 
 
 # ───────────────────────── Conversation ─────────────────────────
@@ -302,3 +703,184 @@ def conversation_view(db: Session, conv: Conversation, viewer_id: uuid.UUID) -> 
                     match_status=proposal.status.value,
                 )
     return ConversationResponse(**base)
+
+
+def conversation_views_bulk(
+    db: Session,
+    convs: list[Conversation],
+    viewer_id: uuid.UUID,
+) -> list[ConversationResponse]:
+    if not convs:
+        return []
+
+    conv_ids = [c.id for c in convs]
+
+    # 1. Batch-fetch latest message per conversation
+    latest_subq = (
+        db.query(
+            Message.conversation_id.label("conv_id"),
+            func.max(Message.created_at).label("max_created_at"),
+        )
+        .filter(Message.conversation_id.in_(conv_ids))
+        .group_by(Message.conversation_id)
+        .subquery()
+    )
+    latest_msgs = (
+        db.query(Message)
+        .join(
+            latest_subq,
+            (Message.conversation_id == latest_subq.c.conv_id)
+            & (Message.created_at == latest_subq.c.max_created_at),
+        )
+        .all()
+    )
+    last_msg_by_conv: dict[uuid.UUID, Message] = {}
+    for m in latest_msgs:
+        last_msg_by_conv.setdefault(m.conversation_id, m)
+
+    # 2. Batch-fetch Match / ThreeWaySwapProposal sources
+    swap_source_ids = [
+        c.source_id for c in convs if c.source_type == ConversationSourceType.CLASS_SWAP
+    ]
+    matches_by_id: dict[uuid.UUID, Match] = (
+        {m.id: m for m in db.query(Match).filter(Match.id.in_(swap_source_ids)).all()}
+        if swap_source_ids
+        else {}
+    )
+    unmatched_source_ids = [sid for sid in swap_source_ids if sid not in matches_by_id]
+    proposals_by_id: dict[uuid.UUID, ThreeWaySwapProposal] = (
+        {
+            p.id: p
+            for p in db.query(ThreeWaySwapProposal)
+            .filter(ThreeWaySwapProposal.id.in_(unmatched_source_ids))
+            .all()
+        }
+        if unmatched_source_ids
+        else {}
+    )
+
+    # 3. Batch-fetch MatchingRequests, Courses, AcademicClasses, and Students
+    req_ids: set[uuid.UUID] = set()
+    for match in matches_by_id.values():
+        req_ids.add(match.request_low_id)
+        req_ids.add(match.request_high_id)
+    reqs_by_id = (
+        {r.id: r for r in db.query(MatchingRequest).filter(MatchingRequest.id.in_(req_ids)).all()}
+        if req_ids
+        else {}
+    )
+
+    course_ids = {r.course_id for r in reqs_by_id.values()} | {
+        p.course_id for p in proposals_by_id.values()
+    }
+    class_ids = {r.current_class_id for r in reqs_by_id.values()}
+
+    partner_ids: set[uuid.UUID] = set()
+    for c in convs:
+        if c.conversation_type != ConversationType.GROUP:
+            pid = next((m.student_id for m in c.members if m.student_id != viewer_id), None)
+            if pid is not None:
+                partner_ids.add(pid)
+    for r in reqs_by_id.values():
+        if r.student_id != viewer_id:
+            partner_ids.add(r.student_id)
+
+    courses_by_id = (
+        {c.id: c for c in db.query(Course).filter(Course.id.in_(course_ids)).all()}
+        if course_ids
+        else {}
+    )
+    classes_by_id = (
+        {c.id: c for c in db.query(AcademicClass).filter(AcademicClass.id.in_(class_ids)).all()}
+        if class_ids
+        else {}
+    )
+    students_by_id = (
+        {
+            s.id: s
+            for s in db.query(Student)
+            .options(selectinload(Student.profile))
+            .filter(Student.id.in_(partner_ids))
+            .all()
+        }
+        if partner_ids
+        else {}
+    )
+
+    out: list[ConversationResponse] = []
+    for conv in convs:
+        is_group = conv.conversation_type == ConversationType.GROUP
+        partner_id = (
+            None
+            if is_group
+            else next((m.student_id for m in conv.members if m.student_id != viewer_id), None)
+        )
+        partner_name = (
+            _student_display_name(students_by_id.get(partner_id))
+            if partner_id
+            else None
+        )
+
+        last = last_msg_by_conv.get(conv.id)
+        other_reads = [
+            m.last_read_at
+            for m in conv.members
+            if m.student_id != viewer_id and m.last_read_at is not None
+        ]
+
+        base: dict = {
+            "id": conv.id,
+            "status": conv.status,
+            "created_at": conv.created_at,
+            "updated_at": conv.updated_at,
+            "last_message": last.content if last else None,
+            "last_message_at": last.created_at if last else None,
+            "last_message_sender_id": last.sender_id if last else None,
+            "partner_last_read_at": max(other_reads) if other_reads else None,
+            "partner_id": partner_id,
+            "partner_name": partner_name,
+        }
+
+        if conv.source_type == ConversationSourceType.CLASS_SWAP:
+            match = matches_by_id.get(conv.source_id)
+            if match is not None:
+                low = reqs_by_id.get(match.request_low_id)
+                high = reqs_by_id.get(match.request_high_id)
+                if low is not None and low.student_id == viewer_id:
+                    mine, partner_req = low, high
+                else:
+                    mine, partner_req = high, low
+
+                course = courses_by_id.get(mine.course_id) if mine else None
+                my_class = classes_by_id.get(mine.current_class_id) if mine else None
+                partner_class = (
+                    classes_by_id.get(partner_req.current_class_id) if partner_req else None
+                )
+                req_partner_name = (
+                    _student_display_name(students_by_id.get(partner_req.student_id))
+                    if partner_req
+                    else None
+                )
+                base.update(
+                    match_id=match.id,
+                    partner_name=req_partner_name or partner_name,
+                    course_code=course.code if course else None,
+                    my_class_code=my_class.code if my_class else None,
+                    partner_class_code=partner_class.code if partner_class else None,
+                    match_status=match.status.value,
+                )
+            else:
+                proposal = proposals_by_id.get(conv.source_id)
+                if proposal is not None:
+                    course = courses_by_id.get(proposal.course_id)
+                    base.update(
+                        match_id=proposal.id,
+                        partner_name="Nhóm đổi 3 bên (A→B→C→A)",
+                        course_code=course.code if course else None,
+                        my_class_code="Nhóm 3 bên",
+                        partner_class_code="A→B→C→A",
+                        match_status=proposal.status.value,
+                    )
+
+        out.append(ConversationResponse(**base))
+    return out

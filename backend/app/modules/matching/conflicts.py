@@ -1,7 +1,7 @@
 import re
 import uuid
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.common.enums import EnrollmentStatus, SwapRequestStatus
 from app.database.models.academic import AcademicClass, Course, Semester, StudentEnrollment
@@ -122,16 +122,11 @@ def extract_slot(slot: str, is_vovinam: bool = False) -> tuple[str, str]:
     return slot.strip().lower(), slot.strip()
 
 
-def _student_held_classes(
+def preload_held_classes(
     db: Session,
     student_id: uuid.UUID,
-    exclude_request_id: uuid.UUID | None = None,
-    exclude_course_semester: tuple[uuid.UUID, uuid.UUID] | None = None,
-) -> list[tuple[AcademicClass, uuid.UUID | None, str]]:
-    """Return list of (AcademicClass, request_id | None, status_label) held by student."""
-    held: list[tuple[AcademicClass, uuid.UUID | None, str]] = []
-    seen_class_ids: set[uuid.UUID] = set()
-
+) -> list[tuple[AcademicClass, uuid.UUID | None, str, bool]]:
+    """Batch-load (AcademicClass, request_id | None, status_label, is_vovinam) held by student."""
     reqs = (
         db.query(MatchingRequest)
         .filter(
@@ -148,22 +143,6 @@ def _student_held_classes(
         )
         .all()
     )
-    for req in reqs:
-        if exclude_request_id and req.id == exclude_request_id:
-            continue
-        if exclude_course_semester and (req.course_id, req.semester_id) == exclude_course_semester:
-            continue
-        cls_id = (
-            req.target_class_id
-            if req.status in (SwapRequestStatus.MATCHED, SwapRequestStatus.COMPLETED)
-            and req.target_class_id is not None
-            else req.current_class_id
-        )
-        cls = db.get(AcademicClass, cls_id)
-        if cls is not None and cls.id not in seen_class_ids:
-            seen_class_ids.add(cls.id)
-            held.append((cls, req.id, req.status.value))
-
     enrollments = (
         db.query(StudentEnrollment)
         .filter(
@@ -172,56 +151,89 @@ def _student_held_classes(
         )
         .all()
     )
+
+    req_cls_pairs: list[tuple[uuid.UUID, uuid.UUID, str]] = []
+    class_ids: set[uuid.UUID] = set()
+    for req in reqs:
+        cls_id = (
+            req.target_class_id
+            if req.status in (SwapRequestStatus.MATCHED, SwapRequestStatus.COMPLETED)
+            and req.target_class_id is not None
+            else req.current_class_id
+        )
+        req_cls_pairs.append((cls_id, req.id, req.status.value))
+        class_ids.add(cls_id)
+
     for enr in enrollments:
-        cls = db.get(AcademicClass, enr.class_id)
-        if cls is None:
-            continue
-        if (
-            exclude_course_semester
-            and (cls.course_id, cls.semester_id) == exclude_course_semester
-        ):
-            continue
-        if cls.id not in seen_class_ids:
+        class_ids.add(enr.class_id)
+
+    if not class_ids:
+        return []
+
+    classes = (
+        db.query(AcademicClass)
+        .options(selectinload(AcademicClass.schedules))
+        .filter(AcademicClass.id.in_(class_ids))
+        .all()
+    )
+    class_by_id = {c.id: c for c in classes}
+
+    course_ids = {c.course_id for c in classes}
+    vov_courses: set[uuid.UUID] = set()
+    if course_ids:
+        for cid, code in db.query(Course.id, Course.code).filter(Course.id.in_(course_ids)).all():
+            if code and code.strip().upper().startswith("VOV"):
+                vov_courses.add(cid)
+
+    held: list[tuple[AcademicClass, uuid.UUID | None, str, bool]] = []
+    seen_class_ids: set[uuid.UUID] = set()
+
+    for cls_id, req_id, status_label in req_cls_pairs:
+        cls = class_by_id.get(cls_id)
+        if cls is not None and cls.id not in seen_class_ids:
             seen_class_ids.add(cls.id)
-            held.append((cls, None, "ENROLLED"))
+            held.append((cls, req_id, status_label, cls.course_id in vov_courses))
+
+    for enr in enrollments:
+        cls = class_by_id.get(enr.class_id)
+        if cls is not None and cls.id not in seen_class_ids:
+            seen_class_ids.add(cls.id)
+            held.append((cls, None, "ENROLLED", cls.course_id in vov_courses))
 
     return held
 
 
-def detect_schedule_conflict(
-    db: Session,
-    student_id: uuid.UUID,
+def detect_schedule_conflict_from_held(
+    held_entries: list[tuple[AcademicClass, uuid.UUID | None, str, bool]],
     target_class: AcademicClass | None,
+    target_is_vovinam: bool,
     exclude_request_id: uuid.UUID | None = None,
 ) -> str | None:
-    """Return a conflict warning string if target_class overlaps any other course schedule."""
-    if target_class is None or not target_class.schedules:
+    """In-memory conflict check using preloaded held classes (zero SQL queries)."""
+    if target_class is None or not target_class.schedules or not held_entries:
         return None
 
-    held = _student_held_classes(
-        db,
-        student_id,
-        exclude_request_id=exclude_request_id,
-        exclude_course_semester=(target_class.course_id, target_class.semester_id),
-    )
-    if not held:
-        return None
-
+    exclude_cs = (target_class.course_id, target_class.semester_id)
     busy_by_day: dict[str, list[tuple[str, str, tuple[int, int] | None]]] = {}
-    for cls, _, _ in held:
+    for cls, req_id, _, cls_vov in held_entries:
+        if exclude_request_id and req_id == exclude_request_id:
+            continue
+        if (cls.course_id, cls.semester_id) == exclude_cs:
+            continue
         if cls.semester_id != target_class.semester_id:
             continue
-        cls_vov = _is_vovinam_class(db, cls)
         for sched in cls.schedules:
             slot_key, _ = extract_slot(sched.slot, is_vovinam=cls_vov)
             time_range = _parse_time_range(sched.slot, slot_key, cls_vov)
             for day_key in extract_days(sched.day_of_week):
                 busy_by_day.setdefault(day_key, []).append((cls.code, slot_key, time_range))
 
-    target_vov = _is_vovinam_class(db, target_class)
+    if not busy_by_day:
+        return None
+
     for sched in target_class.schedules:
-        slot_key, slot_label = extract_slot(sched.slot, is_vovinam=target_vov)
-        target_range = _parse_time_range(sched.slot, slot_key, target_vov)
+        slot_key, slot_label = extract_slot(sched.slot, is_vovinam=target_is_vovinam)
+        target_range = _parse_time_range(sched.slot, slot_key, target_is_vovinam)
         for day_key in extract_days(sched.day_of_week):
             for other_code, other_slot_key, other_range in busy_by_day.get(day_key, []):
                 overlaps = (
@@ -235,14 +247,45 @@ def detect_schedule_conflict(
     return None
 
 
+def detect_schedule_conflict(
+    db: Session,
+    student_id: uuid.UUID,
+    target_class: AcademicClass | None,
+    exclude_request_id: uuid.UUID | None = None,
+) -> str | None:
+    """Return a conflict warning string if target_class overlaps any other course schedule."""
+    if target_class is None or not target_class.schedules:
+        return None
+    held = preload_held_classes(db, student_id)
+    if not held:
+        return None
+    target_vov = _is_vovinam_class(db, target_class)
+    return detect_schedule_conflict_from_held(
+        held,
+        target_class,
+        target_vov,
+        exclude_request_id=exclude_request_id,
+    )
+
+
 def build_weekly_timetable(db: Session, student_id: uuid.UUID) -> list[dict]:
     """Build normalized weekly timetable entries for student's active/matched/enrolled classes."""
-    held = _student_held_classes(db, student_id)
+    held = preload_held_classes(db, student_id)
+    if not held:
+        return []
+    course_ids = {cls.course_id for cls, _, _, _ in held}
+    semester_ids = {cls.semester_id for cls, _, _, _ in held}
+    courses_by_id = {
+        c.id: c for c in db.query(Course).filter(Course.id.in_(course_ids)).all()
+    } if course_ids else {}
+    semesters_by_id = {
+        s.id: s for s in db.query(Semester).filter(Semester.id.in_(semester_ids)).all()
+    } if semester_ids else {}
+
     entries: list[dict] = []
-    for cls, req_id, req_status in held:
-        course = db.get(Course, cls.course_id)
-        semester = db.get(Semester, cls.semester_id)
-        is_vov = bool(course and course.code.strip().upper().startswith("VOV"))
+    for cls, req_id, req_status, is_vov in held:
+        course = courses_by_id.get(cls.course_id)
+        semester = semesters_by_id.get(cls.semester_id)
         for sched in cls.schedules:
             slot_key, slot_label = extract_slot(sched.slot, is_vovinam=is_vov)
             time_range = _parse_time_range(sched.slot, slot_key, is_vov)

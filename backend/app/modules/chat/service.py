@@ -1,17 +1,48 @@
+import logging
+import threading
 import uuid
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.common.enums import ConversationSourceType, ConversationStatus, MessageType
+from app.core.config import settings
 from app.core.rate_limit import check_rate_limit
 from app.database.models.communication import Conversation, ConversationMember, Message
 from app.database.models.identity import StudentBlock
+from app.database.session import SessionLocal
 from app.modules.chat.schemas import MessageCreate
 from app.modules.notifications.delivery import dispatch_out_of_app
+
+logger = logging.getLogger(__name__)
+
+
+def _dispatch_chat_notifications_async(other_ids: list[uuid.UUID], preview: str) -> None:
+    if not other_ids:
+        return
+    if not ((settings.EMAIL_NOTIFICATIONS_ENABLED and settings.SMTP_HOST) or settings.VAPID_PUBLIC_KEY):
+        return
+
+    def _run() -> None:
+        db = SessionLocal()
+        try:
+            for other_id in other_ids:
+                dispatch_out_of_app(
+                    db,
+                    other_id,
+                    "Tin nhắn mới trên FPT Swapper",
+                    preview,
+                    kind="MESSAGE",
+                )
+        except Exception as exc:  # pragma: no cover
+            logger.warning("Background chat notification dispatch failed: %s", exc)
+        finally:
+            db.close()
+
+    threading.Thread(target=_run, daemon=True).start()
 
 
 class ChatService:
@@ -25,6 +56,7 @@ class ChatService:
     def list_conversations(db: Session, student_id: uuid.UUID) -> list[Conversation]:
         return (
             db.query(Conversation)
+            .options(selectinload(Conversation.members))
             .join(ConversationMember, ConversationMember.conversation_id == Conversation.id)
             .filter(ConversationMember.student_id == student_id)
             .order_by(Conversation.updated_at.desc())
@@ -33,7 +65,12 @@ class ChatService:
 
     @staticmethod
     def get_conversation(db: Session, conversation_id: uuid.UUID, student_id: uuid.UUID) -> Conversation:
-        conv = db.get(Conversation, conversation_id)
+        conv = (
+            db.query(Conversation)
+            .options(joinedload(Conversation.members))
+            .filter(Conversation.id == conversation_id)
+            .first()
+        )
         if not conv:
             raise HTTPException(404, "Conversation not found")
         ChatService._assert_member(db, conv, student_id)
@@ -47,7 +84,12 @@ class ChatService:
         limit: int = 50,
         before: datetime | None = None,
     ) -> list[Message]:
-        conv = db.get(Conversation, conversation_id)
+        conv = (
+            db.query(Conversation)
+            .options(joinedload(Conversation.members))
+            .filter(Conversation.id == conversation_id)
+            .first()
+        )
         if not conv:
             raise HTTPException(404, "Conversation not found")
         ChatService._assert_member(db, conv, student_id)
@@ -58,20 +100,26 @@ class ChatService:
         return q.order_by(Message.created_at.desc()).limit(limit).all()
 
     @staticmethod
-    def send_message(
+    def send_message_with_members(
         db: Session,
         conversation_id: uuid.UUID,
         sender_id: uuid.UUID,
         data: MessageCreate,
-    ) -> Message:
-        conv = db.get(Conversation, conversation_id)
+    ) -> tuple[Message, list[uuid.UUID]]:
+        conv = (
+            db.query(Conversation)
+            .options(joinedload(Conversation.members))
+            .filter(Conversation.id == conversation_id)
+            .first()
+        )
         if not conv:
             raise HTTPException(404, "Conversation not found")
         ChatService._assert_member(db, conv, sender_id)
         if conv.status != ConversationStatus.ACTIVE:
             raise HTTPException(422, "Conversation is not active")
 
-        other_ids = [m.student_id for m in conv.members if m.student_id != sender_id]
+        member_ids = [m.student_id for m in conv.members]
+        other_ids = [sid for sid in member_ids if sid != sender_id]
         if other_ids:
             blocked = (
                 db.query(StudentBlock.id)
@@ -105,19 +153,6 @@ class ChatService:
         if not cleaned_content and attachment_url:
             cleaned_content = "[Ảnh thời khóa biểu]"
 
-        # Idempotency
-        if data.client_message_id:
-            existing = (
-                db.query(Message)
-                .filter(
-                    Message.conversation_id == conversation_id,
-                    Message.client_message_id == data.client_message_id,
-                )
-                .first()
-            )
-            if existing:
-                return existing
-
         msg = Message(
             conversation_id=conversation_id,
             sender_id=sender_id,
@@ -127,18 +162,68 @@ class ChatService:
             client_message_id=data.client_message_id or str(uuid.uuid4()),
         )
         db.add(msg)
-        db.commit()
-        db.refresh(msg)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            if data.client_message_id:
+                existing = (
+                    db.query(Message)
+                    .filter(
+                        Message.conversation_id == conversation_id,
+                        Message.client_message_id == data.client_message_id,
+                    )
+                    .first()
+                )
+                if existing:
+                    return existing, member_ids
+            raise
 
-        for other_id in other_ids:
-            dispatch_out_of_app(
-                db,
-                other_id,
-                "Tin nhắn mới trên FPT Swapper",
-                cleaned_content[:160],
-                kind="MESSAGE",
-            )
+        prev_expire = db.expire_on_commit
+        db.expire_on_commit = False
+        try:
+            db.commit()
+        finally:
+            db.expire_on_commit = prev_expire
+
+        _dispatch_chat_notifications_async(other_ids, cleaned_content[:160])
+        return msg, member_ids
+
+    @staticmethod
+    def send_message(
+        db: Session,
+        conversation_id: uuid.UUID,
+        sender_id: uuid.UUID,
+        data: MessageCreate,
+    ) -> Message:
+        msg, _ = ChatService.send_message_with_members(db, conversation_id, sender_id, data)
         return msg
+
+    @staticmethod
+    def mark_read_with_members(
+        db: Session,
+        conversation_id: uuid.UUID,
+        student_id: uuid.UUID,
+    ) -> tuple[list[uuid.UUID], datetime]:
+        members = (
+            db.query(ConversationMember)
+            .filter(ConversationMember.conversation_id == conversation_id)
+            .all()
+        )
+        if not members:
+            if db.get(Conversation, conversation_id) is None:
+                raise HTTPException(404, "Conversation not found")
+            raise HTTPException(403, "Not a member of this conversation")
+
+        member = next((m for m in members if m.student_id == student_id), None)
+        if member is None:
+            raise HTTPException(403, "Not a member of this conversation")
+
+        now = datetime.now(timezone.utc)
+        member.last_read_at = now
+        member_ids = [m.student_id for m in members]
+        db.commit()
+        return member_ids, now
 
     @staticmethod
     def mark_read(
@@ -146,22 +231,25 @@ class ChatService:
         conversation_id: uuid.UUID,
         student_id: uuid.UUID,
     ) -> tuple[Conversation, datetime]:
-        conv = db.get(Conversation, conversation_id)
-        if not conv:
-            raise HTTPException(404, "Conversation not found")
-        member = (
-            db.query(ConversationMember)
-            .filter(
-                ConversationMember.conversation_id == conversation_id,
-                ConversationMember.student_id == student_id,
-            )
+        conv = (
+            db.query(Conversation)
+            .options(joinedload(Conversation.members))
+            .filter(Conversation.id == conversation_id)
             .first()
         )
+        if not conv:
+            raise HTTPException(404, "Conversation not found")
+        member = next((m for m in conv.members if m.student_id == student_id), None)
         if member is None:
             raise HTTPException(403, "Not a member of this conversation")
         now = datetime.now(timezone.utc)
         member.last_read_at = now
-        db.commit()
+        prev_expire = db.expire_on_commit
+        db.expire_on_commit = False
+        try:
+            db.commit()
+        finally:
+            db.expire_on_commit = prev_expire
         return conv, now
 
     @staticmethod

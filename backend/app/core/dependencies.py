@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import Cookie, Depends, HTTPException, status
 from jose import JWTError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.common.enums import UserRole
 from app.core.config import settings
@@ -17,13 +17,19 @@ def _get_student_or_401(token: str, db: Session) -> Student:
         if payload.get("type") != "access":
             raise ValueError("wrong token type")
         student_id: str = payload.get("sub", "")
+        student_uuid = uuid.UUID(student_id)
     except (JWTError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token.",
         )
 
-    student = db.get(Student, uuid.UUID(student_id))
+    student = (
+        db.query(Student)
+        .options(joinedload(Student.profile))
+        .filter(Student.id == student_uuid)
+        .first()
+    )
     if student is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Student not found.")
     if "tv" in payload and int(payload["tv"]) != int(student.token_version):
