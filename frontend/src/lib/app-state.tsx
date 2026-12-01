@@ -166,6 +166,13 @@ interface ApiConversation {
   my_class_code?: string | null;
   partner_class_code?: string | null;
   match_status?: MatchStatus | null;
+  matches?: Array<{
+    match_id: string;
+    course_code?: string | null;
+    my_class_code?: string | null;
+    partner_class_code?: string | null;
+    match_status: MatchStatus;
+  }>;
   last_message?: string | null;
   last_message_at?: string | null;
   last_message_sender_id?: string | null;
@@ -299,6 +306,13 @@ function mapConversation(c: ApiConversation, unreadCount: number): ConversationI
     myClassCode: c.my_class_code || "—",
     partnerClassCode: c.partner_class_code || "—",
     matchStatus: c.match_status || "PENDING_CONFIRMATION",
+    matches: (c.matches || []).map((m) => ({
+      matchId: m.match_id,
+      courseCode: m.course_code || "—",
+      myClassCode: m.my_class_code || "—",
+      partnerClassCode: m.partner_class_code || "—",
+      matchStatus: m.match_status || "PENDING_CONFIRMATION",
+    })),
     lastMessage: c.last_message || "Hai bạn đã Match! Hãy bắt đầu trao đổi lịch đổi lớp.",
     lastMessageAt: c.last_message_at ? formatTime(c.last_message_at) : undefined,
     partnerLastReadAt: c.partner_last_read_at || undefined,
@@ -1275,7 +1289,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         const mapped = mapMatch(updated);
         setMatches((prev) => prev.map((m) => (m.id === mapped.id ? mapped : m)));
         setConversations((prev) =>
-          prev.map((c) => (c.matchId === mapped.id ? { ...c, matchStatus: mapped.status } : c))
+          prev.map((c) => {
+            const nextMatches = c.matches?.map((m) =>
+              m.matchId === mapped.id ? { ...m, matchStatus: mapped.status } : m
+            );
+            if (c.matchId === mapped.id || c.matches?.some((m) => m.matchId === mapped.id)) {
+              return {
+                ...c,
+                matchStatus: c.matchId === mapped.id ? mapped.status : c.matchStatus,
+                matches: nextMatches,
+              };
+            }
+            return c;
+          })
         );
       } catch (err) {
         reportError(err, "Không thể cập nhật trạng thái Match. Vui lòng thử lại.");

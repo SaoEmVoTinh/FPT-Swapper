@@ -391,9 +391,20 @@ export default function ChatPage() {
                               </span>
                             </div>
                           </div>
-                          <p className="mt-0.5 text-xs font-medium text-orange-600 dark:text-orange-400">
-                            {conv.courseCode}: {conv.myClassCode} ⇄{" "}
-                            {conv.partnerClassCode}
+                          <p className="mt-0.5 truncate text-xs font-medium text-orange-600 dark:text-orange-400">
+                            {conv.matches && conv.matches.length > 1 ? (
+                              <>
+                                {Array.from(new Set(conv.matches.map((m) => m.courseCode))).join(" • ")}
+                                <span className="ml-1.5 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                                  {conv.matches.length} kèo
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                {conv.courseCode}: {conv.myClassCode} ⇄{" "}
+                                {conv.partnerClassCode}
+                              </>
+                            )}
                           </p>
                           <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
                             {conv.lastMessage}
@@ -463,11 +474,21 @@ export default function ChatPage() {
                             {activeConv.partnerName}
                           </span>
                         )}
-                        <MatchStatusBadge status={activeConv.matchStatus} />
+                        {(!activeConv.matches || activeConv.matches.length <= 1) && (
+                          <MatchStatusBadge status={activeConv.matchStatus} />
+                        )}
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
-                        {activeConv.courseCode} • {activeConv.myClassCode} ⇄{" "}
-                        {activeConv.partnerClassCode}
+                        {activeConv.matches && activeConv.matches.length > 1 ? (
+                          <span>
+                            {activeConv.matches.length} kèo đổi lớp cùng đối tác này
+                          </span>
+                        ) : (
+                          <>
+                            {activeConv.courseCode} • {activeConv.myClassCode} ⇄{" "}
+                            {activeConv.partnerClassCode}
+                          </>
+                        )}
                         {typingByConv[activeConv.id] && (
                           <span className="ml-2 font-semibold text-orange-600 dark:text-orange-400">
                             • Đang nhập...
@@ -478,17 +499,18 @@ export default function ChatPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {activeConv.matchStatus === "PENDING_CONFIRMATION" && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateMatchStatus(activeConv.matchId, "confirm")
-                        }
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-                      >
-                        Xác nhận đổi lớp
-                      </button>
-                    )}
+                    {(!activeConv.matches || activeConv.matches.length <= 1) &&
+                      activeConv.matchStatus === "PENDING_CONFIRMATION" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateMatchStatus(activeConv.matchId, "confirm")
+                          }
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          Xác nhận đổi lớp
+                        </button>
+                      )}
                     {(!isAuthenticated || activeConv.partnerId) && (
                       <button
                         type="button"
@@ -514,12 +536,56 @@ export default function ChatPage() {
                   </div>
                 </div>
 
+                {/* Multi-Match Swap Strip (when sharing 2+ swaps with the same partner) */}
+                {activeConv.matches && activeConv.matches.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white/90 px-4 py-2 dark:border-slate-800 dark:bg-slate-900/70">
+                    {activeConv.matches.map((m) => (
+                      <div
+                        key={m.matchId}
+                        className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/80"
+                      >
+                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                          {m.courseCode}: {m.myClassCode} ⇄ {m.partnerClassCode}
+                        </span>
+                        <MatchStatusBadge status={m.matchStatus} />
+                        {m.matchStatus === "PENDING_CONFIRMATION" && (
+                          <button
+                            type="button"
+                            onClick={() => updateMatchStatus(m.matchId, "confirm")}
+                            className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                          >
+                            Xác nhận
+                          </button>
+                        )}
+                        {m.matchStatus === "CONFIRMED" && (
+                          <button
+                            type="button"
+                            onClick={() => updateMatchStatus(m.matchId, "complete")}
+                            className="rounded-md bg-orange-500 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-orange-600"
+                          >
+                            Hoàn tất
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {/* Messages */}
                 <div
                   ref={messagesContainerRef}
                   className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-white p-4 dark:bg-slate-950/60"
                 >
                   {activeMessages.map((msg, msgIdx) => {
+                    if (msg.messageType === "SYSTEM") {
+                      return (
+                        <div key={msg.id} className="flex justify-center py-1">
+                          <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {msg.content}
+                          </span>
+                        </div>
+                      );
+                    }
                     const isMe = msg.senderId === student.id;
                     const isLastMine =
                       isMe &&

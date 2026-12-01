@@ -9,21 +9,23 @@ from sqlalchemy.orm import Session
 
 from app.common.enums import (
     ConversationSourceType,
+    ConversationStatus,
     ConversationType,
     MatchStatus,
+    MessageType,
     NotificationType,
     SwapRequestStatus,
     SwipeAction,
 )
 from app.database.models.academic import AcademicClass
-from app.database.models.communication import Conversation, ConversationMember
+from app.database.models.communication import Conversation, ConversationMember, Message
 from app.database.models.identity import Student, StudentBlock
 from app.database.models.matching import Match, MatchReview, MatchingRequest, Swipe
 from app.database.models.operations import Notification
 from app.modules.matching.engine import is_compatible
 from app.modules.matching.schemas import MatchReviewCreate, SwipeRequest, SwipeResponse
 from app.modules.notifications.delivery import dispatch_out_of_app
-from app.modules.views import display_name, match_view
+from app.modules.views import display_name, find_direct_conversation_between, match_view
 
 MATCH_CONFIRM_DEADLINE_HOURS = 48
 REQUEST_EXPIRING_REMINDER_HOURS = 48
@@ -479,15 +481,37 @@ class MatchingService:
         req_a: MatchingRequest,
         req_b: MatchingRequest,
     ) -> None:
-        conversation = Conversation(
-            conversation_type=ConversationType.DIRECT,
-            source_type=ConversationSourceType.CLASS_SWAP,
-            source_id=match.id,
+        existing_conv = find_direct_conversation_between(
+            db, req_a.student_id, req_b.student_id
         )
-        db.add(conversation)
-        db.flush()
-        for sid in {req_a.student_id, req_b.student_id}:
-            db.add(ConversationMember(conversation_id=conversation.id, student_id=sid))
+        if existing_conv is not None:
+            existing_conv.status = ConversationStatus.ACTIVE
+            existing_conv.updated_at = datetime.now(timezone.utc)
+            view_a = match_view(db, match, req_a.student_id)
+            sys_text = (
+                f"Hai bạn vừa Match thêm môn {view_a.course_code or ''} "
+                f"({view_a.my_class_code} ⇄ {view_a.partner_class_code})."
+            ).strip()
+            db.add(
+                Message(
+                    conversation_id=existing_conv.id,
+                    sender_id=req_a.student_id,
+                    content=sys_text,
+                    message_type=MessageType.SYSTEM,
+                    client_message_id=f"match-{match.id}",
+                )
+            )
+            db.flush()
+        else:
+            conversation = Conversation(
+                conversation_type=ConversationType.DIRECT,
+                source_type=ConversationSourceType.CLASS_SWAP,
+                source_id=match.id,
+            )
+            db.add(conversation)
+            db.flush()
+            for sid in {req_a.student_id, req_b.student_id}:
+                db.add(ConversationMember(conversation_id=conversation.id, student_id=sid))
 
         for me, partner in ((req_a, req_b), (req_b, req_a)):
             view = match_view(db, match, me.student_id)

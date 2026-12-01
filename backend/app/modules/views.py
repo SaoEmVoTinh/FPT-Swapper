@@ -7,15 +7,15 @@ service module, so routers *and* services can both use them without cycles.
 
 import uuid
 
-from sqlalchemy import func
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.common.enums import ConversationSourceType, ConversationType, MatchStatus
 from app.database.models.academic import AcademicClass, Campus, Course, Semester
-from app.database.models.communication import Conversation, Message
+from app.database.models.communication import Conversation, ConversationMember, Message
 from app.database.models.identity import Student
 from app.database.models.matching import Match, MatchReview, MatchingRequest, ThreeWaySwapProposal
-from app.modules.chat.schemas import ConversationResponse
+from app.modules.chat.schemas import ConversationMatchSummary, ConversationResponse
 from app.modules.class_swap.schemas import RequestResponse
 from app.modules.matching.conflicts import (
     detect_schedule_conflict,
@@ -371,6 +371,21 @@ def discover_views_bulk(
 
 # ───────────────────────── Match ─────────────────────────
 
+def find_direct_conversation_between(
+    db: Session, student_a_id: uuid.UUID, student_b_id: uuid.UUID
+) -> Conversation | None:
+    m1 = aliased(ConversationMember)
+    m2 = aliased(ConversationMember)
+    return (
+        db.query(Conversation)
+        .join(m1, (m1.conversation_id == Conversation.id) & (m1.student_id == student_a_id))
+        .join(m2, (m2.conversation_id == Conversation.id) & (m2.student_id == student_b_id))
+        .filter(Conversation.conversation_type == ConversationType.DIRECT)
+        .order_by(Conversation.updated_at.desc())
+        .first()
+    )
+
+
 def find_match_conversation(db: Session, match_id: uuid.UUID) -> Conversation | None:
     return (
         db.query(Conversation)
@@ -398,7 +413,9 @@ def match_view(db: Session, match: Match, viewer_id: uuid.UUID) -> MatchResponse
     semester = db.get(Semester, mine.semester_id) if mine else None
     my_class = db.get(AcademicClass, mine.current_class_id) if mine else None
     partner_class = db.get(AcademicClass, partner.current_class_id) if partner else None
-    conversation = find_match_conversation(db, match.id)
+    conversation = find_match_conversation(db, match.id) or find_direct_conversation_between(
+        db, match.student_a_id, match.student_b_id
+    )
 
     partner_student_id = partner.student_id if partner else (
         match.student_b_id if viewer_is_a else match.student_a_id
@@ -542,6 +559,23 @@ def match_views_bulk(
         )
         .all()
     }
+    direct_conv_by_partner: dict[uuid.UUID, Conversation] = {}
+    if partner_ids:
+        viewer_direct_convs = (
+            db.query(Conversation)
+            .options(selectinload(Conversation.members))
+            .join(ConversationMember, ConversationMember.conversation_id == Conversation.id)
+            .filter(
+                ConversationMember.student_id == viewer_id,
+                Conversation.conversation_type == ConversationType.DIRECT,
+            )
+            .order_by(Conversation.updated_at.desc())
+            .all()
+        )
+        for c in viewer_direct_convs:
+            pid = next((m.student_id for m in c.members if m.student_id != viewer_id), None)
+            if pid is not None and pid not in direct_conv_by_partner:
+                direct_conv_by_partner[pid] = c
     reviewed_match_ids = {
         row[0]
         for row in db.query(MatchReview.match_id)
@@ -572,7 +606,9 @@ def match_views_bulk(
         my_class = classes_by_id.get(mine.current_class_id) if mine else None
         partner_class = classes_by_id.get(partner.current_class_id) if partner else None
         partner_campus = campuses_by_id.get(partner_class.campus_id) if partner_class else None
-        conversation = convs_by_match_id.get(match.id)
+        conversation = convs_by_match_id.get(match.id) or (
+            direct_conv_by_partner.get(partner_student_id) if partner_student_id else None
+        )
 
         partner_student_id = (
             partner.student_id
@@ -693,29 +729,86 @@ def conversation_view(db: Session, conv: Conversation, viewer_id: uuid.UUID) -> 
     base["partner_avatar_url"] = partner_avatar_url
 
     if conv.source_type == ConversationSourceType.CLASS_SWAP:
-        match = db.get(Match, conv.source_id)
-        if match is not None:
-            mv = match_view(db, match, viewer_id)
+        pair_matches: list[Match] = []
+        if not is_group and partner_id is not None:
+            pair_matches = (
+                db.query(Match)
+                .filter(
+                    or_(
+                        (Match.student_a_id == viewer_id) & (Match.student_b_id == partner_id),
+                        (Match.student_a_id == partner_id) & (Match.student_b_id == viewer_id),
+                    )
+                )
+                .order_by(Match.created_at.desc())
+                .all()
+            )
+            status_rank = {
+                MatchStatus.PENDING_CONFIRMATION: 0,
+                MatchStatus.CONFIRMED: 1,
+                MatchStatus.COMPLETED: 2,
+                MatchStatus.EXPIRED: 3,
+                MatchStatus.DECLINED: 4,
+            }
+            pair_matches.sort(key=lambda m: (status_rank.get(m.status, 9), -m.created_at.timestamp()))
+
+        if pair_matches:
+            summaries: list[ConversationMatchSummary] = []
+            primary_mv = None
+            for idx, m in enumerate(pair_matches):
+                mv = match_view(db, m, viewer_id)
+                if idx == 0:
+                    primary_mv = mv
+                summaries.append(
+                    ConversationMatchSummary(
+                        match_id=m.id,
+                        course_code=mv.course_code,
+                        my_class_code=mv.my_class_code,
+                        partner_class_code=mv.partner_class_code,
+                        match_status=m.status.value,
+                    )
+                )
             base.update(
-                match_id=match.id,
-                partner_name=mv.partner_name or partner_name,
-                course_code=mv.course_code,
-                my_class_code=mv.my_class_code,
-                partner_class_code=mv.partner_class_code,
-                match_status=match.status.value,
+                match_id=pair_matches[0].id,
+                partner_name=(primary_mv.partner_name if primary_mv else None) or partner_name,
+                course_code=primary_mv.course_code if primary_mv else None,
+                my_class_code=primary_mv.my_class_code if primary_mv else None,
+                partner_class_code=primary_mv.partner_class_code if primary_mv else None,
+                match_status=pair_matches[0].status.value,
+                matches=summaries,
             )
         else:
-            proposal = db.get(ThreeWaySwapProposal, conv.source_id)
-            if proposal is not None:
-                course = db.get(Course, proposal.course_id)
+            match = db.get(Match, conv.source_id)
+            if match is not None:
+                mv = match_view(db, match, viewer_id)
                 base.update(
-                    match_id=proposal.id,
-                    partner_name="Nhóm đổi 3 bên (A→B→C→A)",
-                    course_code=course.code if course else None,
-                    my_class_code="Nhóm 3 bên",
-                    partner_class_code="A→B→C→A",
-                    match_status=proposal.status.value,
+                    match_id=match.id,
+                    partner_name=mv.partner_name or partner_name,
+                    course_code=mv.course_code,
+                    my_class_code=mv.my_class_code,
+                    partner_class_code=mv.partner_class_code,
+                    match_status=match.status.value,
+                    matches=[
+                        ConversationMatchSummary(
+                            match_id=match.id,
+                            course_code=mv.course_code,
+                            my_class_code=mv.my_class_code,
+                            partner_class_code=mv.partner_class_code,
+                            match_status=match.status.value,
+                        )
+                    ],
                 )
+            else:
+                proposal = db.get(ThreeWaySwapProposal, conv.source_id)
+                if proposal is not None:
+                    course = db.get(Course, proposal.course_id)
+                    base.update(
+                        match_id=proposal.id,
+                        partner_name="Nhóm đổi 3 bên (A→B→C→A)",
+                        course_code=course.code if course else None,
+                        my_class_code="Nhóm 3 bên",
+                        partner_class_code="A→B→C→A",
+                        match_status=proposal.status.value,
+                    )
     return ConversationResponse(**base)
 
 
@@ -773,7 +866,41 @@ def conversation_views_bulk(
         else {}
     )
 
-    # 3. Batch-fetch MatchingRequests, Courses, AcademicClasses, and Students
+    # 3. Batch-fetch all matches per partner, MatchingRequests, Courses, AcademicClasses, and Students
+    direct_partner_ids: set[uuid.UUID] = set()
+    for c in convs:
+        if c.conversation_type != ConversationType.GROUP:
+            pid = next((m.student_id for m in c.members if m.student_id != viewer_id), None)
+            if pid is not None:
+                direct_partner_ids.add(pid)
+
+    pair_matches_by_partner: dict[uuid.UUID, list[Match]] = {}
+    if direct_partner_ids:
+        all_pair_matches = (
+            db.query(Match)
+            .filter(
+                or_(
+                    (Match.student_a_id == viewer_id) & (Match.student_b_id.in_(direct_partner_ids)),
+                    (Match.student_b_id == viewer_id) & (Match.student_a_id.in_(direct_partner_ids)),
+                )
+            )
+            .order_by(Match.created_at.desc())
+            .all()
+        )
+        status_rank = {
+            MatchStatus.PENDING_CONFIRMATION: 0,
+            MatchStatus.CONFIRMED: 1,
+            MatchStatus.COMPLETED: 2,
+            MatchStatus.EXPIRED: 3,
+            MatchStatus.DECLINED: 4,
+        }
+        for pm in all_pair_matches:
+            pid = pm.student_b_id if pm.student_a_id == viewer_id else pm.student_a_id
+            pair_matches_by_partner.setdefault(pid, []).append(pm)
+            matches_by_id.setdefault(pm.id, pm)
+        for pid, plist in pair_matches_by_partner.items():
+            plist.sort(key=lambda m: (status_rank.get(m.status, 9), -m.created_at.timestamp()))
+
     req_ids: set[uuid.UUID] = set()
     for match in matches_by_id.values():
         req_ids.add(match.request_low_id)
@@ -789,12 +916,7 @@ def conversation_views_bulk(
     }
     class_ids = {r.current_class_id for r in reqs_by_id.values()}
 
-    partner_ids: set[uuid.UUID] = set()
-    for c in convs:
-        if c.conversation_type != ConversationType.GROUP:
-            pid = next((m.student_id for m in c.members if m.student_id != viewer_id), None)
-            if pid is not None:
-                partner_ids.add(pid)
+    partner_ids: set[uuid.UUID] = set(direct_partner_ids)
     for r in reqs_by_id.values():
         if r.student_id != viewer_id:
             partner_ids.add(r.student_id)
@@ -863,32 +985,55 @@ def conversation_views_bulk(
         }
 
         if conv.source_type == ConversationSourceType.CLASS_SWAP:
-            match = matches_by_id.get(conv.source_id)
-            if match is not None:
-                low = reqs_by_id.get(match.request_low_id)
-                high = reqs_by_id.get(match.request_high_id)
-                if low is not None and low.student_id == viewer_id:
-                    mine, partner_req = low, high
-                else:
-                    mine, partner_req = high, low
+            related_matches = (
+                pair_matches_by_partner.get(partner_id, [])
+                if (not is_group and partner_id is not None)
+                else []
+            )
+            if not related_matches:
+                single_match = matches_by_id.get(conv.source_id)
+                if single_match is not None:
+                    related_matches = [single_match]
 
-                course = courses_by_id.get(mine.course_id) if mine else None
-                my_class = classes_by_id.get(mine.current_class_id) if mine else None
-                partner_class = (
-                    classes_by_id.get(partner_req.current_class_id) if partner_req else None
-                )
-                req_partner_name = (
-                    _student_display_name(students_by_id.get(partner_req.student_id))
-                    if partner_req
-                    else None
-                )
+            if related_matches:
+                summaries: list[ConversationMatchSummary] = []
+                primary_partner_name = None
+                for idx, m in enumerate(related_matches):
+                    low = reqs_by_id.get(m.request_low_id)
+                    high = reqs_by_id.get(m.request_high_id)
+                    if low is not None and low.student_id == viewer_id:
+                        mine, partner_req = low, high
+                    else:
+                        mine, partner_req = high, low
+
+                    course = courses_by_id.get(mine.course_id) if mine else None
+                    my_class = classes_by_id.get(mine.current_class_id) if mine else None
+                    partner_class = (
+                        classes_by_id.get(partner_req.current_class_id) if partner_req else None
+                    )
+                    if idx == 0 and partner_req:
+                        primary_partner_name = _student_display_name(
+                            students_by_id.get(partner_req.student_id)
+                        )
+                    summaries.append(
+                        ConversationMatchSummary(
+                            match_id=m.id,
+                            course_code=course.code if course else None,
+                            my_class_code=my_class.code if my_class else None,
+                            partner_class_code=partner_class.code if partner_class else None,
+                            match_status=m.status.value,
+                        )
+                    )
+
+                primary = summaries[0]
                 base.update(
-                    match_id=match.id,
-                    partner_name=req_partner_name or partner_name,
-                    course_code=course.code if course else None,
-                    my_class_code=my_class.code if my_class else None,
-                    partner_class_code=partner_class.code if partner_class else None,
-                    match_status=match.status.value,
+                    match_id=primary.match_id,
+                    partner_name=primary_partner_name or partner_name,
+                    course_code=primary.course_code,
+                    my_class_code=primary.my_class_code,
+                    partner_class_code=primary.partner_class_code,
+                    match_status=primary.match_status,
+                    matches=summaries,
                 )
             else:
                 proposal = proposals_by_id.get(conv.source_id)

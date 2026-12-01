@@ -186,6 +186,14 @@ export interface MessageItem {
   failed?: boolean;
 }
 
+export interface ConversationMatchSummary {
+  matchId: string;
+  courseCode: string;
+  myClassCode: string;
+  partnerClassCode: string;
+  matchStatus: MatchStatus;
+}
+
 export interface ConversationItem {
   id: string;
   matchId: string;
@@ -196,6 +204,7 @@ export interface ConversationItem {
   myClassCode: string;
   partnerClassCode: string;
   matchStatus: MatchStatus;
+  matches?: ConversationMatchSummary[];
   lastMessage?: string;
   lastMessageAt?: string;
   partnerLastReadAt?: string;

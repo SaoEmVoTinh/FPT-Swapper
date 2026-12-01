@@ -25,6 +25,14 @@ class MessageResponse(BaseModel):
     created_at: datetime
 
 
+class ConversationMatchSummary(BaseModel):
+    match_id: uuid.UUID
+    course_code: str | None = None
+    my_class_code: str | None = None
+    partner_class_code: str | None = None
+    match_status: str
+
+
 class ConversationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
@@ -40,6 +48,7 @@ class ConversationResponse(BaseModel):
     my_class_code: str | None = None
     partner_class_code: str | None = None
     match_status: str | None = None
+    matches: list[ConversationMatchSummary] = Field(default_factory=list)
     last_message: str | None = None
     last_message_at: datetime | None = None
     last_message_sender_id: uuid.UUID | None = None
