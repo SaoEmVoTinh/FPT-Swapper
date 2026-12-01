@@ -83,6 +83,7 @@ class ChatService:
         student_id: uuid.UUID,
         limit: int = 50,
         before: datetime | None = None,
+        after: datetime | None = None,
     ) -> list[Message]:
         conv = (
             db.query(Conversation)
@@ -97,6 +98,8 @@ class ChatService:
         q = db.query(Message).filter(Message.conversation_id == conversation_id)
         if before:
             q = q.filter(Message.created_at < before)
+        if after:
+            q = q.filter(Message.created_at > after)
         return q.order_by(Message.created_at.desc()).limit(limit).all()
 
     @staticmethod
@@ -142,26 +145,24 @@ class ChatService:
         check_rate_limit(f"chat_msg:{sender_id}", max_requests=20, window_seconds=30)
 
         cleaned_content = (data.content or "").strip()
-        attachment_url = (data.attachment_url or "").strip() or None
-        if not cleaned_content and not attachment_url:
+        if not cleaned_content:
             raise HTTPException(422, "Tin nhắn không được để trống.")
         msg_type = (
-            MessageType.IMAGE
-            if attachment_url is not None or data.message_type == MessageType.IMAGE
-            else data.message_type
+            MessageType.SYSTEM
+            if data.message_type == MessageType.SYSTEM
+            else MessageType.TEXT
         )
-        if not cleaned_content and attachment_url:
-            cleaned_content = "[Ảnh thời khóa biểu]"
 
         msg = Message(
             conversation_id=conversation_id,
             sender_id=sender_id,
             content=cleaned_content,
-            attachment_url=attachment_url,
+            attachment_url=None,
             message_type=msg_type,
             client_message_id=data.client_message_id or str(uuid.uuid4()),
         )
         db.add(msg)
+        conv.updated_at = datetime.now(timezone.utc)
         try:
             db.flush()
         except IntegrityError:

@@ -47,6 +47,7 @@ export function useRealtimeSocket({ enabled, onEvent }: UseRealtimeSocketOptions
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const retryCountRef = useRef(0);
+  const everConnectedRef = useRef(false);
 
   useEffect(() => {
     onEventRef.current = onEvent;
@@ -106,6 +107,7 @@ export function useRealtimeSocket({ enabled, onEvent }: UseRealtimeSocketOptions
           return;
         }
         retryCountRef.current = 0;
+        everConnectedRef.current = true;
         setStatus("connected");
         pingTimerRef.current = setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
@@ -131,6 +133,10 @@ export function useRealtimeSocket({ enabled, onEvent }: UseRealtimeSocketOptions
         }
         if (cancelled) return;
         setStatus("disconnected");
+        // Stop retrying if the server never accepts WebSocket connections (e.g. serverless hosting)
+        if (!everConnectedRef.current && retryCountRef.current >= 2) {
+          return;
+        }
         const delayMs = Math.min(1000 * 2 ** retryCountRef.current, 15000);
         retryCountRef.current += 1;
         reconnectTimerRef.current = setTimeout(connect, delayMs);

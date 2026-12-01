@@ -377,8 +377,7 @@ interface AppStateContextValue {
   conversations: ConversationItem[];
   messages: MessageItem[];
   typingByConv: Record<string, boolean>;
-  sendMessage: (conversationId: string, content: string, attachmentUrl?: string) => void;
-  sendImageMessage: (conversationId: string, dataUrl: string, caption?: string) => Promise<void>;
+  sendMessage: (conversationId: string, content: string) => void;
   sendTyping: (conversationId: string, isTyping: boolean) => void;
   markConversationRead: (conversationId: string) => void;
   loadConversationMessages: (conversationId: string, opts?: { silent?: boolean }) => Promise<void>;
@@ -420,6 +419,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const convsInitializedRef = useRef(false);
   const seenWsMessageIdsRef = useRef<Set<string>>(new Set());
   const loadedConvMsgsRef = useRef<Set<string>>(new Set());
+  const lastFetchedMsgAtRef = useRef<Map<string, string>>(new Map());
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
@@ -580,6 +580,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         convsInitializedRef.current = false;
         seenWsMessageIdsRef.current = new Set();
         loadedConvMsgsRef.current = new Set();
+        lastFetchedMsgAtRef.current = new Map();
         setRequests([]);
         setDiscoverCards([]);
         setMatches([]);
@@ -607,6 +608,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     convsInitializedRef.current = false;
     seenWsMessageIdsRef.current = new Set();
     loadedConvMsgsRef.current = new Set();
+    lastFetchedMsgAtRef.current = new Map();
     setBackendAuthed(false);
     setStudent(GUEST_STUDENT);
     setRequests(DEMO_REQUESTS);
@@ -801,12 +803,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           failed: false,
         };
 
+        if (raw.created_at) {
+          lastFetchedMsgAtRef.current.set(incoming.conversationId, raw.created_at);
+          seenConvStampRef.current.set(incoming.conversationId, raw.created_at);
+        }
+
         if (
           incoming.senderId !== student.id &&
           !seenWsMessageIdsRef.current.has(incoming.id)
         ) {
           seenWsMessageIdsRef.current.add(incoming.id);
-          seenConvStampRef.current.set(incoming.conversationId, raw.created_at);
           playNotificationBell("message");
           const onChatPage =
             typeof window !== "undefined" && window.location.pathname.startsWith("/chat");
@@ -870,6 +876,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     async (conversationId: string, opts?: { silent?: boolean }) => {
       if (!backendAuthed) return;
       try {
+        const afterCursor = opts?.silent
+          ? lastFetchedMsgAtRef.current.get(conversationId)
+          : undefined;
+        const query = afterCursor
+          ? `/conversations/${conversationId}/messages?limit=50&after=${encodeURIComponent(afterCursor)}`
+          : `/conversations/${conversationId}/messages?limit=50`;
+
         const rows = await apiFetch<
           Array<{
             id: string;
@@ -881,7 +894,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             message_type?: "TEXT" | "IMAGE" | "SYSTEM";
             created_at: string;
           }>
-        >(`/conversations/${conversationId}/messages?limit=50`);
+        >(query);
+
+        if (afterCursor && rows.length === 0) {
+          setConversations((prev) =>
+            prev.some((c) => c.id === conversationId && c.unreadCount > 0)
+              ? prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c))
+              : prev
+          );
+          return;
+        }
+
         const mapped: MessageItem[] = rows
           .slice()
           .reverse()
@@ -912,12 +935,30 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         const latest = mapped.length > 0 ? mapped[mapped.length - 1] : null;
         if (latest?.rawCreatedAt) {
           seenConvStampRef.current.set(conversationId, latest.rawCreatedAt);
+          lastFetchedMsgAtRef.current.set(conversationId, latest.rawCreatedAt);
         }
         if (hasNewIncoming) {
           playNotificationBell("message");
         }
 
         setMessages((prev) => {
+          if (afterCursor) {
+            const next = [...prev];
+            for (const incoming of mapped) {
+              const idx = next.findIndex(
+                (m) =>
+                  m.id === incoming.id ||
+                  (incoming.clientMessageId && m.clientMessageId === incoming.clientMessageId)
+              );
+              if (idx >= 0) {
+                next[idx] = incoming;
+              } else {
+                next.push(incoming);
+              }
+            }
+            return next;
+          }
+
           const others = prev.filter((m) => m.conversationId !== conversationId);
           const pendingLocal = prev.filter(
             (m) =>
@@ -1252,13 +1293,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const sendMessage = (
-    conversationId: string,
-    content: string,
-    attachmentUrl?: string
-  ) => {
-    const trimmed = content.trim() || (attachmentUrl ? "[Ảnh thời khóa biểu]" : "");
-    if (!trimmed && !attachmentUrl) return;
+  const sendMessage = (conversationId: string, content: string) => {
+    const trimmed = content.trim();
+    if (!trimmed) return;
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(
       now.getMinutes()
@@ -1274,21 +1311,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       senderId: student.id,
       clientMessageId,
       content: trimmed,
-      attachmentUrl,
-      messageType: attachmentUrl ? "IMAGE" : "TEXT",
+      messageType: "TEXT",
       rawCreatedAt: now.toISOString(),
       createdAt: timeStr,
       pending: backendAuthed,
     };
 
     setMessages((prev) => [...prev, optimisticMsg]);
-    setConversations((prev) =>
-      prev.map((c) =>
+    setConversations((prev) => {
+      const updated = prev.map((c) =>
         c.id === conversationId
           ? { ...c, lastMessage: trimmed, lastMessageAt: timeStr, unreadCount: 0 }
           : c
-      )
-    );
+      );
+      const target = updated.find((c) => c.id === conversationId);
+      if (!target) return updated;
+      return [target, ...updated.filter((c) => c.id !== conversationId)];
+    });
 
     if (!backendAuthed) return;
 
@@ -1296,7 +1335,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       type: "chat.message.send",
       conversation_id: conversationId,
       content: trimmed,
-      attachment_url: attachmentUrl,
       client_message_id: clientMessageId,
     });
 
@@ -1307,19 +1345,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         sender_id: string;
         client_message_id?: string | null;
         content: string;
-        attachment_url?: string | null;
         message_type?: "TEXT" | "IMAGE" | "SYSTEM";
         created_at: string;
       }>(`/conversations/${conversationId}/messages`, {
         method: "POST",
         body: JSON.stringify({
           content: trimmed,
-          attachment_url: attachmentUrl || null,
-          message_type: attachmentUrl ? "IMAGE" : "TEXT",
+          message_type: "TEXT",
           client_message_id: clientMessageId,
         }),
       })
         .then((saved) => {
+          seenWsMessageIdsRef.current.add(saved.id);
+          if (saved.created_at) {
+            seenConvStampRef.current.set(conversationId, saved.created_at);
+            lastFetchedMsgAtRef.current.set(conversationId, saved.created_at);
+          }
           setMessages((prev) =>
             prev.map((m) =>
               m.clientMessageId === clientMessageId
@@ -1329,7 +1370,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
                     senderId: saved.sender_id,
                     clientMessageId: saved.client_message_id || clientMessageId,
                     content: saved.content,
-                    attachmentUrl: saved.attachment_url || undefined,
                     messageType: saved.message_type || "TEXT",
                     rawCreatedAt: saved.created_at,
                     createdAt: formatTime(saved.created_at),
@@ -1347,30 +1387,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             )
           );
         });
-    }
-  };
-
-  const sendImageMessage = async (
-    conversationId: string,
-    dataUrl: string,
-    caption?: string
-  ): Promise<void> => {
-    if (!backendAuthed) {
-      sendMessage(conversationId, caption || "[Ảnh thời khóa biểu]", dataUrl);
-      return;
-    }
-    try {
-      const res = await apiFetch<{ attachment_url: string }>(
-        `/conversations/${conversationId}/attachments`,
-        {
-          method: "POST",
-          body: JSON.stringify({ data_url: dataUrl }),
-        }
-      );
-      sendMessage(conversationId, caption || "[Ảnh thời khóa biểu]", res.attachment_url);
-    } catch (err) {
-      reportError(err, "Không thể tải ảnh TKB lên.");
-      throw err;
     }
   };
 
@@ -1515,7 +1531,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         messages,
         typingByConv,
         sendMessage,
-        sendImageMessage,
         sendTyping,
         markConversationRead,
         loadConversationMessages,

@@ -5,6 +5,7 @@ from sqlalchemy import (
     DateTime,
     Enum as SAEnum,
     ForeignKey,
+    Index,
     String,
     Text,
     UniqueConstraint,
@@ -86,6 +87,7 @@ class Message(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "messages"
     __table_args__ = (
         UniqueConstraint("conversation_id", "client_message_id", name="uq_messages_idempotency"),
+        Index("ix_messages_conv_created_at", "conversation_id", "created_at"),
     )
 
     conversation_id: Mapped[uuid.UUID] = mapped_column(
