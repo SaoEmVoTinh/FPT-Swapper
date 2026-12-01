@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -57,7 +57,7 @@ function formatMonthYear(iso: string | null | undefined, isEn: boolean): string 
   });
 }
 
-export default function StudentPublicProfilePage() {
+function StudentPublicProfileContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const studentId = params?.id || "";
@@ -912,5 +912,19 @@ export default function StudentPublicProfilePage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function StudentPublicProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-orange-500" />
+        </div>
+      }
+    >
+      <StudentPublicProfileContent />
+    </Suspense>
   );
 }
