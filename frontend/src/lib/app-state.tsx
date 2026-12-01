@@ -130,6 +130,7 @@ interface ApiMatch {
   partner_request_id?: string | null;
   partner_id?: string | null;
   partner_name?: string | null;
+  partner_avatar_url?: string | null;
   partner_campus?: string | null;
   course_code?: string | null;
   course_name?: string | null;
@@ -160,6 +161,7 @@ interface ApiConversation {
   match_id?: string | null;
   partner_id?: string | null;
   partner_name?: string | null;
+  partner_avatar_url?: string | null;
   course_code?: string | null;
   my_class_code?: string | null;
   partner_class_code?: string | null;
@@ -292,6 +294,7 @@ function mapConversation(c: ApiConversation, unreadCount: number): ConversationI
     matchId: c.match_id || "",
     partnerId: c.partner_id || undefined,
     partnerName: c.partner_name || "Sinh viên",
+    partnerAvatarUrl: c.partner_avatar_url || undefined,
     courseCode: c.course_code || "—",
     myClassCode: c.my_class_code || "—",
     partnerClassCode: c.partner_class_code || "—",
@@ -921,11 +924,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           }));
 
         const isInitialized = loadedConvMsgsRef.current.has(conversationId);
+        const prevKnownStamp = seenConvStampRef.current.get(conversationId);
+        const prevKnownMs = prevKnownStamp ? new Date(prevKnownStamp).getTime() : 0;
         let hasNewIncoming = false;
         for (const m of mapped) {
           if (!seenWsMessageIdsRef.current.has(m.id)) {
             seenWsMessageIdsRef.current.add(m.id);
-            if (isInitialized && m.senderId !== workspaceOwnerRef.current) {
+            const msgMs = m.rawCreatedAt ? new Date(m.rawCreatedAt).getTime() : 0;
+            const alreadyNotifiedByWorkspace =
+              Boolean(prevKnownStamp) &&
+              (m.rawCreatedAt === prevKnownStamp ||
+                (!Number.isNaN(prevKnownMs) && !Number.isNaN(msgMs) && msgMs <= prevKnownMs));
+            if (
+              opts?.silent &&
+              isInitialized &&
+              m.senderId !== workspaceOwnerRef.current &&
+              !alreadyNotifiedByWorkspace
+            ) {
               hasNewIncoming = true;
             }
           }

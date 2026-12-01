@@ -21,6 +21,42 @@ const REPORT_REASONS = [
   "Khác",
 ];
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "SV";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function PartnerAvatar({
+  name,
+  avatarUrl,
+  size = "md",
+}: {
+  name: string;
+  avatarUrl?: string;
+  size?: "sm" | "md";
+}) {
+  const sizeClass = size === "sm" ? "h-9 w-9 text-xs" : "h-10 w-10 text-xs";
+  if (avatarUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={avatarUrl}
+        alt={name}
+        className={`${sizeClass} shrink-0 rounded-full border border-slate-200 object-cover dark:border-slate-700`}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300`}
+    >
+      {getInitials(name)}
+    </div>
+  );
+}
+
 export default function ChatPage() {
   const {
     student,
@@ -328,34 +364,42 @@ export default function ChatPage() {
                       key={conv.id}
                       type="button"
                       onClick={() => setSelectedId(conv.id)}
-                      className={`w-full border-b border-slate-100 p-4 text-left transition-colors dark:border-slate-800 ${
+                      className={`w-full border-b border-slate-100 p-3.5 text-left transition-colors dark:border-slate-800 ${
                         isSelected
                           ? "bg-orange-50/70 dark:bg-orange-500/15"
                           : "hover:bg-slate-50 dark:hover:bg-slate-800/70"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
-                          {conv.partnerName}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {conv.unreadCount > 0 && (
-                            <span className="rounded-full bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                              {conv.unreadCount}
+                      <div className="flex items-start gap-3">
+                        <PartnerAvatar
+                          name={conv.partnerName}
+                          avatarUrl={conv.partnerAvatarUrl}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                              {conv.partnerName}
                             </span>
-                          )}
-                          <span className="text-[11px] text-slate-400">
-                            {conv.lastMessageAt}
-                          </span>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {conv.unreadCount > 0 && (
+                                <span className="rounded-full bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  {conv.unreadCount}
+                                </span>
+                              )}
+                              <span className="text-[11px] text-slate-400">
+                                {conv.lastMessageAt}
+                              </span>
+                            </div>
+                          </div>
+                          <p className="mt-0.5 text-xs font-medium text-orange-600 dark:text-orange-400">
+                            {conv.courseCode}: {conv.myClassCode} ⇄{" "}
+                            {conv.partnerClassCode}
+                          </p>
+                          <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                            {conv.lastMessage}
+                          </p>
                         </div>
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-orange-600 dark:text-orange-400">
-                        {conv.courseCode}: {conv.myClassCode} ⇄{" "}
-                        {conv.partnerClassCode}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                        {conv.lastMessage}
-                      </p>
                     </button>
                   );
                 })
@@ -385,6 +429,25 @@ export default function ChatPage() {
                     >
                       <ArrowLeft className="h-4 w-4" />
                     </button>
+                    {activeConv.partnerId ? (
+                      <Link
+                        href={`/students/${activeConv.partnerId}`}
+                        title="Xem trang cá nhân"
+                        className="shrink-0 rounded-full transition-opacity hover:opacity-85"
+                      >
+                        <PartnerAvatar
+                          name={activeConv.partnerName}
+                          avatarUrl={activeConv.partnerAvatarUrl}
+                          size="sm"
+                        />
+                      </Link>
+                    ) : (
+                      <PartnerAvatar
+                        name={activeConv.partnerName}
+                        avatarUrl={activeConv.partnerAvatarUrl}
+                        size="sm"
+                      />
+                    )}
                     <div>
                       <div className="flex items-center gap-2">
                         {activeConv.partnerId ? (

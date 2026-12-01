@@ -35,6 +35,7 @@ class ConversationResponse(BaseModel):
     match_id: uuid.UUID | None = None
     partner_id: uuid.UUID | None = None
     partner_name: str | None = None
+    partner_avatar_url: str | None = None
     course_code: str | None = None
     my_class_code: str | None = None
     partner_class_code: str | None = None

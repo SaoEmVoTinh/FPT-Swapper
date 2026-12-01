@@ -658,7 +658,20 @@ def conversation_view(db: Session, conv: Conversation, viewer_id: uuid.UUID) -> 
         if is_group
         else next((m.student_id for m in conv.members if m.student_id != viewer_id), None)
     )
-    partner_name = display_name(db, partner_id) if partner_id else None
+    partner_student = (
+        db.query(Student)
+        .options(selectinload(Student.profile))
+        .filter(Student.id == partner_id)
+        .first()
+        if partner_id
+        else None
+    )
+    partner_name = _student_display_name(partner_student) if partner_id else None
+    partner_avatar_url = (
+        partner_student.profile.avatar_url
+        if partner_student and partner_student.profile
+        else None
+    )
 
     last = (
         db.query(Message)
@@ -677,6 +690,7 @@ def conversation_view(db: Session, conv: Conversation, viewer_id: uuid.UUID) -> 
     base["partner_last_read_at"] = max(other_reads) if other_reads else None
     base["partner_id"] = partner_id
     base["partner_name"] = partner_name
+    base["partner_avatar_url"] = partner_avatar_url
 
     if conv.source_type == ConversationSourceType.CLASS_SWAP:
         match = db.get(Match, conv.source_id)
@@ -815,9 +829,15 @@ def conversation_views_bulk(
             if is_group
             else next((m.student_id for m in conv.members if m.student_id != viewer_id), None)
         )
+        partner_student = students_by_id.get(partner_id) if partner_id else None
         partner_name = (
-            _student_display_name(students_by_id.get(partner_id))
+            _student_display_name(partner_student)
             if partner_id
+            else None
+        )
+        partner_avatar_url = (
+            partner_student.profile.avatar_url
+            if partner_student and partner_student.profile
             else None
         )
 
@@ -839,6 +859,7 @@ def conversation_views_bulk(
             "partner_last_read_at": max(other_reads) if other_reads else None,
             "partner_id": partner_id,
             "partner_name": partner_name,
+            "partner_avatar_url": partner_avatar_url,
         }
 
         if conv.source_type == ConversationSourceType.CLASS_SWAP:

@@ -150,6 +150,7 @@ export interface MatchItem {
   partnerRequestId: string;
   partnerId?: string;
   partnerName: string;
+  partnerAvatarUrl?: string;
   partnerCampus: string;
   courseCode: string;
   courseName: string;
@@ -190,6 +191,7 @@ export interface ConversationItem {
   matchId: string;
   partnerId?: string;
   partnerName: string;
+  partnerAvatarUrl?: string;
   courseCode: string;
   myClassCode: string;
   partnerClassCode: string;
