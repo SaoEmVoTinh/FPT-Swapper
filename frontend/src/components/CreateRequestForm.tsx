@@ -393,13 +393,13 @@ export function CreateRequestForm({
 
   useEffect(() => {
     if (!courseDropdownOpen) return;
-    courseSearchInputRef.current?.focus();
     const handleClickOutside = (e: MouseEvent) => {
       if (
         coursePickerRef.current &&
         !coursePickerRef.current.contains(e.target as Node)
       ) {
         setCourseDropdownOpen(false);
+        setCourseSearch("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -437,6 +437,9 @@ export function CreateRequestForm({
     () => courses.find((c) => c.id === courseId),
     [courses, courseId],
   );
+  const selectedCourseLabel = selectedCourse
+    ? `${selectedCourse.code} — ${selectedCourse.name}`
+    : "";
 
   const isVovinam = Boolean(
     selectedCourse?.code.toUpperCase().startsWith("VOV"),
@@ -474,6 +477,7 @@ export function CreateRequestForm({
     setCourseSearch("");
     setHighlightedIdx(0);
     setCourseDropdownOpen(false);
+    courseSearchInputRef.current?.blur();
     setTargetClassCodeInput("");
     setCurrentSchedule(EMPTY_SCHEDULE);
     setTargetSchedule(EMPTY_SCHEDULE);
@@ -686,10 +690,11 @@ export function CreateRequestForm({
         </div>
       </div>
 
-      {/* Course Picker (keeps selected course visible while searching) */}
+      {/* Course Picker (inline searchable combobox) */}
       <div className="space-y-1.5" ref={coursePickerRef}>
         <label
           id={`${formUid}-course-label`}
+          htmlFor={`${formUid}-course-input`}
           className="block text-sm font-medium text-slate-700 dark:text-slate-300"
         >
           {isEn
@@ -697,108 +702,146 @@ export function CreateRequestForm({
             : `Môn học (${courses.length} môn)`}
         </label>
         <div className="relative">
-          <button
-            type="button"
-            disabled={submitting}
-            aria-labelledby={`${formUid}-course-label`}
-            aria-haspopup="listbox"
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            id={`${formUid}-course-input`}
+            ref={courseSearchInputRef}
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
             aria-expanded={courseDropdownOpen}
+            aria-controls={`${formUid}-course-listbox`}
+            disabled={submitting}
+            value={courseDropdownOpen ? courseSearch : selectedCourseLabel}
+            onFocus={() => {
+              if (!courseDropdownOpen) {
+                setCourseSearch("");
+                setHighlightedIdx(0);
+                setCourseDropdownOpen(true);
+              }
+            }}
             onClick={() => {
-              setCourseDropdownOpen((v) => !v);
+              if (!courseDropdownOpen) {
+                setCourseSearch("");
+                setHighlightedIdx(0);
+                setCourseDropdownOpen(true);
+              }
+            }}
+            onChange={(e) => {
+              if (!courseDropdownOpen) {
+                setCourseDropdownOpen(true);
+              }
+              setCourseSearch(e.target.value);
               setHighlightedIdx(0);
             }}
-            className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm transition-colors hover:border-slate-300 focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
-          >
-            <span className="truncate">
-              {selectedCourse ? (
-                <>
-                  <span className="font-bold text-slate-900 dark:text-slate-100">
-                    {selectedCourse.code}
-                  </span>
-                  <span className="text-slate-400"> — </span>
-                  <span className="text-slate-700 dark:text-slate-200">
-                    {selectedCourse.name}
-                  </span>
-                </>
-              ) : (
-                <span className="text-slate-400">
-                  {isEn ? "Select a course..." : "Chọn môn học..."}
-                </span>
-              )}
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                courseDropdownOpen ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setCourseDropdownOpen(false);
+                setCourseSearch("");
+                courseSearchInputRef.current?.blur();
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (!courseDropdownOpen) {
+                  setCourseDropdownOpen(true);
+                  setHighlightedIdx(0);
+                } else {
+                  setHighlightedIdx((prev) =>
+                    visibleCourses.length === 0
+                      ? 0
+                      : (prev + 1) % visibleCourses.length,
+                  );
+                }
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (!courseDropdownOpen) {
+                  setCourseDropdownOpen(true);
+                  setHighlightedIdx(0);
+                } else {
+                  setHighlightedIdx((prev) =>
+                    visibleCourses.length === 0
+                      ? 0
+                      : (prev - 1 + visibleCourses.length) %
+                        visibleCourses.length,
+                  );
+                }
+              } else if (
+                e.key === "Enter" &&
+                courseDropdownOpen &&
+                visibleCourses.length > 0
+              ) {
+                e.preventDefault();
+                const chosen =
+                  visibleCourses[highlightedIdx] || visibleCourses[0];
+                if (chosen) handleCourseSelect(chosen.id);
+              }
+            }}
+            placeholder={
+              courseDropdownOpen
+                ? isEn
+                  ? "Search by code or name (e.g. MAI391, PRF192, VOV112...)"
+                  : "Gõ mã môn hoặc tên môn (VD: MAI391, PRF192, VOV112...)"
+                : isEn
+                  ? "Select a course..."
+                  : "Chọn môn học..."
+            }
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-16 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-orange-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600"
+          />
+          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+            {courseDropdownOpen && courseSearch && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setCourseSearch("");
+                  setHighlightedIdx(0);
+                  courseSearchInputRef.current?.focus();
+                }}
+                aria-label={isEn ? "Clear search" : "Xóa tìm kiếm"}
+                className="rounded p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={submitting}
+              tabIndex={-1}
+              aria-label={
+                courseDropdownOpen
+                  ? isEn
+                    ? "Close course list"
+                    : "Đóng danh sách môn học"
+                  : isEn
+                    ? "Open course list"
+                    : "Mở danh sách môn học"
+              }
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                if (courseDropdownOpen) {
+                  setCourseDropdownOpen(false);
+                  setCourseSearch("");
+                  courseSearchInputRef.current?.blur();
+                } else {
+                  setCourseSearch("");
+                  setHighlightedIdx(0);
+                  setCourseDropdownOpen(true);
+                  courseSearchInputRef.current?.focus();
+                }
+              }}
+              className="rounded p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${
+                  courseDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
 
           {courseDropdownOpen && (
             <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
-              <div className="border-b border-slate-100 p-2 dark:border-slate-700">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    ref={courseSearchInputRef}
-                    type="text"
-                    value={courseSearch}
-                    onChange={(e) => {
-                      setCourseSearch(e.target.value);
-                      setHighlightedIdx(0);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") {
-                        setCourseDropdownOpen(false);
-                      } else if (e.key === "ArrowDown") {
-                        e.preventDefault();
-                        setHighlightedIdx((prev) =>
-                          visibleCourses.length === 0
-                            ? 0
-                            : (prev + 1) % visibleCourses.length,
-                        );
-                      } else if (e.key === "ArrowUp") {
-                        e.preventDefault();
-                        setHighlightedIdx((prev) =>
-                          visibleCourses.length === 0
-                            ? 0
-                            : (prev - 1 + visibleCourses.length) %
-                              visibleCourses.length,
-                        );
-                      } else if (
-                        e.key === "Enter" &&
-                        visibleCourses.length > 0
-                      ) {
-                        e.preventDefault();
-                        const chosen =
-                          visibleCourses[highlightedIdx] || visibleCourses[0];
-                        if (chosen) handleCourseSelect(chosen.id);
-                      }
-                    }}
-                    placeholder={
-                      isEn
-                        ? "Search by code or name (e.g. MAI391, PRF192, VOV112...)"
-                        : "Gõ mã môn hoặc tên môn (VD: MAI391, PRF192, VOV112...)"
-                    }
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-xs outline-none focus:border-orange-500 focus:bg-white dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                  {courseSearch && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCourseSearch("");
-                        setHighlightedIdx(0);
-                        courseSearchInputRef.current?.focus();
-                      }}
-                      aria-label={isEn ? "Clear search" : "Xóa tìm kiếm"}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
               <div
+                id={`${formUid}-course-listbox`}
                 role="listbox"
                 aria-labelledby={`${formUid}-course-label`}
                 className="max-h-60 overflow-y-auto"
