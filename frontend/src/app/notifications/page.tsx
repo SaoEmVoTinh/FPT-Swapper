@@ -13,6 +13,7 @@ import {
   MessageSquare,
   RefreshCw,
   Send,
+  Settings2,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -156,6 +157,7 @@ export default function NotificationsPage() {
   const [prefNotice, setPrefNotice] = useState<string | null>(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [browserPerm, setBrowserPerm] = useState<NotificationPermission | "unsupported">("default");
 
   useEffect(() => {
@@ -304,122 +306,109 @@ export default function NotificationsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Thông báo ({unreadList.length} chưa đọc)
+      <div className="mx-auto max-w-2xl space-y-4">
+        {/* Compact Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
+              Thông báo
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Cập nhật về Match mới, tin nhắn và thông báo hệ thống
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isAuthenticated && (
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={refreshing}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                Làm mới
-              </button>
+            {unreadList.length > 0 && (
+              <span className="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white">
+                {unreadList.length} mới
+              </span>
             )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
             {unreadList.length > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+                title="Đánh dấu đọc tất cả"
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                Đọc tất cả
+                <span className="hidden sm:inline">Đọc tất cả</span>
               </button>
             )}
             {readCount > 0 && (
               <button
                 type="button"
                 onClick={() => void clearReadNotifications()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                title={`Xóa ${readCount} thông báo đã đọc`}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Xóa đã đọc ({readCount})
+                <span className="hidden sm:inline">Xóa đã đọc</span>
               </button>
+            )}
+            {isAuthenticated && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  title="Làm mới"
+                  aria-label="Làm mới"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((v) => !v)}
+                  title="Cài đặt Email & Web Push"
+                  aria-label="Cài đặt Email & Web Push"
+                  aria-expanded={settingsOpen}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors ${
+                    settingsOpen
+                      ? "border-orange-500 bg-orange-500 text-white"
+                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                </button>
+              </>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {[
-            { key: "ALL" as const, label: `Tất cả (${notifications.length})` },
-            { key: "UNREAD" as const, label: `Chưa đọc (${unreadList.length})` },
-            {
-              key: "MATCH" as const,
-              label: `Match • Đổi lớp (${categoryCounts.match})`,
-            },
-            {
-              key: "MESSAGE" as const,
-              label: `Tin nhắn (${categoryCounts.message})`,
-            },
-            {
-              key: "SYSTEM" as const,
-              label: `Hệ thống & Cảnh báo (${categoryCounts.system})`,
-            },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setFilter(tab.key)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                filter === tab.key
-                  ? "bg-slate-900 text-white dark:bg-orange-500"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {isAuthenticated && (
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        {/* Collapsible Out-of-App Settings */}
+        {isAuthenticated && settingsOpen && (
+          <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Thông báo ngoài ứng dụng (Email &amp; Web Push)
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Nhận cảnh báo ngay khi có Like, Match mới hoặc tin nhắn khi bạn đóng tab.
-                </p>
-              </div>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                Thông báo ngoài ứng dụng
+              </span>
               <button
                 type="button"
                 onClick={handleTestDispatch}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
-                <Send className="h-3.5 w-3.5 text-orange-500" />
-                Kiểm tra gửi
+                <Send className="h-3 w-3 text-orange-500" />
+                Thử gửi
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium dark:border-slate-700">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium dark:border-slate-700">
                 <input
                   type="checkbox"
                   checked={prefs.notify_email}
                   disabled={savingPrefs}
                   onChange={(e) => void updatePref({ notify_email: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-300 text-orange-500"
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-orange-500"
                 />
                 <Mail className="h-3.5 w-3.5 text-orange-500" />
-                Email thông báo
+                Email
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium dark:border-slate-700">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium dark:border-slate-700">
                 <input
                   type="checkbox"
                   checked={prefs.notify_push}
                   disabled={savingPrefs}
                   onChange={(e) => void updatePref({ notify_push: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-300 text-orange-500"
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-orange-500"
                 />
                 <BellRing className="h-3.5 w-3.5 text-orange-500" />
                 Web Push
@@ -428,13 +417,13 @@ export default function NotificationsPage() {
                 type="button"
                 onClick={handleEnableBrowserPush}
                 disabled={browserPerm === "unsupported"}
-                className="rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                className="rounded-lg bg-orange-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
               >
                 {browserPerm === "granted"
-                  ? "Đã cấp quyền Push trình duyệt"
+                  ? "Push: Đã bật"
                   : browserPerm === "denied"
-                    ? "Trình duyệt đang chặn Push"
-                    : "Cấp quyền Push trình duyệt"}
+                    ? "Push: Đang chặn"
+                    : "Cấp quyền Push"}
               </button>
             </div>
             {prefNotice && (
@@ -445,7 +434,33 @@ export default function NotificationsPage() {
           </div>
         )}
 
-        <div className="space-y-3">
+        {/* Compact Horizontal Filter Pills */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {[
+            { key: "ALL" as const, label: "Tất cả", count: notifications.length },
+            { key: "UNREAD" as const, label: "Chưa đọc", count: unreadList.length },
+            { key: "MATCH" as const, label: "Match", count: categoryCounts.match },
+            { key: "MESSAGE" as const, label: "Tin nhắn", count: categoryCounts.message },
+            { key: "SYSTEM" as const, label: "Hệ thống", count: categoryCounts.system },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setFilter(tab.key)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filter === tab.key
+                  ? "bg-slate-900 text-white dark:bg-orange-500"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              }`}
+            >
+              {tab.label}
+              {tab.count > 0 ? ` (${tab.count})` : ""}
+            </button>
+          ))}
+        </div>
+
+        {/* Clean Compact Notification Feed */}
+        <div className="space-y-2">
           {visibleNotifications.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
               {filter === "UNREAD"
@@ -460,64 +475,62 @@ export default function NotificationsPage() {
               return (
                 <div
                   key={n.id}
-                  className={`flex items-start justify-between gap-4 rounded-2xl border p-4 transition-colors ${meta.stripe} ${
+                  className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 transition-colors ${meta.stripe} ${
                     n.isRead
                       ? "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
                       : meta.unreadBox
                   }`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <div
-                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.iconBg}`}
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${meta.iconBg}`}
                     >
                       <Icon className="h-4 w-4" />
                     </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {!n.isRead && (
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-orange-500" />
+                        )}
                         <span
-                          className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}
+                          className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}
                         >
                           {meta.label}
                         </span>
-                        {!n.isRead && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] font-bold text-orange-600 dark:text-orange-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-                            Mới
-                          </span>
-                        )}
+                        <span className="text-[11px] text-slate-400">
+                          • {n.createdAt}
+                        </span>
                       </div>
-                      <p className="mt-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {n.title}
                       </p>
-                      <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                         {n.body}
                       </p>
-                      <div className="mt-2 flex items-center gap-3 text-xs text-slate-400">
-                        <span>{n.createdAt}</span>
-                        {n.href && (
-                          <Link
-                            href={n.href}
-                            onClick={() => {
-                              if (!n.isRead) markNotificationRead(n.id);
-                            }}
-                            className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
-                          >
-                            Xem chi tiết
-                          </Link>
-                        )}
-                      </div>
+                      {n.href && (
+                        <Link
+                          href={n.href}
+                          onClick={() => {
+                            if (!n.isRead) markNotificationRead(n.id);
+                          }}
+                          className="mt-1.5 inline-block text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                        >
+                          Xem chi tiết →
+                        </Link>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1">
                     {!n.isRead && (
                       <button
                         type="button"
                         onClick={() => markNotificationRead(n.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        title="Đánh dấu đã đọc"
+                        aria-label="Đánh dấu đã đọc"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
                       >
                         <Check className="h-3.5 w-3.5" />
-                        Đã đọc
                       </button>
                     )}
                     <button
@@ -525,7 +538,7 @@ export default function NotificationsPage() {
                       onClick={() => void deleteNotification(n.id)}
                       title="Xóa thông báo"
                       aria-label="Xóa thông báo"
-                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
