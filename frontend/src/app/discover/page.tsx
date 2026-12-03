@@ -59,6 +59,7 @@ export default function DiscoverPage() {
   const [onlyCompatible, setOnlyCompatible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [likeFeedback, setLikeFeedback] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [resumingPaused, setResumingPaused] = useState(false);
   const [needsRequestPrompt, setNeedsRequestPrompt] = useState<{
     courseCode: string;
@@ -147,7 +148,7 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (matchedModal || !currentCard || swiping) return;
+      if (viewMode !== "cards" || matchedModal || !currentCard || swiping) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowLeft") {
@@ -221,15 +222,21 @@ export default function DiscoverPage() {
   const handleRefresh = async () => {
     setRefreshing(true);
     setNeedsRequestPrompt(null);
+    setLocalError(null);
     try {
       await refreshWorkspace();
       if (viewMode === "cycles" && isAuthenticated) {
         await loadCycles();
       } else if (viewMode === "insights" && isAuthenticated) {
         setInsightsLoading(true);
-        const res = await apiFetch<SwapInsights>("/class-swap/insights");
-        setInsights(res);
-        setInsightsLoading(false);
+        try {
+          const res = await apiFetch<SwapInsights>("/class-swap/insights");
+          setInsights(res);
+        } catch {
+          // ignore insights refresh error
+        } finally {
+          setInsightsLoading(false);
+        }
       }
     } finally {
       setRefreshing(false);
@@ -270,6 +277,7 @@ export default function DiscoverPage() {
     const key = `${cycle.req_a_id}-${cycle.req_b_id}-${cycle.req_c_id}`;
     setBusyCycleKey(key);
     clearActionError();
+    setLocalError(null);
     try {
       const updated = await apiFetch<ThreeWayCycle>("/class-swap/cycles/accept", {
         method: "POST",
@@ -291,7 +299,7 @@ export default function DiscoverPage() {
           : "Đã xác nhận tham gia vòng đổi 3 bên. Chờ 2 bạn còn lại đồng ý."
       );
     } catch (err) {
-      setLikeFeedback(
+      setLocalError(
         err instanceof ApiError ? err.message : "Không thể xác nhận vòng đổi 3 bên."
       );
     } finally {
@@ -301,9 +309,14 @@ export default function DiscoverPage() {
 
   const handleDeclineCycle = async (proposalId: string) => {
     setBusyCycleKey(proposalId);
+    setLocalError(null);
     try {
       await apiFetch(`/class-swap/cycles/${proposalId}/decline`, { method: "POST" });
       await Promise.all([loadCycles(), refreshWorkspace()]);
+    } catch (err) {
+      setLocalError(
+        err instanceof ApiError ? err.message : "Không thể từ chối vòng đổi 3 bên."
+      );
     } finally {
       setBusyCycleKey(null);
     }
@@ -362,6 +375,7 @@ export default function DiscoverPage() {
                 onClick={() => {
                   setViewMode("cards");
                   setOnlyCompatible(false);
+                  setNeedsRequestPrompt(null);
                 }}
                 className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                   viewMode === "cards" && !onlyCompatible
@@ -376,6 +390,7 @@ export default function DiscoverPage() {
                 onClick={() => {
                   setViewMode("cards");
                   setOnlyCompatible(true);
+                  setNeedsRequestPrompt(null);
                 }}
                 className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                   viewMode === "cards" && onlyCompatible
@@ -390,6 +405,7 @@ export default function DiscoverPage() {
                 onClick={() => {
                   setCyclesLoading(true);
                   setViewMode("cycles");
+                  setNeedsRequestPrompt(null);
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                   viewMode === "cycles"
@@ -405,6 +421,7 @@ export default function DiscoverPage() {
                 onClick={() => {
                   setInsightsLoading(true);
                   setViewMode("insights");
+                  setNeedsRequestPrompt(null);
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
                   viewMode === "insights"
@@ -418,48 +435,61 @@ export default function DiscoverPage() {
             </div>
           )}
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo mã môn, tên môn, lớp, ngành..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-8 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          {uniqueCourseCodes.length > 1 && (
-            <div className="flex flex-wrap gap-1.5">
-              {uniqueCourseCodes.map((code) => {
-                const active =
-                  searchQuery.trim().toLowerCase() === code.toLowerCase();
-                return (
+          {viewMode === "cards" && (
+            <>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setNeedsRequestPrompt(null);
+                  }}
+                  placeholder="Tìm theo mã môn, tên môn, lớp, ngành..."
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-8 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+                />
+                {searchQuery && (
                   <button
-                    key={code}
                     type="button"
-                    onClick={() => setSearchQuery(active ? "" : code)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                      active
-                        ? "bg-slate-900 text-white dark:bg-orange-500"
-                        : "border border-slate-200 bg-white text-slate-600 hover:border-orange-200 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-orange-400 dark:hover:text-orange-300"
-                    }`}
+                    onClick={() => {
+                      setSearchQuery("");
+                      setNeedsRequestPrompt(null);
+                    }}
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                   >
-                    {code}
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                );
-              })}
-            </div>
+                )}
+              </div>
+
+              {uniqueCourseCodes.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {uniqueCourseCodes.map((code) => {
+                    const active =
+                      searchQuery.trim().toLowerCase() === code.toLowerCase();
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(active ? "" : code);
+                          setNeedsRequestPrompt(null);
+                        }}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "bg-slate-900 text-white dark:bg-orange-500"
+                            : "border border-slate-200 bg-white text-slate-600 hover:border-orange-200 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-orange-400 dark:hover:text-orange-300"
+                        }`}
+                      >
+                        {code}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -571,13 +601,16 @@ export default function DiscoverPage() {
           </div>
         )}
 
-        {actionError && (
-          <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-200">
-            <span>{actionError}</span>
+        {(actionError || localError) && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-200">
+            <span>{actionError || localError}</span>
             <button
               type="button"
-              onClick={clearActionError}
-              className="text-xs font-semibold underline"
+              onClick={() => {
+                clearActionError();
+                setLocalError(null);
+              }}
+              className="shrink-0 text-xs font-semibold underline"
             >
               Đóng
             </button>
@@ -635,14 +668,14 @@ export default function DiscoverPage() {
                     </div>
 
                     <div className="grid gap-2 sm:grid-cols-3">
-                      {cycle.participants.map((p, idx) => (
+                      {cycle.participants.map((p) => (
                         <div
                           key={p.request_id}
                           className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/70"
                         >
                           <div className="flex items-center justify-between font-bold text-slate-900 dark:text-slate-100">
                             <span>
-                              {idx === 0 ? "Bạn" : p.student_name}
+                              {p.student_id === student.id ? "Bạn" : p.student_name}
                             </span>
                             <span
                               className={
@@ -756,6 +789,8 @@ export default function DiscoverPage() {
                           <button
                             type="button"
                             onClick={() => {
+                              setOnlyCompatible(false);
+                              setNeedsRequestPrompt(null);
                               setSearchQuery(rec.course_code);
                               setViewMode("cards");
                             }}
