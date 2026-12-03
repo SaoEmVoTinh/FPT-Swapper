@@ -141,6 +141,7 @@ export default function MyRequestsPage() {
     isAuthenticated,
     updateRequest,
     updateRequestStatus,
+    refreshWorkspace,
     actionError,
     clearActionError,
   } = useAppState();
@@ -240,6 +241,11 @@ export default function MyRequestsPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshWorkspace();
+  }, [isAuthenticated, refreshWorkspace]);
+
   const isFormOpen = showCreateForm || requests.length === 0;
 
   const counts = useMemo(
@@ -256,7 +262,14 @@ export default function MyRequestsPage() {
   const matchByRequestId = useMemo(() => {
     const map = new Map<string, (typeof matches)[number]>();
     for (const m of matches) {
-      if (m.myRequestId) map.set(m.myRequestId, m);
+      if (
+        m.myRequestId &&
+        m.status !== "CANCELLED" &&
+        m.status !== "EXPIRED" &&
+        !map.has(m.myRequestId)
+      ) {
+        map.set(m.myRequestId, m);
+      }
     }
     return map;
   }, [matches]);
@@ -293,6 +306,7 @@ export default function MyRequestsPage() {
 
   const handleStatusChange = async (id: string, status: SwapRequestStatus) => {
     if (busyRequestId) return;
+    clearActionError();
     setBusyRequestId(id);
     try {
       await updateRequestStatus(id, status);
@@ -344,6 +358,7 @@ export default function MyRequestsPage() {
     setCreatedBanner(null);
     setFormPreset({
       courseCode: req.courseCode,
+      semesterId: req.semesterId,
       currentClassCode: req.currentClassCode,
       note: req.note,
     });

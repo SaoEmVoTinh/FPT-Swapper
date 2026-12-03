@@ -401,7 +401,7 @@ export function CreateRequestForm({
 
   useEffect(() => {
     if (!courseDropdownOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       if (
         coursePickerRef.current &&
         !coursePickerRef.current.contains(e.target as Node)
@@ -411,7 +411,11 @@ export function CreateRequestForm({
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
   }, [courseDropdownOpen]);
 
   const filteredCourses = useMemo(() => {
