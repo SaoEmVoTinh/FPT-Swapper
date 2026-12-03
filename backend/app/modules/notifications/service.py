@@ -34,3 +34,22 @@ class NotificationService:
             n.is_read = True
         db.commit()
         return len(updated)
+
+    @staticmethod
+    def delete(db: Session, notification_id: uuid.UUID, student_id: uuid.UUID) -> bool:
+        notif = db.get(Notification, notification_id)
+        if not notif or notif.student_id != student_id:
+            return False
+        db.delete(notif)
+        db.commit()
+        return True
+
+    @staticmethod
+    def clear_read(db: Session, student_id: uuid.UUID) -> int:
+        deleted = (
+            db.query(Notification)
+            .filter(Notification.student_id == student_id, Notification.is_read.is_(True))
+            .delete(synchronize_session=False)
+        )
+        db.commit()
+        return int(deleted)

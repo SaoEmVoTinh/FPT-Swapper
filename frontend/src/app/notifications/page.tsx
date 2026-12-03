@@ -11,9 +11,13 @@ import {
   Mail,
   Megaphone,
   MessageSquare,
+  RefreshCw,
   Send,
   ShieldAlert,
   Sparkles,
+  Trash2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
@@ -123,11 +127,29 @@ function getNotificationCategoryMeta(n: NotificationItem) {
   };
 }
 
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const outputArray = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export default function NotificationsPage() {
   const {
     notifications,
     isAuthenticated,
     markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+    clearReadNotifications,
+    refreshWorkspace,
+    soundEnabled,
+    toggleSound,
   } = useAppState();
   const [filter, setFilter] = useState<NotificationFilter>("ALL");
   const [prefs, setPrefs] = useState<NotificationPrefs>({
@@ -137,6 +159,21 @@ export default function NotificationsPage() {
   });
   const [prefNotice, setPrefNotice] = useState<string | null>(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [browserPerm, setBrowserPerm] = useState<NotificationPermission | "unsupported">("default");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setBrowserPerm(Notification.permission);
+    } else {
+      setBrowserPerm("unsupported");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshWorkspace();
+  }, [isAuthenticated, refreshWorkspace]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -173,6 +210,7 @@ export default function NotificationsPage() {
       return;
     }
     const perm = await Notification.requestPermission();
+    setBrowserPerm(perm);
     if (perm !== "granted") {
       setPrefNotice("Bạn chưa cấp quyền thông báo cho trình duyệt.");
       return;
@@ -180,7 +218,13 @@ export default function NotificationsPage() {
     try {
       if ("serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.getSubscription();
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub && prefs.vapid_public_key) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(prefs.vapid_public_key),
+          });
+        }
         if (sub) {
           const json = sub.toJSON();
           if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
@@ -212,7 +256,7 @@ export default function NotificationsPage() {
       if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
         new Notification("FPT Swapper", {
           body: "Thông báo thử nghiệm hoạt động bình thường!",
-          icon: "/logo.png",
+          icon: "/icon-192.png",
         });
       }
       setPrefNotice(
@@ -223,10 +267,20 @@ export default function NotificationsPage() {
     }
   };
 
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refreshWorkspace();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const unreadList = useMemo(
     () => notifications.filter((n) => !n.isRead),
     [notifications],
   );
+  const readCount = notifications.length - unreadList.length;
   const categoryCounts = useMemo(() => {
     let match = 0;
     let message = 0;
@@ -249,9 +303,7 @@ export default function NotificationsPage() {
   }, [filter, notifications, unreadList]);
 
   const handleMarkAllRead = () => {
-    for (const item of unreadList) {
-      markNotificationRead(item.id);
-    }
+    void markAllNotificationsRead();
   };
 
   return (
@@ -266,16 +318,39 @@ export default function NotificationsPage() {
               Cập nhật về Match mới, tin nhắn và thông báo hệ thống
             </p>
           </div>
-          {unreadList.length > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300 sm:self-auto"
-            >
-              <CheckCheck className="h-3.5 w-3.5" />
-              Đọc tất cả
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={refreshing}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                Làm mới
+              </button>
+            )}
+            {unreadList.length > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+              >
+                <CheckCheck className="h-3.5 w-3.5" />
+                Đọc tất cả
+              </button>
+            )}
+            {readCount > 0 && (
+              <button
+                type="button"
+                onClick={() => void clearReadNotifications()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Xóa đã đọc ({readCount})
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -355,10 +430,32 @@ export default function NotificationsPage() {
               </label>
               <button
                 type="button"
-                onClick={handleEnableBrowserPush}
-                className="rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+                onClick={toggleSound}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                Cấp quyền Push trình duyệt
+                {soundEnabled ? (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
+                    Âm thanh: Bật
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+                    Âm thanh: Tắt
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleEnableBrowserPush}
+                disabled={browserPerm === "unsupported"}
+                className="rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+              >
+                {browserPerm === "granted"
+                  ? "Đã cấp quyền Push trình duyệt"
+                  : browserPerm === "denied"
+                    ? "Trình duyệt đang chặn Push"
+                    : "Cấp quyền Push trình duyệt"}
               </button>
             </div>
             {prefNotice && (
@@ -421,6 +518,9 @@ export default function NotificationsPage() {
                         {n.href && (
                           <Link
                             href={n.href}
+                            onClick={() => {
+                              if (!n.isRead) markNotificationRead(n.id);
+                            }}
                             className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
                           >
                             Xem chi tiết
@@ -430,16 +530,27 @@ export default function NotificationsPage() {
                     </div>
                   </div>
 
-                  {!n.isRead && (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {!n.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => markNotificationRead(n.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Đã đọc
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => markNotificationRead(n.id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      onClick={() => void deleteNotification(n.id)}
+                      title="Xóa thông báo"
+                      aria-label="Xóa thông báo"
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                     >
-                      <Check className="h-3.5 w-3.5" />
-                      Đã đọc
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                  )}
+                  </div>
                 </div>
               );
             })

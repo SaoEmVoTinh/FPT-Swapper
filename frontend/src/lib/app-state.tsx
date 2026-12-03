@@ -185,6 +185,7 @@ interface ApiNotification {
   title: string;
   body: string;
   is_read: boolean;
+  reference_id?: string | null;
   created_at: string;
 }
 
@@ -321,6 +322,21 @@ function mapConversation(c: ApiConversation, unreadCount: number): ConversationI
 }
 
 function mapNotification(n: ApiNotification): NotificationItem {
+  const combined = `${n.title} ${n.body}`.toLowerCase();
+  let href: string | undefined;
+  if (n.notification_type === "MESSAGE") {
+    href = n.reference_id
+      ? `/chat?conv=${encodeURIComponent(n.reference_id)}`
+      : "/chat";
+  } else if (/vừa like|thích yêu cầu|vào discover/.test(combined)) {
+    href = "/discover";
+  } else if (/vòng đổi|3 bên/.test(combined)) {
+    href = "/discover";
+  } else if (/yêu cầu đổi lớp sắp hết hạn/.test(combined)) {
+    href = "/requests";
+  } else if (n.notification_type === "MATCH") {
+    href = "/matches";
+  }
   return {
     id: n.id,
     title: n.title,
@@ -328,12 +344,7 @@ function mapNotification(n: ApiNotification): NotificationItem {
     type: n.notification_type,
     isRead: n.is_read,
     createdAt: formatRelative(n.created_at),
-    href:
-      n.notification_type === "MATCH"
-        ? "/matches"
-        : n.notification_type === "MESSAGE"
-          ? "/chat"
-          : undefined,
+    href,
   };
 }
 
@@ -412,6 +423,9 @@ interface AppStateContextValue {
   realtimeStatus: RealtimeStatus;
   notifications: NotificationItem[];
   markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+  clearReadNotifications: () => Promise<void>;
   unreadNotificationsCount: number;
   unreadMessagesCount: number;
   refreshWorkspace: () => Promise<void>;
@@ -541,6 +555,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (notifs) {
+      const tabHidden =
+        typeof document !== "undefined" && document.visibilityState === "hidden";
+      const canBrowserNotify =
+        tabHidden &&
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "granted";
+
       for (const n of notifs) {
         if (notifsInitializedRef.current && !n.is_read && !seenNotifIdsRef.current.has(n.id)) {
           ringNotification = true;
@@ -553,6 +575,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             body: mapped.body,
             href: mapped.href || "/notifications",
           });
+          if (canBrowserNotify) {
+            try {
+              new Notification(mapped.title, {
+                body: mapped.body,
+                icon: "/icon-192.png",
+              });
+            } catch {
+              // ignore native notification error
+            }
+          }
         }
         seenNotifIdsRef.current.add(n.id);
       }
@@ -769,7 +801,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const handleRealtimeEvent = useCallback(
     (event: RealtimeEvent) => {
-      if (event.type === "match.created" || event.type === "match.updated") {
+      if (
+        event.type === "match.created" ||
+        event.type === "match.updated" ||
+        event.type === "notification.created"
+      ) {
         void refreshWorkspace();
         return;
       }
@@ -1576,6 +1612,39 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const markAllNotificationsRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    if (backendAuthed) {
+      try {
+        await apiFetch("/notifications/read-all", { method: "POST" });
+      } catch {
+        // ignore network error
+      }
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    if (backendAuthed) {
+      try {
+        await apiFetch(`/notifications/${id}`, { method: "DELETE" });
+      } catch {
+        // ignore network error
+      }
+    }
+  };
+
+  const clearReadNotifications = async () => {
+    setNotifications((prev) => prev.filter((n) => !n.isRead));
+    if (backendAuthed) {
+      try {
+        await apiFetch("/notifications/read", { method: "DELETE" });
+      } catch {
+        // ignore network error
+      }
+    }
+  };
+
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
       const next = !prev;
@@ -1692,6 +1761,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         realtimeStatus,
         notifications,
         markNotificationRead,
+        markAllNotificationsRead,
+        deleteNotification,
+        clearReadNotifications,
         unreadNotificationsCount,
         unreadMessagesCount,
         refreshWorkspace,

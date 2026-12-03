@@ -151,3 +151,24 @@ def mark_all_read(
 ):
     count = NotificationService.mark_all_read(db, current_student.id)
     return {"marked_read": count}
+
+
+@router.delete("/read")
+def clear_read_notifications(
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    deleted = NotificationService.clear_read(db, current_student.id)
+    return {"deleted": deleted}
+
+
+@router.delete("/{notification_id}")
+def delete_notification(
+    notification_id: uuid.UUID,
+    current_student: Student = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    ok = NotificationService.delete(db, notification_id, current_student.id)
+    if not ok:
+        raise HTTPException(404, "Notification not found")
+    return {"deleted": True}

@@ -25,6 +25,7 @@ from app.database.models.operations import Notification
 from app.modules.matching.engine import is_compatible
 from app.modules.matching.schemas import MatchReviewCreate, SwipeRequest, SwipeResponse
 from app.modules.notifications.delivery import dispatch_out_of_app
+from app.modules.realtime.hub import realtime_hub
 from app.modules.views import display_name, find_direct_conversation_between, match_view
 
 MATCH_CONFIRM_DEADLINE_HOURS = 48
@@ -52,6 +53,17 @@ def _notify(
         )
     )
     dispatch_out_of_app(db, student_id, title, body, kind=notification_type.value)
+    realtime_hub.emit_from_sync(
+        [student_id],
+        {
+            "type": "notification.created",
+            "data": {
+                "title": title,
+                "kind": notification_type.value,
+                "reference_id": str(reference_id) if reference_id else None,
+            },
+        },
+    )
 
 
 class MatchingService:
