@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,11 +26,25 @@ export default function DashboardPage() {
     discoverCards,
     matches,
     unreadMessagesCount,
+    refreshWorkspace,
   } = useAppState();
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshWorkspace();
+  }, [isAuthenticated, refreshWorkspace]);
+
   const activeRequests = requests.filter((r) => r.status === "ACTIVE");
+  const activeMatches = matches.filter(
+    (m) => m.status !== "CANCELLED" && m.status !== "EXPIRED",
+  );
+  const pendingMyConfirm = matches.filter(
+    (m) => m.status === "PENDING_CONFIRMATION" && !m.myConfirmed,
+  );
+  const reciprocalCount = discoverCards.filter((c) => c.isReciprocalReady).length;
+  const compatibleCount = discoverCards.filter((c) => c.isCompatible).length;
   const hasAnyRequest = requests.length > 0;
-  const hasAnyMatch = matches.length > 0;
+  const hasAnyMatch = activeMatches.length > 0;
 
   return (
     <AppShell>
@@ -95,6 +110,36 @@ export default function DashboardPage() {
         </div>
 
         <DisclaimerBanner compact />
+
+        {/* High-priority action alerts (Reciprocal likes or pending confirmations) */}
+        {isAuthenticated && (reciprocalCount > 0 || pendingMyConfirm.length > 0) && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {reciprocalCount > 0 && (
+              <Link
+                href="/discover"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100/80 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  Có {reciprocalCount} sinh viên đã Like bạn — Like lại để Match ngay!
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+            )}
+            {pendingMyConfirm.length > 0 && (
+              <Link
+                href="/matches"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/80 px-4 py-3 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-100/80 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-200"
+              >
+                <span className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
+                  Bạn có {pendingMyConfirm.length} Match đang chờ xác nhận trong 48h
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+            )}
+          </div>
+        )}
 
         {/* Quick Onboarding Checklist when user hasn't finished setup */}
         {isAuthenticated && (!hasAnyRequest || !hasAnyMatch) && (
@@ -162,75 +207,79 @@ export default function DashboardPage() {
         )}
 
         {/* Clickable Stats Grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Link
             href="/requests"
-            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500/40"
+            className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500/40 sm:p-5"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-sm font-medium">Yêu cầu đang mở</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-orange-500 group-hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-400">
+            <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium sm:text-sm">Yêu cầu đang mở</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-500 group-hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-400">
                 <ListChecks className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-slate-100">
+            <p className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:mt-3 sm:text-3xl">
               {activeRequests.length}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
               Tổng {requests.length} yêu cầu đã tạo
             </p>
           </Link>
 
           <Link
             href="/discover"
-            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500/40"
+            className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-orange-500/40 sm:p-5"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-sm font-medium">Tin trong campus</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-orange-500 group-hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-400">
+            <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium sm:text-sm">Tin trong campus</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-orange-500 group-hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-400">
                 <Flame className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-slate-100">
+            <p className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:mt-3 sm:text-3xl">
               {discoverCards.length}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Sẵn sàng để bạn Like/Pass
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
+              {compatibleCount > 0
+                ? `${compatibleCount} tin khớp yêu cầu của bạn`
+                : "Sẵn sàng để bạn Like/Pass"}
             </p>
           </Link>
 
           <Link
             href="/matches"
-            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
+            className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40 sm:p-5"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-sm font-medium">Matches hiện có</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium sm:text-sm">Matches hiện có</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-400">
                 <Sparkles className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-slate-100">
-              {matches.length}
+            <p className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:mt-3 sm:text-3xl">
+              {activeMatches.length}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Đã ghép đôi hai chiều
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
+              {pendingMyConfirm.length > 0
+                ? `${pendingMyConfirm.length} đang chờ bạn xác nhận`
+                : "Đã ghép đôi hai chiều"}
             </p>
           </Link>
 
           <Link
             href="/chat"
-            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500/40"
+            className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500/40 sm:p-5"
           >
-            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-              <span className="text-sm font-medium">Tin nhắn chưa đọc</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-400">
+            <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium sm:text-sm">Tin nhắn chưa đọc</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-400">
                 <MessageSquare className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-slate-100">
+            <p className="mt-2.5 text-2xl font-bold text-slate-900 dark:text-slate-100 sm:mt-3 sm:text-3xl">
               {unreadMessagesCount}
             </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
               Trao đổi 1-1 sau khi Match
             </p>
           </Link>
@@ -260,10 +309,10 @@ export default function DashboardPage() {
                 requests.slice(0, 3).map((req) => (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/60"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/60"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                           {req.courseCode}
                         </span>
@@ -271,7 +320,7 @@ export default function DashboardPage() {
                           {req.semesterName}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                      <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                         <span className="font-medium">
                           {req.courseCode} - {req.currentClassCode}
                         </span>{" "}
@@ -283,7 +332,9 @@ export default function DashboardPage() {
                         </span>
                       </p>
                     </div>
-                    <RequestStatusBadge status={req.status} />
+                    <div className="shrink-0">
+                      <RequestStatusBadge status={req.status} />
+                    </div>
                   </div>
                 ))
               )}
@@ -304,25 +355,35 @@ export default function DashboardPage() {
               </Link>
             </div>
             <div className="space-y-3">
-              {matches.length === 0 ? (
+              {activeMatches.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
                   Chưa có Match nào. Hãy vào Discover để tìm người đổi lớp!
                 </p>
               ) : (
-                matches.slice(0, 3).map((m) => (
+                activeMatches.slice(0, 3).map((m) => (
                   <div
                     key={m.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/60"
+                    className="flex flex-col gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        {m.partnerName} • {m.courseCode}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {m.partnerId ? (
+                          <Link
+                            href={`/students/${m.partnerId}`}
+                            className="hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+                          >
+                            {m.partnerName}
+                          </Link>
+                        ) : (
+                          m.partnerName
+                        )}{" "}
+                        • {m.courseCode}
                       </p>
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                      <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                         {m.courseCode} - {m.myClassCode} ⇄ {m.courseCode} - {m.partnerClassCode}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <MatchStatusBadge status={m.status} />
                       <Link
                         href={
