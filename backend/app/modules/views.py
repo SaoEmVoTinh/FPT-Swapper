@@ -606,14 +606,13 @@ def match_views_bulk(
         my_class = classes_by_id.get(mine.current_class_id) if mine else None
         partner_class = classes_by_id.get(partner.current_class_id) if partner else None
         partner_campus = campuses_by_id.get(partner_class.campus_id) if partner_class else None
-        conversation = convs_by_match_id.get(match.id) or (
-            direct_conv_by_partner.get(partner_student_id) if partner_student_id else None
-        )
-
         partner_student_id = (
             partner.student_id
             if partner
             else (match.student_b_id if viewer_is_a else match.student_a_id)
+        )
+        conversation = convs_by_match_id.get(match.id) or (
+            direct_conv_by_partner.get(partner_student_id) if partner_student_id else None
         )
         partner_student = students_by_id.get(partner_student_id) if partner_student_id else None
         partner_profile = partner_student.profile if partner_student else None

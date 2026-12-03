@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -105,6 +105,11 @@ export default function MatchesPage() {
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccessMsg, setReviewSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshWorkspace();
+  }, [isAuthenticated, refreshWorkspace]);
 
   const counts = useMemo(
     () => ({
