@@ -92,13 +92,15 @@ export default function MatchesPage() {
     clearActionError,
   } = useAppState();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [statusFilter, setStatusFilter] = useState<MatchFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [guideOpen, setGuideOpen] = useState(false);
-  const [guideCampus, setGuideCampus] = useState<string>(
-    CAMPUS_GUIDES[student.campusName] ? student.campusName : "Hà Nội"
-  );
+  const [guideCampusOverride, setGuideCampusOverride] = useState<string | null>(null);
+  const guideCampus =
+    guideCampusOverride ||
+    (CAMPUS_GUIDES[student.campusName] ? student.campusName : "Hà Nội");
   const [reviewTargetId, setReviewTargetId] = useState<string | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewOutcome, setReviewOutcome] = useState<"SUCCESS" | "NO_SHOW">("SUCCESS");
@@ -150,6 +152,7 @@ export default function MatchesPage() {
     setBusyId(matchId);
     try {
       await updateMatchStatus(matchId, action);
+      if (confirmDeclineId === matchId) setConfirmDeclineId(null);
     } finally {
       setBusyId(null);
     }
@@ -253,7 +256,7 @@ export default function MatchesPage() {
                   <button
                     key={cname}
                     type="button"
-                    onClick={() => setGuideCampus(cname)}
+                    onClick={() => setGuideCampusOverride(cname)}
                     className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
                       guideCampus === cname
                         ? "bg-orange-500 text-white"
@@ -328,8 +331,18 @@ export default function MatchesPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm đối tác, môn, mã lớp..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-8 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -352,6 +365,18 @@ export default function MatchesPage() {
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Không có Match nào khớp bộ lọc hiện tại.
             </p>
+            {(statusFilter !== "ALL" || searchQuery.trim()) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter("ALL");
+                  setSearchQuery("");
+                }}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Đặt lại bộ lọc
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-4">
@@ -490,7 +515,11 @@ export default function MatchesPage() {
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => handleAction(m.id, "decline")}
+                          onClick={() =>
+                            setConfirmDeclineId(
+                              confirmDeclineId === m.id ? null : m.id,
+                            )
+                          }
                           className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/35 dark:text-rose-300 dark:hover:bg-rose-500/15"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -522,6 +551,35 @@ export default function MatchesPage() {
                         ))}
                     </div>
                   </div>
+
+                  {confirmDeclineId === m.id && (
+                    <div className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50/90 p-3.5 dark:border-rose-500/35 dark:bg-rose-500/10 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
+                        Bạn chắc chắn muốn hủy Match môn{" "}
+                        <strong>{m.courseCode}</strong> với{" "}
+                        <strong>{m.partnerName}</strong>?
+                      </p>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setConfirmDeclineId(null)}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        >
+                          Giữ lại
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleAction(m.id, "decline")}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          Xác nhận từ chối
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {reviewTargetId === m.id && (
                     <form
@@ -607,51 +665,59 @@ export default function MatchesPage() {
                   )}
 
                   {/* Stepper progress bar */}
-                  <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-[11px] dark:border-slate-800">
-                    <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-100 text-[10px] dark:bg-emerald-500/20">
-                        1
-                      </span>
-                      Đã ghép đôi
-                    </div>
-                    <div
-                      className={`flex items-center gap-1.5 font-semibold ${
-                        bothConfirmed
-                          ? "text-emerald-700 dark:text-emerald-400"
-                          : "text-amber-700 dark:text-amber-400"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${
+                  {m.status === "CANCELLED" || m.status === "EXPIRED" ? (
+                    <p className="border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
+                      {m.status === "EXPIRED"
+                        ? "Match này đã hết hạn xác nhận 48 giờ."
+                        : "Match này đã bị hủy. Yêu cầu đổi lớp của hai bạn vẫn có thể ghép với người khác."}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-1.5 border-t border-slate-100 pt-3 text-[11px] dark:border-slate-800 sm:grid-cols-3 sm:gap-2">
+                      <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] dark:bg-emerald-500/20">
+                          1
+                        </span>
+                        Đã ghép đôi
+                      </div>
+                      <div
+                        className={`flex items-center gap-1.5 font-semibold ${
                           bothConfirmed
-                            ? "bg-emerald-100 dark:bg-emerald-500/20"
-                            : "bg-amber-100 dark:bg-amber-500/20"
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-amber-700 dark:text-amber-400"
                         }`}
                       >
-                        2
-                      </span>
-                      Bạn ({m.myConfirmed ? "OK" : "Chưa"}) • Đối tác (
-                      {m.partnerConfirmed ? "OK" : "Chưa"})
-                    </div>
-                    <div
-                      className={`flex items-center gap-1.5 font-semibold ${
-                        isCompleted
-                          ? "text-blue-700 dark:text-blue-400"
-                          : "text-slate-400 dark:text-slate-500"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${
+                            bothConfirmed
+                              ? "bg-emerald-100 dark:bg-emerald-500/20"
+                              : "bg-amber-100 dark:bg-amber-500/20"
+                          }`}
+                        >
+                          2
+                        </span>
+                        Bạn ({m.myConfirmed ? "OK" : "Chưa"}) • Đối tác (
+                        {m.partnerConfirmed ? "OK" : "Chưa"})
+                      </div>
+                      <div
+                        className={`flex items-center gap-1.5 font-semibold ${
                           isCompleted
-                            ? "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300"
-                            : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                            ? "text-blue-700 dark:text-blue-400"
+                            : "text-slate-400 dark:text-slate-500"
                         }`}
                       >
-                        3
-                      </span>
-                      {isCompleted ? "Đã hoàn tất đổi lớp" : "Chờ hoàn tất"}
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${
+                            isCompleted
+                              ? "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300"
+                              : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                          }`}
+                        >
+                          3
+                        </span>
+                        {isCompleted ? "Đã hoàn tất đổi lớp" : "Chờ hoàn tất"}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}
