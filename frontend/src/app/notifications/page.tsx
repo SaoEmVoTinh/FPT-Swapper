@@ -16,8 +16,6 @@ import {
   ShieldAlert,
   Sparkles,
   Trash2,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
@@ -148,8 +146,6 @@ export default function NotificationsPage() {
     deleteNotification,
     clearReadNotifications,
     refreshWorkspace,
-    soundEnabled,
-    toggleSound,
   } = useAppState();
   const [filter, setFilter] = useState<NotificationFilter>("ALL");
   const [prefs, setPrefs] = useState<NotificationPrefs>({
@@ -428,23 +424,6 @@ export default function NotificationsPage() {
                 <BellRing className="h-3.5 w-3.5 text-orange-500" />
                 Web Push
               </label>
-              <button
-                type="button"
-                onClick={toggleSound}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                {soundEnabled ? (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
-                    Âm thanh: Bật
-                  </>
-                ) : (
-                  <>
-                    <VolumeX className="h-3.5 w-3.5 text-slate-400" />
-                    Âm thanh: Tắt
-                  </>
-                )}
-              </button>
               <button
                 type="button"
                 onClick={handleEnableBrowserPush}
