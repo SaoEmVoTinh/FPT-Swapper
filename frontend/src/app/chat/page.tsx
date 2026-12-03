@@ -62,6 +62,7 @@ export default function ChatPage() {
     student,
     isAuthenticated,
     conversations,
+    matches,
     messages,
     typingByConv,
     sendMessage,
@@ -72,9 +73,15 @@ export default function ChatPage() {
     updateMatchStatus,
     submitReport,
     blockStudent,
+    refreshWorkspace,
     actionError,
     clearActionError,
   } = useAppState();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshWorkspace();
+  }, [isAuthenticated, refreshWorkspace]);
 
   const [selectedId, setSelectedId] = useState<string | null>(
     conversations[0]?.id || null,
@@ -95,6 +102,8 @@ export default function ChatPage() {
   const [reportDetails, setReportDetails] = useState("");
   const [submittingReport, setSubmittingReport] = useState(false);
   const [blockingPartner, setBlockingPartner] = useState(false);
+  const [confirmBlockOpen, setConfirmBlockOpen] = useState(false);
+  const [busyMatchId, setBusyMatchId] = useState<string | null>(null);
   const [chatNotice, setChatNotice] = useState<string | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const prevConvIdRef = useRef<string | null>(null);
@@ -104,6 +113,14 @@ export default function ChatPage() {
   const lastTypingSentRef = useRef(0);
   const lastMarkedMsgIdRef = useRef<string | null>(null);
 
+  const matchById = useMemo(() => {
+    const map = new Map<string, (typeof matches)[number]>();
+    for (const m of matches) {
+      map.set(m.id, m);
+    }
+    return map;
+  }, [matches]);
+
   const filteredConversations = useMemo(() => {
     const q = convSearch.trim().toLowerCase();
     if (!q) return conversations;
@@ -112,7 +129,13 @@ export default function ChatPage() {
         c.partnerName.toLowerCase().includes(q) ||
         c.courseCode.toLowerCase().includes(q) ||
         c.myClassCode.toLowerCase().includes(q) ||
-        c.partnerClassCode.toLowerCase().includes(q),
+        c.partnerClassCode.toLowerCase().includes(q) ||
+        (c.matches || []).some(
+          (m) =>
+            m.courseCode.toLowerCase().includes(q) ||
+            m.myClassCode.toLowerCase().includes(q) ||
+            m.partnerClassCode.toLowerCase().includes(q),
+        ),
     );
   }, [conversations, convSearch]);
 
@@ -236,11 +259,26 @@ export default function ChatPage() {
     clearActionError();
     try {
       await blockStudent(activeConv.partnerId, "Chặn từ màn hình Chat");
+      setConfirmBlockOpen(false);
       setChatNotice(`Đã chặn ${activeConv.partnerName}. Bạn có thể bỏ chặn trong Hồ sơ → Hoạt động & Dữ liệu.`);
     } catch {
       // handled by actionError
     } finally {
       setBlockingPartner(false);
+    }
+  };
+
+  const handleMatchAction = async (
+    matchId: string,
+    action: "confirm" | "complete",
+  ) => {
+    if (!matchId || busyMatchId) return;
+    setBusyMatchId(matchId);
+    clearActionError();
+    try {
+      await updateMatchStatus(matchId, action);
+    } finally {
+      setBusyMatchId(null);
     }
   };
 
@@ -343,8 +381,18 @@ export default function ChatPage() {
                     value={convSearch}
                     onChange={(e) => setConvSearch(e.target.value)}
                     placeholder="Tìm tên hoặc mã môn..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-7 text-xs outline-none focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
+                  {convSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setConvSearch("")}
+                      aria-label="Xóa tìm kiếm hội thoại"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -363,7 +411,10 @@ export default function ChatPage() {
                     <button
                       key={conv.id}
                       type="button"
-                      onClick={() => setSelectedId(conv.id)}
+                      onClick={() => {
+                        setSelectedId(conv.id);
+                        setConfirmBlockOpen(false);
+                      }}
                       className={`w-full border-b border-slate-100 p-3.5 text-left transition-colors dark:border-slate-800 ${
                         isSelected
                           ? "bg-orange-50/70 dark:bg-orange-500/15"
@@ -498,19 +549,27 @@ export default function ChatPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {(!activeConv.matches || activeConv.matches.length <= 1) &&
-                      activeConv.matchStatus === "PENDING_CONFIRMATION" && (
+                      activeConv.matchStatus === "PENDING_CONFIRMATION" &&
+                      (matchById.get(activeConv.matchId)?.myConfirmed ? (
+                        <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          Đã xác nhận (chờ đối tác)
+                        </span>
+                      ) : (
                         <button
                           type="button"
+                          disabled={busyMatchId === activeConv.matchId}
                           onClick={() =>
-                            updateMatchStatus(activeConv.matchId, "confirm")
+                            void handleMatchAction(activeConv.matchId, "confirm")
                           }
-                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                         >
-                          Xác nhận đổi lớp
+                          {busyMatchId === activeConv.matchId
+                            ? "Đang xác nhận..."
+                            : "Xác nhận đổi lớp"}
                         </button>
-                      )}
+                      ))}
                     {(!isAuthenticated || activeConv.partnerId) && (
                       <button
                         type="button"
@@ -526,7 +585,7 @@ export default function ChatPage() {
                       <button
                         type="button"
                         disabled={blockingPartner}
-                        onClick={handleBlockPartner}
+                        onClick={() => setConfirmBlockOpen((v) => !v)}
                         className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/35 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-rose-500/15"
                       >
                         <Ban className="h-3.5 w-3.5" />
@@ -536,38 +595,74 @@ export default function ChatPage() {
                   </div>
                 </div>
 
+                {confirmBlockOpen && activeConv.partnerId && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50/90 px-4 py-2.5 text-xs dark:border-rose-500/35 dark:bg-rose-500/15">
+                    <span className="font-medium text-rose-800 dark:text-rose-200">
+                      Chặn <strong>{activeConv.partnerName}</strong>? Hai bạn sẽ không thể nhắn tin hoặc thấy tin đăng của nhau nữa.
+                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={blockingPartner}
+                        onClick={() => setConfirmBlockOpen(false)}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="button"
+                        disabled={blockingPartner}
+                        onClick={() => void handleBlockPartner()}
+                        className="rounded-lg bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                      >
+                        {blockingPartner ? "Đang chặn..." : "Xác nhận chặn"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Multi-Match Swap Strip (when sharing 2+ swaps with the same partner) */}
                 {activeConv.matches && activeConv.matches.length > 1 && (
                   <div className="flex gap-2 overflow-x-auto border-b border-slate-200 bg-white/90 px-4 py-2 dark:border-slate-800 dark:bg-slate-900/70">
-                    {activeConv.matches.map((m) => (
-                      <div
-                        key={m.matchId}
-                        className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/80"
-                      >
-                        <span className="font-semibold text-slate-800 dark:text-slate-100">
-                          {m.courseCode}: {m.myClassCode} ⇄ {m.partnerClassCode}
-                        </span>
-                        <MatchStatusBadge status={m.matchStatus} />
-                        {m.matchStatus === "PENDING_CONFIRMATION" && (
-                          <button
-                            type="button"
-                            onClick={() => updateMatchStatus(m.matchId, "confirm")}
-                            className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                          >
-                            Xác nhận
-                          </button>
-                        )}
-                        {m.matchStatus === "CONFIRMED" && (
-                          <button
-                            type="button"
-                            onClick={() => updateMatchStatus(m.matchId, "complete")}
-                            className="rounded-md bg-orange-500 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-orange-600"
-                          >
-                            Hoàn tất
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                    {activeConv.matches.map((m) => {
+                      const fullMatch = matchById.get(m.matchId);
+                      return (
+                        <div
+                          key={m.matchId}
+                          className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/80"
+                        >
+                          <span className="font-semibold text-slate-800 dark:text-slate-100">
+                            {m.courseCode}: {m.myClassCode} ⇄ {m.partnerClassCode}
+                          </span>
+                          <MatchStatusBadge status={m.matchStatus} />
+                          {m.matchStatus === "PENDING_CONFIRMATION" &&
+                            (fullMatch?.myConfirmed ? (
+                              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                Đã xác nhận
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busyMatchId === m.matchId}
+                                onClick={() => void handleMatchAction(m.matchId, "confirm")}
+                                className="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                              >
+                                Xác nhận
+                              </button>
+                            ))}
+                          {m.matchStatus === "CONFIRMED" && (
+                            <button
+                              type="button"
+                              disabled={busyMatchId === m.matchId}
+                              onClick={() => void handleMatchAction(m.matchId, "complete")}
+                              className="rounded-md bg-orange-500 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+                            >
+                              Hoàn tất
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -613,7 +708,9 @@ export default function ChatPage() {
                               : "rounded-bl-sm bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100"
                           }`}
                         >
-                          <p className="leading-relaxed">{msg.content}</p>
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                            {msg.content}
+                          </p>
                           <p
                             className={`mt-1 flex items-center gap-1 text-[10px] ${
                               isMe
@@ -671,7 +768,8 @@ export default function ChatPage() {
                   />
                   <button
                     type="submit"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500 text-white transition-colors hover:bg-orange-600"
+                    disabled={!draft.trim()}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white transition-colors hover:bg-orange-600 disabled:opacity-50"
                     aria-label="Gửi tin nhắn"
                   >
                     <Send className="h-4 w-4" />
