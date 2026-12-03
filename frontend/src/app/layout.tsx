@@ -17,9 +17,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://fswapper.vercel.app",
+  ),
   title: "FSwapper — Kết nối đổi lớp sinh viên",
   description:
     "Nền tảng kết nối sinh viên để tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
+  alternates: {
+    canonical: "/",
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -30,6 +36,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
+    url: "/",
     title: "FSwapper — Kết nối đổi lớp sinh viên",
     description:
       "Nền tảng kết nối sinh viên tìm người đổi lớp học tương thích theo cơ chế matching hai chiều, đổi vòng 3 bên và chat trực tiếp.",
