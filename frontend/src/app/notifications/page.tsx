@@ -250,7 +250,7 @@ export default function NotificationsPage() {
         { method: "POST" },
       );
       if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-        new Notification("FPT Swapper", {
+        new Notification("FSwapper", {
           body: "Thông báo thử nghiệm hoạt động bình thường!",
           icon: "/icon-192.png",
         });

@@ -33,7 +33,7 @@ def _dispatch_chat_notifications_async(other_ids: list[uuid.UUID], preview: str)
                 dispatch_out_of_app(
                     db,
                     other_id,
-                    "Tin nhắn mới trên FPT Swapper",
+                    "Tin nhắn mới trên FSwapper",
                     preview,
                     kind="MESSAGE",
                 )

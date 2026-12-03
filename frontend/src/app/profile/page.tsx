@@ -566,7 +566,7 @@ export default function ProfilePage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `fpt-swapper-${student.studentCode.toLowerCase()}.json`;
+      a.download = `fswapper-${student.studentCode.toLowerCase()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -794,7 +794,7 @@ class StudentService:
                     reviewer_name=(
                         reviewer_profile.full_name
                         if reviewer_profile and reviewer_profile.full_name
-                        else "Sinh viên FPT"
+                        else "Sinh viên"
                     ),
                     reviewer_avatar_url=reviewer_profile.avatar_url if reviewer_profile else None,
                     course_code=course_code,

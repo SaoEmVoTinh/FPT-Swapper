@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "FPT Swapper API"
+    PROJECT_NAME: str = "FSwapper API"
     VERSION: str = "0.1.0"
     API_V1_PREFIX: str = "/api/v1"
     ENVIRONMENT: str = "development"
@@ -23,11 +23,11 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 587
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
-    SMTP_FROM: str = "no-reply@fptclassswap.local"
+    SMTP_FROM: str = "no-reply@fswapper.local"
     SMTP_USE_TLS: bool = True
     VAPID_PUBLIC_KEY: str | None = None
     VAPID_PRIVATE_KEY: str | None = None
-    VAPID_SUBJECT: str = "mailto:admin@fptclassswap.local"
+    VAPID_SUBJECT: str = "mailto:admin@fswapper.local"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

@@ -106,20 +106,20 @@ export default function LoginPage() {
           <Link href="/" className="inline-flex items-center gap-2.5">
             <Image
               src="/logo.png"
-              alt="FPT Swapper"
+              alt="FSwapper"
               width={40}
               height={40}
               className="h-10 w-10 rounded-xl object-contain"
             />
             <span className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              FPT Swapper
+              FSwapper
             </span>
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-slate-100">
             Đăng nhập
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Sử dụng tài khoản sinh viên FPT đã đăng ký trên hệ thống
+            Sử dụng tài khoản sinh viên đã đăng ký trên hệ thống
           </p>
         </div>
 

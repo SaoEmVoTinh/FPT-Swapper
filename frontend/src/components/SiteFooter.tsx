@@ -27,22 +27,22 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             <Link href="/" className="inline-flex items-center gap-2.5">
               <Image
                 src="/logo.png"
-                alt="FPT Swapper"
+                alt="FSwapper"
                 width={32}
                 height={32}
                 className="h-8 w-8 rounded-xl object-contain"
               />
               <div>
                 <span className="block text-base font-bold text-slate-900 dark:text-slate-100">
-                  FPT Swapper
+                  FSwapper
                 </span>
                 <span className="block text-[11px] font-medium text-orange-600 dark:text-orange-400">
-                  Kết nối đổi lớp sinh viên FPTU
+                  Kết nối đổi lớp sinh viên
                 </span>
               </div>
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Nền tảng hỗ trợ sinh viên FPT tìm người đổi lớp tương thích hai chiều
+              Nền tảng hỗ trợ sinh viên tìm người đổi lớp tương thích hai chiều
               theo từng Campus, trò chuyện trực tiếp sau khi Match và tự hoàn tất thủ
               tục chuyển lớp trên FAP.
             </p>
@@ -139,7 +139,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
 
         {/* Bottom Attribution Bar */}
         <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 pt-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row sm:text-left">
-          <p>© 2026 FPT Swapper — Student Connection Platform</p>
+          <p>© 2026 FSwapper — Student Connection Platform</p>
           <p className="font-medium text-slate-600 dark:text-slate-300">
             Phát triển bởi <span className="font-semibold text-orange-600 dark:text-orange-400">Quân, Hoàng</span> • Lớp{" "}
             <span className="font-semibold">AI21A01</span> — Campus Đà Nẵng

@@ -58,7 +58,7 @@ app.include_router(admin_router, prefix=v1_prefix)
 
 @app.get("/health", tags=["Health"])
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "fpt-classswap-backend"}
+    return {"status": "ok", "service": "fswapper-backend"}
 
 
 @app.get(f"{v1_prefix}/health", tags=["Health"])

@@ -721,7 +721,7 @@ export default function AdminPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "fpt_timetable_template.csv";
+    a.download = "fswapper_timetable_template.csv";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -856,7 +856,7 @@ export default function AdminPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Trung tâm Quản trị FPT Swapper
+                Trung tâm Quản trị FSwapper
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Vai trò:{" "}
@@ -1170,7 +1170,7 @@ export default function AdminPage() {
                       required
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
-                      placeholder="ten@fpt.edu.vn"
+                      placeholder="student@email.edu.vn"
                       className="w-full rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:border-orange-400"
                     />
                   </div>

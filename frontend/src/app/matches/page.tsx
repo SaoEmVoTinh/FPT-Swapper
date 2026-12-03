@@ -31,7 +31,7 @@ const CAMPUS_GUIDES: Record<
   { title: string; office: string; steps: string[] }
 > = {
   "Hà Nội": {
-    title: "FPTU Hà Nội (Hòa Lạc)",
+    title: "Cơ sở Hà Nội (Hòa Lạc)",
     office: "Phòng Dịch vụ Sinh viên — Tòa Alpha, tầng 1",
     steps: [
       "Kiểm tra chắc chắn lớp mới không trùng slot với môn khác trên FAP.",
@@ -41,17 +41,17 @@ const CAMPUS_GUIDES: Record<
     ],
   },
   "Đà Nẵng": {
-    title: "FPTU Đà Nẵng",
-    office: "Phòng Đào tạo & CTSV — Khu đô thị FPT City",
+    title: "Cơ sở Đà Nẵng",
+    office: "Phòng Đào tạo & CTSV — Đà Nẵng",
     steps: [
       "Đối chiếu giảng viên & lịch học trên FAP để tránh trùng tiết.",
       "Liên hệ đối tác qua Chat để gửi mail/đơn chuyển lớp cùng thời điểm.",
       "Nộp đơn xin đổi lớp chéo tại Phòng Đào tạo theo thông báo đầu kỳ.",
-      "Xác nhận kết quả trên FAP rồi hoàn tất & chấm điểm uy tín trên FPT Swapper.",
+      "Xác nhận kết quả trên FAP rồi hoàn tất & chấm điểm uy tín trên FSwapper.",
     ],
   },
   "TP. Hồ Chí Minh": {
-    title: "FPTU TP. Hồ Chí Minh",
+    title: "Cơ sở TP. Hồ Chí Minh",
     office: "Phòng CTSV & Đào tạo — Khu Công nghệ cao Q.9",
     steps: [
       "Kiểm tra điều kiện mở đổi lớp đầu học kỳ và lịch không trùng slot.",
@@ -61,7 +61,7 @@ const CAMPUS_GUIDES: Record<
     ],
   },
   "Quy Nhơn": {
-    title: "FPTU Quy Nhơn",
+    title: "Cơ sở Quy Nhơn",
     office: "Phòng Dịch vụ Sinh viên — Khu đô thị An Phú Thịnh",
     steps: [
       "Kiểm tra trùng lịch học và danh sách môn được phép chuyển.",
@@ -70,12 +70,12 @@ const CAMPUS_GUIDES: Record<
     ],
   },
   "Cần Thơ": {
-    title: "FPTU Cần Thơ",
+    title: "Cơ sở Cần Thơ",
     office: "Phòng Đào tạo & Dịch vụ Sinh viên — KDC Hoàng Quân",
     steps: [
       "Xác nhận không trùng slot và đúng kỳ học hiện tại.",
       "Cùng đối tác nộp đơn chuyển lớp tại Phòng Đào tạo hoặc cổng FAP.",
-      "Hoàn tất quy trình trên FPT Swapper và đánh giá đối tác.",
+      "Hoàn tất quy trình trên FSwapper và đánh giá đối tác.",
     ],
   },
 };

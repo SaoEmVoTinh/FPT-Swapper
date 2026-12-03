@@ -274,7 +274,7 @@ export const DEMO_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "notif-3",
     title: "Nhắc nhở quy định đổi lớp",
-    body: "FPT Swapper chỉ hỗ trợ kết nối. Sau khi Confirm, hai bạn hãy thực hiện thủ tục chính thức theo quy định của trường.",
+    body: "FSwapper chỉ hỗ trợ kết nối. Sau khi Confirm, hai bạn hãy thực hiện thủ tục chính thức theo quy định của trường.",
     type: "SYSTEM",
     isRead: true,
     createdAt: "1 ngày trước",

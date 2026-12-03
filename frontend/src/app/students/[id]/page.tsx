@@ -296,7 +296,7 @@ function StudentPublicProfileContent() {
                 {profile.campus_name && (
                   <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
                     <MapPin className="h-3.5 w-3.5" />
-                    FPTU {profile.campus_name}
+                    Cơ sở {profile.campus_name}
                   </div>
                 )}
               </div>
@@ -521,7 +521,7 @@ function StudentPublicProfileContent() {
                           <span>
                             {isEn ? "Campus:" : "Cơ sở:"}{" "}
                             <strong className="text-slate-900 dark:text-slate-100">
-                              FPTU {profile.campus_name}
+                              Cơ sở {profile.campus_name}
                             </strong>
                           </span>
                         </div>
@@ -808,7 +808,7 @@ function StudentPublicProfileContent() {
                       {isEn ? "Campus" : "Cơ sở học tập"}
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
-                      {profile.campus_name ? `FPTU ${profile.campus_name}` : "—"}
+                      {profile.campus_name ? `Cơ sở ${profile.campus_name}` : "—"}
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/50">

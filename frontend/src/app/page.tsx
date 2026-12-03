@@ -23,13 +23,13 @@ export default function LandingPage() {
           <Link href="/" className="flex items-center gap-2.5">
             <Image
               src="/logo.png"
-              alt="FPT Swapper"
+              alt="FSwapper"
               width={36}
               height={36}
               className="h-9 w-9 rounded-xl object-contain"
             />
             <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              FPT Swapper
+              FSwapper
             </span>
           </Link>
 
@@ -44,7 +44,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-orange-700 shadow-xs dark:border-orange-500/35 dark:bg-slate-900/90 dark:text-orange-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Nền tảng kết nối sinh viên FPTU — 5 Campus toàn quốc
+              Nền tảng kết nối đổi lớp sinh viên — 5 Cơ sở toàn quốc
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-5xl lg:text-6xl">
               Tìm người đổi lớp{" "}
@@ -79,7 +79,7 @@ export default function LandingPage() {
             <div className="mt-10 grid grid-cols-2 gap-3 text-left sm:grid-cols-4">
               {[
                 { value: "5 Cơ sở", label: "HN • ĐN • HCM • QN • CT" },
-                { value: "100+ Môn", label: "Danh mục FPTU chuẩn" },
+                { value: "100+ Môn", label: "Danh mục môn học chuẩn" },
                 { value: "Match 2 chiều", label: "Cả 2 cùng Like mới ghép" },
                 { value: "Chat 1-1", label: "Thông báo realtime tức thì" },
               ].map((stat) => (
@@ -177,7 +177,7 @@ export default function LandingPage() {
                 Định hướng hệ sinh thái kết nối sinh viên
               </h2>
               <p className="mt-2 text-slate-600 dark:text-slate-300">
-                FPT Swapper là mảnh ghép đầu tiên, dùng chung hồ sơ và hệ thống
+                FSwapper là mảnh ghép đầu tiên, dùng chung hồ sơ và hệ thống
                 chat cho toàn nền tảng.
               </p>
             </div>
@@ -189,7 +189,7 @@ export default function LandingPage() {
                 MVP Hiện tại
               </span>
               <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
-                FPT Swapper
+                FSwapper
               </h3>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                 Tìm người đổi lớp tương thích hai chiều, chat 1-1 và xác nhận

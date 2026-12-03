@@ -118,7 +118,7 @@ def build_swap_insights(
                 "current_class_code": cur_cls.code if cur_cls else "",
                 "target_class_code": tgt_cls.code if tgt_cls else "",
                 "current_schedule_text": schedule_text(cur_cls),
-                "partner_name": profile.full_name if profile and profile.full_name else "Sinh viên FPT",
+                "partner_name": profile.full_name if profile and profile.full_name else "Sinh viên",
                 "trust_score": trust,
                 "is_compatible": compatible_mine is not None,
                 "is_reciprocal_ready": reciprocal,

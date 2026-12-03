@@ -17,9 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FPT Swapper — Kết nối đổi lớp sinh viên FPT",
+  title: "FSwapper — Kết nối đổi lớp sinh viên",
   description:
-    "Nền tảng kết nối sinh viên FPT để tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
+    "Nền tảng kết nối sinh viên để tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -30,10 +30,10 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "FPT Swapper — Kết nối đổi lớp sinh viên FPT",
+    title: "FSwapper — Kết nối đổi lớp sinh viên",
     description:
-      "Nền tảng kết nối sinh viên FPT tìm người đổi lớp học tương thích theo cơ chế matching hai chiều, đổi vòng 3 bên và chat trực tiếp.",
-    siteName: "FPT Swapper",
+      "Nền tảng kết nối sinh viên tìm người đổi lớp học tương thích theo cơ chế matching hai chiều, đổi vòng 3 bên và chat trực tiếp.",
+    siteName: "FSwapper",
     locale: "vi_VN",
     type: "website",
     images: [
@@ -41,15 +41,15 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "FPT Swapper — Kết nối đổi lớp sinh viên FPT",
+        alt: "FSwapper — Kết nối đổi lớp sinh viên",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "FPT Swapper — Kết nối đổi lớp sinh viên FPT",
+    title: "FSwapper — Kết nối đổi lớp sinh viên",
     description:
-      "Nền tảng kết nối sinh viên FPT tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
+      "Nền tảng kết nối sinh viên tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
     images: ["/og-image.png"],
   },
 };

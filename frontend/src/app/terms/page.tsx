@@ -24,7 +24,7 @@ export default function TermsOfUsePage() {
           <Link href="/privacy" className="font-semibold text-orange-600 hover:underline dark:text-orange-400">
             ← Xem Chính sách Bảo vệ Dữ liệu Cá nhân
           </Link>
-          <span className="text-slate-400">FPT Swapper</span>
+          <span className="text-slate-400">FSwapper</span>
         </div>
       </div>
     </div>

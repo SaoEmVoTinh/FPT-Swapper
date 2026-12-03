@@ -95,20 +95,20 @@ export default function RegisterPage() {
           <Link href="/" className="inline-flex items-center gap-2.5">
             <Image
               src="/logo.png"
-              alt="FPT Swapper"
+              alt="FSwapper"
               width={40}
               height={40}
               className="h-10 w-10 rounded-xl object-contain"
             />
             <span className="text-xl font-bold text-slate-900 dark:text-slate-100">
-              FPT Swapper
+              FSwapper
             </span>
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-slate-100">
             Tạo tài khoản sinh viên
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Tham gia kết nối đổi lớp cùng sinh viên FPT
+            Tham gia kết nối đổi lớp cùng sinh viên
           </p>
         </div>
 
@@ -158,7 +158,7 @@ export default function RegisterPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ttpt1204@gmail.com hoặc ttpt1204@fpt.edu.vn"
+                placeholder="student@gmail.com hoặc email sinh viên"
                 disabled={submitting}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
               />

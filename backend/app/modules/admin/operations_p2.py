@@ -180,7 +180,7 @@ def export_admin_csv(db: Session, resource: str) -> tuple[str, str]:
         raise HTTPException(400, "Resource không hợp lệ (chỉ hỗ trợ users, requests, reports, audit_logs).")
 
     csv_content = "\ufeff" + buf.getvalue()
-    filename = f"fpt_classswap_{resource}_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv"
+    filename = f"fswapper_{resource}_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv"
     return filename, csv_content
 
 

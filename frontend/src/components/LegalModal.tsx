@@ -27,8 +27,8 @@ export function PrivacyPolicyContent() {
           1. Phạm vi, Sự đồng ý &amp; Dữ liệu thu thập
         </h3>
         <p>
-          FPT Swapper chỉ thu thập dữ liệu tối thiểu để vận hành kết nối đổi lớp
-          giữa sinh viên FPT (họ tên, mã số sinh viên, email, cơ sở học tập
+          FSwapper chỉ thu thập dữ liệu tối thiểu để vận hành kết nối đổi lớp
+          giữa sinh viên (họ tên, mã số sinh viên, email, cơ sở học tập
           Campus, ngành học, lớp, yêu cầu đổi lớp, lịch sử ghép đôi Match, tin
           nhắn Chat 1-1 và nhật ký bảo mật). Việc xử lý chỉ bắt đầu khi bạn chủ
           động đánh dấu đồng ý khi đăng ký (hệ thống không tự động chọn sẵn và
@@ -170,7 +170,7 @@ export function TermsOfUseContent() {
             Điều khoản Sử dụng
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Áp dụng cho toàn bộ người dùng nền tảng FPT Swapper (Cập nhật 02/11/2026)
+            Áp dụng cho toàn bộ người dùng nền tảng FSwapper (Cập nhật 02/11/2026)
           </p>
         </div>
       </div>
@@ -180,8 +180,8 @@ export function TermsOfUseContent() {
           1. Bản chất nền tảng &amp; Ghi nhận đồng thuận điện tử
         </h3>
         <p>
-          FPT Swapper là nền tảng hỗ trợ kết nối sinh viên <strong>phi thương mại</strong> (không thu phí, không mua bán) và{" "}
-          <strong>không phải cổng đăng ký tín chỉ chính thức của Trường Đại học FPT</strong>. Theo{" "}
+          FSwapper là nền tảng hỗ trợ kết nối sinh viên <strong>phi thương mại</strong> (không thu phí, không mua bán) và{" "}
+          <strong>không phải cổng đăng ký tín chỉ chính thức của nhà trường</strong>. Theo{" "}
           <strong>Luật Giao dịch Điện tử &amp; Thương mại điện tử 122/2025/QH15 &amp; NĐ 248/2026/NĐ-CP</strong>, việc chủ động đánh dấu đồng ý khi đăng ký và xác nhận Match 2 chiều / 3 bên được lưu vết điện tử để ghi nhận sự đồng thuận kết nối; mọi thủ tục đổi lớp chính thức phải thực hiện trên FAP theo quy định nhà trường.
         </p>
       </section>
@@ -294,7 +294,7 @@ export function LegalModal({
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs dark:border-slate-800">
-          <span className="text-slate-400">FPT Swapper</span>
+          <span className="text-slate-400">FSwapper</span>
           <button
             type="button"
             onClick={onClose}
