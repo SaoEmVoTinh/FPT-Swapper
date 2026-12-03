@@ -112,28 +112,32 @@ export default function DiscoverPage() {
   const handleSwipe = async (action: "LIKE" | "PASS") => {
     if (!currentCard || swiping) return;
     if (action === "LIKE" && currentCard.hasCourseConflict) return;
+    const targetCard = currentCard;
     clearActionError();
     setLikeFeedback(null);
     setNeedsRequestPrompt(null);
     setShowDetails(false);
     setSwiping(true);
     try {
-      const result = await swipeCard(currentCard.requestId, action);
+      const result = await swipeCard(targetCard.requestId, action);
       if (result.needsRequest) {
         setNeedsRequestPrompt({
-          courseCode: currentCard.courseCode,
-          courseName: currentCard.courseName,
-          semesterId: currentCard.semesterId,
-          semesterName: currentCard.semesterName,
+          courseCode: targetCard.courseCode,
+          courseName: targetCard.courseName,
+          semesterId: targetCard.semesterId,
+          semesterName: targetCard.semesterName,
           reason: result.needsRequestReason || "MISSING",
           existingSemesterName: result.existingSemesterName,
           pausedRequestId: result.pausedRequestId,
         });
       } else if (result.matched && result.match) {
         setMatchedModal(result.match);
-      } else if (action === "LIKE") {
+      } else if (action === "LIKE" && result.swiped) {
+        const recipientName = result.targetDisplayName || targetCard.studentDisplayName;
+        const courseLabel = result.targetCourseCode || targetCard.courseCode;
+        const classLabel = result.targetClassCode || targetCard.currentClassCode;
         setLikeFeedback(
-          `Đã gửi Like cho ${currentCard.studentDisplayName} (${currentCard.courseCode}). Khi họ Like lại bạn, hai bạn sẽ Match!`,
+          `Đã gửi Like cho ${recipientName} (${courseLabel} - ${classLabel}). Khi họ Like lại bạn, hai bạn sẽ Match!`,
         );
       }
     } finally {

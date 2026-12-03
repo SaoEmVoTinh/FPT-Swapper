@@ -74,9 +74,14 @@ def discover(
 
     my_requests = MatchingService.list_my_active_requests(db, current_student.id)
     my_course_ids = {m.course_id for m in my_requests}
+    my_current_class_ids = {m.current_class_id for m in my_requests}
     busy_pairs = MatchingService.list_busy_course_semesters(db, current_student.id)
     campus_posts = MatchingService.list_campus_discover_requests(
-        db, current_student.id, current_student.campus_id, limit
+        db,
+        current_student.id,
+        current_student.campus_id,
+        limit,
+        exclude_current_class_ids=my_current_class_ids,
     )
     liked_pairs = MatchingService.liked_pairs_for_targets(
         db, [m.id for m in my_requests]

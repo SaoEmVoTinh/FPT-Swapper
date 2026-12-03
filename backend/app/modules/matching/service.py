@@ -217,6 +217,7 @@ class MatchingService:
         student_id: uuid.UUID,
         campus_id: uuid.UUID,
         limit: int = 50,
+        exclude_current_class_ids: set[uuid.UUID] | None = None,
     ) -> list[MatchingRequest]:
         """Return all ACTIVE, non-expired swap requests posted within the student's campus."""
         MatchingService.expire_stale_records(db)
@@ -240,6 +241,8 @@ class MatchingService:
                 or_(MatchingRequest.expires_at.is_(None), MatchingRequest.expires_at > now),
             )
         )
+        if exclude_current_class_ids:
+            q = q.filter(MatchingRequest.current_class_id.notin_(exclude_current_class_ids))
         if swiped_ids:
             q = q.filter(MatchingRequest.id.notin_(swiped_ids))
         if blocked_ids:
@@ -333,6 +336,11 @@ class MatchingService:
             raise HTTPException(403, "Không thể tương tác vì người dùng đã bị chặn.")
         if target_req.status != SwapRequestStatus.ACTIVE:
             raise HTTPException(422, "Target request is no longer available")
+        if swiper_req.current_class_id == target_req.current_class_id:
+            raise HTTPException(
+                422,
+                "Không thể đổi lớp với sinh viên đang học cùng lớp hiện tại với bạn.",
+            )
         if not is_compatible(swiper_req, target_req):
             raise HTTPException(422, "Requests are not compatible")
         swiper_student = db.get(Student, swiper_req.student_id)

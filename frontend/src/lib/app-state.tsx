@@ -375,7 +375,11 @@ interface AppStateContextValue {
     action: SwipeAction
   ) => Promise<{
     matched: boolean;
+    swiped?: boolean;
     match?: MatchItem;
+    targetDisplayName?: string;
+    targetCourseCode?: string;
+    targetClassCode?: string;
     needsRequest?: boolean;
     needsRequestReason?: "MISSING" | "DIFFERENT_SEMESTER" | "PAUSED";
     existingSemesterName?: string;
@@ -1185,7 +1189,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     action: SwipeAction
   ): Promise<{
     matched: boolean;
+    swiped?: boolean;
     match?: MatchItem;
+    targetDisplayName?: string;
+    targetCourseCode?: string;
+    targetClassCode?: string;
     needsRequest?: boolean;
     needsRequestReason?: "MISSING" | "DIFFERENT_SEMESTER" | "PAUSED";
     existingSemesterName?: string;
@@ -1194,19 +1202,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const card = discoverCards.find((c) => c.requestId === requestId);
 
     if (backendAuthed) {
-      if (!card) return { matched: false };
+      if (!card) return { matched: false, swiped: false };
 
+      let targetCard = card;
       let resolvedMyRequestId = card.myRequestId;
       if (!resolvedMyRequestId) {
         if (action === "PASS") {
           setDiscoverCards((prev) => prev.filter((c) => c.requestId !== requestId));
-          return { matched: false };
+          return { matched: false, swiped: true };
         }
         if (card.hasCourseConflict) {
           setActionError(
             "Bạn đang có một yêu cầu khác cho môn học này (lớp khác). Hãy tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
           );
-          return { matched: false };
+          return { matched: false, swiped: false };
         }
 
         // Re-fetch latest discover & requests before claiming the student hasn't posted yet,
@@ -1225,15 +1234,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
         const freshCard = freshCards.find((c) => c.requestId === requestId);
         if (!freshCard) {
-          return { matched: false };
+          return { matched: false, swiped: false };
         }
+        targetCard = freshCard;
         if (freshCard.myRequestId) {
           resolvedMyRequestId = freshCard.myRequestId;
         } else if (freshCard.hasCourseConflict) {
           setActionError(
             "Bạn đang có một yêu cầu khác cho môn học này (lớp khác). Hãy tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
           );
-          return { matched: false };
+          return { matched: false, swiped: false };
         } else {
           const sameCourseReqs = freshReqs.filter(
             (r) =>
@@ -1248,6 +1258,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           if (pausedSameSem) {
             return {
               matched: false,
+              swiped: false,
               needsRequest: true,
               needsRequestReason: "PAUSED",
               pausedRequestId: pausedSameSem.id,
@@ -1262,6 +1273,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           if (activeOtherSem) {
             return {
               matched: false,
+              swiped: false,
               needsRequest: true,
               needsRequestReason: "DIFFERENT_SEMESTER",
               existingSemesterName: activeOtherSem.semesterName,
@@ -1269,6 +1281,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           }
           return {
             matched: false,
+            swiped: false,
             needsRequest: true,
             needsRequestReason: "MISSING",
           };
@@ -1280,7 +1293,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           method: "POST",
           body: JSON.stringify({
             swiper_request_id: resolvedMyRequestId,
-            target_request_id: card.requestId,
+            target_request_id: targetCard.requestId,
             action,
           }),
         });
@@ -1289,23 +1302,42 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           const match = mapMatch(res.match);
           setMatches((prev) => [match, ...prev.filter((m) => m.id !== match.id)]);
           void refreshWorkspace();
-          return { matched: true, match };
+          return {
+            matched: true,
+            swiped: true,
+            match,
+            targetDisplayName: targetCard.studentDisplayName,
+            targetCourseCode: targetCard.courseCode,
+            targetClassCode: targetCard.currentClassCode,
+          };
         }
-        return { matched: false };
+        return {
+          matched: false,
+          swiped: true,
+          targetDisplayName: targetCard.studentDisplayName,
+          targetCourseCode: targetCard.courseCode,
+          targetClassCode: targetCard.currentClassCode,
+        };
       } catch (err) {
         reportError(err, "Không thể ghi nhận lượt quẹt. Vui lòng thử lại.");
         if (err instanceof ApiError && (err.status === 404 || err.status === 422)) {
           // Candidate is gone (cancelled / matched elsewhere) — drop the stale card.
           setDiscoverCards((prev) => prev.filter((c) => c.requestId !== requestId));
         }
-        return { matched: false };
+        return { matched: false, swiped: false };
       }
     }
 
     // ── Guest/demo mode ──
     setDiscoverCards((prev) => prev.filter((c) => c.requestId !== requestId));
     if (!card || action === "PASS" || !card.isReciprocalReady) {
-      return { matched: false };
+      return {
+        matched: false,
+        swiped: Boolean(card),
+        targetDisplayName: card?.studentDisplayName,
+        targetCourseCode: card?.courseCode,
+        targetClassCode: card?.currentClassCode,
+      };
     }
 
     const matchId = `match-${Date.now()}`;
