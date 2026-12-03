@@ -347,6 +347,7 @@ export function CreateRequestForm({
   onCreated,
   onCancel,
   initialCourseCode,
+  initialSemesterId,
   initialCurrentClassCode,
   initialNote,
   isFirstRequest,
@@ -354,6 +355,7 @@ export function CreateRequestForm({
   onCreated?: (created: { courseCode: string; courseName: string }) => void;
   onCancel?: () => void;
   initialCourseCode?: string;
+  initialSemesterId?: string;
   initialCurrentClassCode?: string;
   initialNote?: string;
   isFirstRequest?: boolean;
@@ -376,13 +378,19 @@ export function CreateRequestForm({
     ) {
       return semesterIdOverride;
     }
+    if (
+      initialSemesterId &&
+      semesters.some((s) => s.id === initialSemesterId)
+    ) {
+      return initialSemesterId;
+    }
     return (
       semesters.find((s) => s.code.toUpperCase() === "SP2027")?.id ||
       semesters.find((s) => s.isActive)?.id ||
       semesters[0]?.id ||
       ""
     );
-  }, [semesterIdOverride, semesters]);
+  }, [semesterIdOverride, initialSemesterId, semesters]);
 
   const [courseSearch, setCourseSearch] = useState("");
   const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);

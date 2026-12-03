@@ -38,6 +38,7 @@ export default function DiscoverPage() {
     swipeCard,
     undoLastSwipe,
     blockStudent,
+    updateRequestStatus,
     refreshWorkspace,
     actionError,
     clearActionError,
@@ -58,9 +59,15 @@ export default function DiscoverPage() {
   const [onlyCompatible, setOnlyCompatible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [likeFeedback, setLikeFeedback] = useState<string | null>(null);
+  const [resumingPaused, setResumingPaused] = useState(false);
   const [needsRequestPrompt, setNeedsRequestPrompt] = useState<{
     courseCode: string;
     courseName: string;
+    semesterId?: string;
+    semesterName?: string;
+    reason: "MISSING" | "DIFFERENT_SEMESTER" | "PAUSED";
+    existingSemesterName?: string;
+    pausedRequestId?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -69,6 +76,11 @@ export default function DiscoverPage() {
       queueMicrotask(() => setSearchQuery(courseParam));
     }
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void refreshWorkspace();
+  }, [isAuthenticated, refreshWorkspace]);
 
   const uniqueCourseCodes = useMemo(() => {
     const seen = new Set<string>();
@@ -111,6 +123,11 @@ export default function DiscoverPage() {
         setNeedsRequestPrompt({
           courseCode: currentCard.courseCode,
           courseName: currentCard.courseName,
+          semesterId: currentCard.semesterId,
+          semesterName: currentCard.semesterName,
+          reason: result.needsRequestReason || "MISSING",
+          existingSemesterName: result.existingSemesterName,
+          pausedRequestId: result.pausedRequestId,
         });
       } else if (result.matched && result.match) {
         setMatchedModal(result.match);
@@ -447,21 +464,85 @@ export default function DiscoverPage() {
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <div>
-                <p className="font-semibold">
-                  Bạn chưa đăng lớp hiện tại cho môn {needsRequestPrompt.courseCode}
-                </p>
-                <p className="text-xs text-amber-800/90 dark:text-amber-200/90">
-                  Hãy đăng lớp hiện tại của bạn trước để hệ thống ghép cặp và giữ lịch sử Like với sinh viên này.
-                </p>
+                {needsRequestPrompt.reason === "PAUSED" ? (
+                  <>
+                    <p className="font-semibold">
+                      Yêu cầu môn {needsRequestPrompt.courseCode} của bạn đang tạm ẩn
+                    </p>
+                    <p className="text-xs text-amber-800/90 dark:text-amber-200/90">
+                      Hãy mở lại yêu cầu đổi lớp này để tiếp tục Like và ghép cặp với sinh viên này.
+                    </p>
+                  </>
+                ) : needsRequestPrompt.reason === "DIFFERENT_SEMESTER" ? (
+                  <>
+                    <p className="font-semibold">
+                      Bạn đã đăng môn {needsRequestPrompt.courseCode} ở học kỳ{" "}
+                      {needsRequestPrompt.existingSemesterName || "khác"}
+                    </p>
+                    <p className="text-xs text-amber-800/90 dark:text-amber-200/90">
+                      Tin đăng này thuộc học kỳ{" "}
+                      <span className="font-semibold">
+                        {needsRequestPrompt.semesterName}
+                      </span>
+                      . Hãy đăng lớp hiện tại cho đúng học kỳ này để hệ thống ghép cặp và giữ lịch sử Like.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">
+                      Bạn chưa đăng lớp hiện tại cho môn {needsRequestPrompt.courseCode}
+                      {needsRequestPrompt.semesterName
+                        ? ` (${needsRequestPrompt.semesterName})`
+                        : ""}
+                    </p>
+                    <p className="text-xs text-amber-800/90 dark:text-amber-200/90">
+                      Hãy đăng lớp hiện tại của bạn trước để hệ thống ghép cặp và giữ lịch sử Like với sinh viên này.
+                    </p>
+                  </>
+                )}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Link
-                href={`/requests?create=1&course=${encodeURIComponent(needsRequestPrompt.courseCode)}`}
-                className="rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600"
-              >
-                Đăng lớp hiện tại cho môn {needsRequestPrompt.courseCode}
-              </Link>
+              {needsRequestPrompt.reason === "PAUSED" &&
+              needsRequestPrompt.pausedRequestId ? (
+                <button
+                  type="button"
+                  disabled={resumingPaused}
+                  onClick={async () => {
+                    if (!needsRequestPrompt.pausedRequestId) return;
+                    setResumingPaused(true);
+                    try {
+                      await updateRequestStatus(
+                        needsRequestPrompt.pausedRequestId,
+                        "ACTIVE"
+                      );
+                      setNeedsRequestPrompt(null);
+                      setLikeFeedback(
+                        `Đã mở lại yêu cầu môn ${needsRequestPrompt.courseCode}. Bạn có thể bấm Like ngay bây giờ!`
+                      );
+                    } finally {
+                      setResumingPaused(false);
+                    }
+                  }}
+                  className="rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+                >
+                  {resumingPaused ? "Đang mở lại..." : "Mở lại yêu cầu"}
+                </button>
+              ) : (
+                <Link
+                  href={`/requests?create=1&course=${encodeURIComponent(needsRequestPrompt.courseCode)}${
+                    needsRequestPrompt.semesterId
+                      ? `&semester=${encodeURIComponent(needsRequestPrompt.semesterId)}`
+                      : ""
+                  }`}
+                  className="rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+                >
+                  {needsRequestPrompt.reason === "DIFFERENT_SEMESTER" &&
+                  needsRequestPrompt.semesterName
+                    ? `Đăng lớp cho ${needsRequestPrompt.semesterName}`
+                    : `Đăng lớp hiện tại cho môn ${needsRequestPrompt.courseCode}`}
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setNeedsRequestPrompt(null)}

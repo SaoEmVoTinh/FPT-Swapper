@@ -373,7 +373,14 @@ interface AppStateContextValue {
   swipeCard: (
     requestId: string,
     action: SwipeAction
-  ) => Promise<{ matched: boolean; match?: MatchItem; needsRequest?: boolean }>;
+  ) => Promise<{
+    matched: boolean;
+    match?: MatchItem;
+    needsRequest?: boolean;
+    needsRequestReason?: "MISSING" | "DIFFERENT_SEMESTER" | "PAUSED";
+    existingSemesterName?: string;
+    pausedRequestId?: string;
+  }>;
   undoLastSwipe: () => Promise<boolean>;
   blockStudent: (targetStudentId: string, reason?: string) => Promise<void>;
   submitReport: (payload: {
@@ -438,6 +445,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const loadedConvMsgsRef = useRef<Set<string>>(new Set());
   const lastFetchedMsgAtRef = useRef<Map<string, string>>(new Map());
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const refreshSeqRef = useRef(0);
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -471,6 +479,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   /** Reload requests / discover / matches / conversations / notifications from the database. */
   const refreshWorkspace = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
     const [reqs, cards, ms, convs, notifs] = await Promise.all([
       safeFetch<ApiRequest[]>("/class-swap/requests/me"),
       safeFetch<ApiDiscover[]>("/class-swap/discover"),
@@ -478,6 +487,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       safeFetch<ApiConversation[]>("/conversations"),
       safeFetch<ApiNotification[]>("/notifications"),
     ]);
+    if (seq !== refreshSeqRef.current) return;
     if (reqs) setRequests(reqs.map(mapRequest));
     if (cards) setDiscoverCards(cards.map(mapDiscover));
     if (ms) setMatches(ms.map(mapMatch));
@@ -1173,13 +1183,21 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const swipeCard = async (
     requestId: string,
     action: SwipeAction
-  ): Promise<{ matched: boolean; match?: MatchItem; needsRequest?: boolean }> => {
+  ): Promise<{
+    matched: boolean;
+    match?: MatchItem;
+    needsRequest?: boolean;
+    needsRequestReason?: "MISSING" | "DIFFERENT_SEMESTER" | "PAUSED";
+    existingSemesterName?: string;
+    pausedRequestId?: string;
+  }> => {
     const card = discoverCards.find((c) => c.requestId === requestId);
 
     if (backendAuthed) {
       if (!card) return { matched: false };
 
-      if (!card.myRequestId) {
+      let resolvedMyRequestId = card.myRequestId;
+      if (!resolvedMyRequestId) {
         if (action === "PASS") {
           setDiscoverCards((prev) => prev.filter((c) => c.requestId !== requestId));
           return { matched: false };
@@ -1190,14 +1208,78 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           );
           return { matched: false };
         }
-        return { matched: false, needsRequest: true };
+
+        // Re-fetch latest discover & requests before claiming the student hasn't posted yet,
+        // in case a newly created request wasn't reflected in cached Discover cards.
+        const seq = ++refreshSeqRef.current;
+        const [freshReqsRaw, freshCardsRaw] = await Promise.all([
+          safeFetch<ApiRequest[]>("/class-swap/requests/me"),
+          safeFetch<ApiDiscover[]>("/class-swap/discover"),
+        ]);
+        const freshReqs = freshReqsRaw ? freshReqsRaw.map(mapRequest) : requests;
+        const freshCards = freshCardsRaw ? freshCardsRaw.map(mapDiscover) : discoverCards;
+        if (seq === refreshSeqRef.current) {
+          if (freshReqsRaw) setRequests(freshReqs);
+          if (freshCardsRaw) setDiscoverCards(freshCards);
+        }
+
+        const freshCard = freshCards.find((c) => c.requestId === requestId);
+        if (!freshCard) {
+          return { matched: false };
+        }
+        if (freshCard.myRequestId) {
+          resolvedMyRequestId = freshCard.myRequestId;
+        } else if (freshCard.hasCourseConflict) {
+          setActionError(
+            "Bạn đang có một yêu cầu khác cho môn học này (lớp khác). Hãy tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
+          );
+          return { matched: false };
+        } else {
+          const sameCourseReqs = freshReqs.filter(
+            (r) =>
+              (freshCard.courseId && r.courseId === freshCard.courseId) ||
+              r.courseCode.toLowerCase() === freshCard.courseCode.toLowerCase()
+          );
+          const pausedSameSem = sameCourseReqs.find(
+            (r) =>
+              r.status === "PAUSED" &&
+              (!freshCard.semesterId || r.semesterId === freshCard.semesterId)
+          );
+          if (pausedSameSem) {
+            return {
+              matched: false,
+              needsRequest: true,
+              needsRequestReason: "PAUSED",
+              pausedRequestId: pausedSameSem.id,
+            };
+          }
+          const activeOtherSem = sameCourseReqs.find(
+            (r) =>
+              r.status === "ACTIVE" &&
+              freshCard.semesterId &&
+              r.semesterId !== freshCard.semesterId
+          );
+          if (activeOtherSem) {
+            return {
+              matched: false,
+              needsRequest: true,
+              needsRequestReason: "DIFFERENT_SEMESTER",
+              existingSemesterName: activeOtherSem.semesterName,
+            };
+          }
+          return {
+            matched: false,
+            needsRequest: true,
+            needsRequestReason: "MISSING",
+          };
+        }
       }
 
       try {
         const res = await apiFetch<ApiSwipe>("/class-swap/swipes", {
           method: "POST",
           body: JSON.stringify({
-            swiper_request_id: card.myRequestId,
+            swiper_request_id: resolvedMyRequestId,
             target_request_id: card.requestId,
             action,
           }),

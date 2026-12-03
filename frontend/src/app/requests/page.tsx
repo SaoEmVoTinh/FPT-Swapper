@@ -156,6 +156,7 @@ export default function MyRequestsPage() {
   const [formKey, setFormKey] = useState(0);
   const [formPreset, setFormPreset] = useState<{
     courseCode?: string;
+    semesterId?: string;
     currentClassCode?: string;
     note?: string;
   }>({});
@@ -216,17 +217,24 @@ export default function MyRequestsPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const courseParam = params.get("course");
+    const semesterParam = params.get("semester");
     if (params.get("create") === "1") {
       queueMicrotask(() => {
         setShowCreateForm(true);
-        if (courseParam) {
-          setFormPreset({ courseCode: courseParam });
+        if (courseParam || semesterParam) {
+          setFormPreset({
+            courseCode: courseParam || undefined,
+            semesterId: semesterParam || undefined,
+          });
           setFormKey((k) => k + 1);
         }
       });
-    } else if (courseParam) {
+    } else if (courseParam || semesterParam) {
       queueMicrotask(() => {
-        setFormPreset({ courseCode: courseParam });
+        setFormPreset({
+          courseCode: courseParam || undefined,
+          semesterId: semesterParam || undefined,
+        });
         setFormKey((k) => k + 1);
       });
     }
@@ -574,6 +582,7 @@ export default function MyRequestsPage() {
           <CreateRequestForm
             key={formKey}
             initialCourseCode={formPreset.courseCode}
+            initialSemesterId={formPreset.semesterId}
             initialCurrentClassCode={formPreset.currentClassCode}
             initialNote={formPreset.note}
             isFirstRequest={requests.length === 0}
