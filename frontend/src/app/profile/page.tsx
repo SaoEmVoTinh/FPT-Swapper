@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   Ban,
   Download,
+  ExternalLink,
   KeyRound,
   Loader2,
   LogOut,
@@ -27,6 +28,13 @@ import { useAppState } from "@/lib/app-state";
 import { BlockedStudent, Campus, StudentProfile } from "@/types";
 
 const SUPER_ADMIN_EMAIL = "pmquan1406@gmail.com";
+
+const ROLE_LABELS: Record<string, string> = {
+  STUDENT: "Sinh viên",
+  MODERATOR: "Điều hành viên",
+  ADMIN: "Quản trị viên",
+  SUPER_ADMIN: "Super Admin",
+};
 
 type ProfileTab = "profile" | "security" | "activity" | "danger";
 
@@ -653,7 +661,7 @@ export default function ProfilePage() {
                   {student.studentCode}
                 </span>
                 <span className="rounded-lg bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-                  {student.role}
+                  {ROLE_LABELS[student.role] || student.role}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                   <Star className="h-3.5 w-3.5 fill-current" />
@@ -674,46 +682,67 @@ export default function ProfilePage() {
             </div>
 
             {isAuthenticated && (
-              <button
-                type="button"
-                onClick={async () => {
-                  await logout();
-                  router.push("/login");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Đăng xuất
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/students/${student.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Trang cá nhân
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await logout();
+                    router.push("/login");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Đăng xuất
+                </button>
+              </div>
             )}
           </div>
 
           {summary && (
             <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:grid-cols-4">
-              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+              <Link
+                href="/requests"
+                className="rounded-xl bg-slate-50 p-3 transition-colors hover:bg-orange-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+              >
                 <p className="text-xs text-slate-500 dark:text-slate-400">Tin đang tìm</p>
                 <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
                   {summary.active_requests}
                 </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+              </Link>
+              <Link
+                href="/requests"
+                className="rounded-xl bg-slate-50 p-3 transition-colors hover:bg-orange-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+              >
                 <p className="text-xs text-slate-500 dark:text-slate-400">Tin tạm dừng</p>
                 <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
                   {summary.paused_requests}
                 </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+              </Link>
+              <Link
+                href="/matches"
+                className="rounded-xl bg-slate-50 p-3 transition-colors hover:bg-emerald-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+              >
                 <p className="text-xs text-slate-500 dark:text-slate-400">Matches</p>
                 <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
                   {summary.total_matches}
                 </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+              </Link>
+              <Link
+                href="/notifications"
+                className="rounded-xl bg-slate-50 p-3 transition-colors hover:bg-blue-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+              >
                 <p className="text-xs text-slate-500 dark:text-slate-400">Thông báo mới</p>
                 <p className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
                   {summary.unread_notifications}
                 </p>
-              </div>
+              </Link>
             </div>
           )}
         </div>
@@ -745,7 +774,7 @@ export default function ProfilePage() {
         )}
 
         {/* Section Tabs */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
           {tabs.map((item) => {
             const Icon = item.icon;
             const active = tab === item.key;
@@ -759,7 +788,7 @@ export default function ProfilePage() {
                   setNotice("");
                   setErrorMsg("");
                 }}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
                   active
                     ? isDanger
                       ? "bg-rose-600 text-white"
@@ -767,7 +796,7 @@ export default function ProfilePage() {
                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 {item.label}
               </button>
             );
@@ -895,7 +924,7 @@ export default function ProfilePage() {
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  disabled={!isAuthenticated || busyActivity}
+                  disabled={!isAuthenticated || busyActivity || (summary?.active_requests ?? 0) === 0}
                   onClick={() => handleBulkToggle("pause-all")}
                   className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
                 >
@@ -905,7 +934,7 @@ export default function ProfilePage() {
 
                 <button
                   type="button"
-                  disabled={!isAuthenticated || busyActivity}
+                  disabled={!isAuthenticated || busyActivity || (summary?.paused_requests ?? 0) === 0}
                   onClick={() => handleBulkToggle("resume-all")}
                   className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                 >
