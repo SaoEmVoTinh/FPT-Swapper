@@ -9,8 +9,10 @@ import {
   BookOpen,
   Building2,
   CalendarDays,
+  Check,
   CheckCircle2,
   ClipboardList,
+  Copy,
   Download,
   Flag,
   KeyRound,
@@ -27,6 +29,8 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+
+import { QRCodeSVG } from "qrcode.react";
 
 import { AppShell } from "@/components/AppShell";
 import { MajorSelect } from "@/components/MajorSelect";
@@ -176,6 +180,7 @@ export default function AdminPage() {
   const [totpCode, setTotpCode] = useState("");
   const [disablePassword, setDisablePassword] = useState("");
   const [busy2FA, setBusy2FA] = useState(false);
+  const [copiedSecret, setCopiedSecret] = useState(false);
 
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalyticsResponse | null>(null);
@@ -2146,32 +2151,77 @@ export default function AdminPage() {
                 {totpSetup && (
                   <form
                     onSubmit={handleEnable2FA}
-                    className="space-y-3 rounded-xl border border-orange-200 bg-orange-50/40 p-4 dark:border-orange-500/35 dark:bg-orange-500/10"
+                    className="space-y-4 rounded-xl border border-orange-200 bg-orange-50/40 p-4 dark:border-orange-500/35 dark:bg-orange-500/10"
                   >
-                    <p className="text-xs text-slate-700 dark:text-slate-300">
-                      Nhập mã khóa sau vào ứng dụng Authenticator:
-                    </p>
-                    <p className="break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-                      {totpSetup.secret}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="text"
-                        required
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={totpCode}
-                        onChange={(e) => setTotpCode(e.target.value)}
-                        placeholder="Nhập mã OTP 6 số"
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tracking-widest outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                      />
-                      <button
-                        type="submit"
-                        disabled={busy2FA}
-                        className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-orange-500"
-                      >
-                        Xác nhận kích hoạt
-                      </button>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                      <div className="flex shrink-0 flex-col items-center gap-2">
+                        <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm">
+                          <QRCodeSVG
+                            value={totpSetup.otpauth_uri}
+                            size={176}
+                            level="M"
+                            includeMargin={false}
+                          />
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          Quét bằng Google / Microsoft Authenticator
+                        </span>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <p className="text-xs text-slate-700 dark:text-slate-300">
+                          Mở ứng dụng Authenticator trên điện thoại và quét mã QR bên cạnh, hoặc nhập thủ công khóa bí mật dưới đây:
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                            {totpSetup.secret}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(totpSetup.secret);
+                                setCopiedSecret(true);
+                                setTimeout(() => setCopiedSecret(false), 2000);
+                              } catch {
+                                // ignore clipboard error
+                              }
+                            }}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          >
+                            {copiedSecret ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                                Đã chép
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Sao chép
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <input
+                            type="text"
+                            required
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={totpCode}
+                            onChange={(e) => setTotpCode(e.target.value)}
+                            placeholder="Nhập mã OTP 6 số"
+                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tracking-widest outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          />
+                          <button
+                            type="submit"
+                            disabled={busy2FA}
+                            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-orange-500"
+                          >
+                            Xác nhận kích hoạt
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </form>
                 )}
