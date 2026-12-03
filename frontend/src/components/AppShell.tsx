@@ -379,49 +379,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
 
-          <div className="flex items-center gap-1">
-            <QuickSettingsMenu placement="bottom" />
-            <Link
-              href="/notifications"
-              className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              aria-label="Thông báo"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadNotificationsCount > 0 && (
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-orange-500" />
-              )}
-            </Link>
-            <Link
-              href="/profile"
-              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-xs font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"
-              aria-label="Hồ sơ"
-            >
-              {student.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={student.avatarUrl}
-                  alt={student.fullName}
-                  className="h-8 w-8 object-cover"
-                />
-              ) : (
-                student.fullName.charAt(0)
-              )}
-            </Link>
+          <div className="flex items-center gap-1.5">
             {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={handleLogout}
-                aria-label="Đăng xuất"
-                title="Đăng xuất"
-                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300"
+              <Link
+                href="/notifications"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                aria-label="Thông báo"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden min-[380px]:inline">Đăng xuất</span>
-              </button>
+                <Bell className="h-5 w-5" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-orange-500 ring-2 ring-white dark:ring-slate-900" />
+                )}
+              </Link>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1 rounded-lg bg-orange-500 px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                className="inline-flex items-center gap-1 rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Đăng nhập
@@ -431,12 +404,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Mở menu"
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {mobileMenuOpen ? (
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               ) : (
-                <Menu className="h-4 w-4" />
+                <Menu className="h-5 w-5" />
               )}
             </button>
           </div>
@@ -444,12 +417,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
-          <div className="space-y-2 border-t border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>
-                {student.fullName} ({student.studentCode})
-              </span>
-              <ThemeToggle variant="pill" />
+          <div className="space-y-3 border-t border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href="/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-w-0 items-center gap-2.5"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-xs font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                  {student.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={student.avatarUrl}
+                      alt={student.fullName}
+                      className="h-9 w-9 object-cover"
+                    />
+                  ) : (
+                    student.fullName.charAt(0)
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                    {student.fullName}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {student.studentCode}
+                  </p>
+                </div>
+              </Link>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <QuickSettingsMenu placement="bottom" />
+                <ThemeToggle variant="pill" />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-1">
               <Link
