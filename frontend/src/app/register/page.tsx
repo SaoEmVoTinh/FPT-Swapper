@@ -94,7 +94,7 @@ export default function RegisterPage() {
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <Image
-              src="/fpt-logo2.png"
+              src="/logo.png"
               alt="FPT Swapper"
               width={40}
               height={40}

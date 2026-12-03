@@ -26,8 +26,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/fpt-logo2.png",
-      badge: "/fpt-logo2.png",
+      icon: "/logo.png",
+      badge: "/logo.png",
       data: { url: payload.url || "/notifications" },
     })
   );

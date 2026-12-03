@@ -22,7 +22,7 @@ export default function LandingPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/fpt-logo2.png"
+              src="/logo.png"
               alt="FPT Swapper"
               width={36}
               height={36}

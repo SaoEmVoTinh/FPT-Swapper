@@ -212,7 +212,7 @@ export default function NotificationsPage() {
       if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
         new Notification("FPT Swapper", {
           body: "Thông báo thử nghiệm hoạt động bình thường!",
-          icon: "/fpt-logo2.png",
+          icon: "/logo.png",
         });
       }
       setPrefNotice(

@@ -26,7 +26,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
           <div className="space-y-3 sm:col-span-2 lg:col-span-2">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <Image
-                src="/fpt-logo2.png"
+                src="/logo.png"
                 alt="FPT Swapper"
                 width={32}
                 height={32}

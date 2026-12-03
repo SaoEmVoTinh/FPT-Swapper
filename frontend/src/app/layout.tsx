@@ -22,8 +22,8 @@ export const metadata: Metadata = {
     "Nền tảng kết nối sinh viên FPT để tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/fpt-logo2.png",
-    apple: "/fpt-logo2.png",
+    icon: "/logo.png",
+    apple: "/logo.png",
   },
 };
 

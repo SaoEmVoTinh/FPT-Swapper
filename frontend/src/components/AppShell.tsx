@@ -235,7 +235,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-16 items-center gap-2.5 border-b border-slate-100 px-5 dark:border-slate-800">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/fpt-logo2.png"
+              src="/logo.png"
               alt="FPT Swapper"
               width={36}
               height={36}
@@ -368,7 +368,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between px-3 py-2.5">
           <Link href="/" className="flex items-center gap-2">
             <Image
-              src="/fpt-logo2.png"
+              src="/logo.png"
               alt="FPT Swapper"
               width={32}
               height={32}
