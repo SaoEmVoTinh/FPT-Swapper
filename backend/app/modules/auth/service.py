@@ -203,7 +203,7 @@ class AuthService:
             if not totp_code or not totp_code.strip():
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Tài khoản quản trị yêu cầu mã xác thực 2FA (6 chữ số).",
+                    detail="Tài khoản đã bật 2FA. Vui lòng nhập mã xác thực 2FA (6 chữ số).",
                     headers={"X-2FA-Required": "true"},
                 )
             if not verify_totp(student.totp_secret, totp_code):

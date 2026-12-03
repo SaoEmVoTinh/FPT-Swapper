@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.common.enums import AccountStatus
 from app.core.config import settings
-from app.core.dependencies import get_current_staff, get_current_student
+from app.core.dependencies import get_current_student
 from app.core.rate_limit import check_rate_limit
 from app.core.security import create_access_token, create_ws_ticket, decode_token
 from app.core.totp import build_otpauth_uri, generate_totp_secret, verify_totp
@@ -261,14 +261,14 @@ def me(
 
 @router.get("/2fa/status", response_model=TwoFactorStatusResponse)
 def get_2fa_status(
-    student: Student = Depends(get_current_staff),
+    student: Student = Depends(get_current_student),
 ) -> TwoFactorStatusResponse:
     return TwoFactorStatusResponse(totp_enabled=bool(student.totp_enabled))
 
 
 @router.post("/2fa/setup", response_model=TwoFactorSetupResponse)
 def setup_2fa(
-    student: Student = Depends(get_current_staff),
+    student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> TwoFactorSetupResponse:
     secret = generate_totp_secret()
@@ -284,7 +284,7 @@ def setup_2fa(
 @router.post("/2fa/enable", response_model=TwoFactorStatusResponse)
 def enable_2fa(
     payload: TwoFactorCodeRequest,
-    student: Student = Depends(get_current_staff),
+    student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> TwoFactorStatusResponse:
     if not student.totp_secret:
@@ -301,7 +301,7 @@ def enable_2fa(
     db.add(
         AuditLog(
             actor_id=student.id,
-            action="ADMIN_ENABLE_2FA",
+            action="USER_ENABLE_2FA",
             entity_type="student",
             entity_id=student.id,
             details={"email": student.email},
@@ -314,7 +314,7 @@ def enable_2fa(
 @router.post("/2fa/disable", response_model=TwoFactorStatusResponse)
 def disable_2fa(
     payload: TwoFactorDisableRequest,
-    student: Student = Depends(get_current_staff),
+    student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> TwoFactorStatusResponse:
     from app.core.security import verify_password
@@ -334,7 +334,7 @@ def disable_2fa(
     db.add(
         AuditLog(
             actor_id=student.id,
-            action="ADMIN_DISABLE_2FA",
+            action="USER_DISABLE_2FA",
             entity_type="student",
             entity_id=student.id,
             details={"email": student.email},

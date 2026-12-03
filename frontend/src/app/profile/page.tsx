@@ -21,6 +21,7 @@ import {
 
 import { AppShell } from "@/components/AppShell";
 import { MajorSelect } from "@/components/MajorSelect";
+import { TwoFactorCard } from "@/components/TwoFactorCard";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAppState } from "@/lib/app-state";
 import { BlockedStudent, Campus, StudentProfile } from "@/types";
@@ -872,6 +873,8 @@ export default function ProfilePage() {
                 </button>
               </div>
             </form>
+
+            <TwoFactorCard isAuthenticated={isAuthenticated} />
           </div>
         )}
 
