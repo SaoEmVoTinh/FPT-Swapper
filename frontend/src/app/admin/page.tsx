@@ -2109,7 +2109,7 @@ export default function AdminPage() {
                   Xác thực 2 lớp (2FA TOTP) cho Quản trị viên
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Bảo vệ tài khoản quản trị bằng mã OTP 6 số từ app Mật khẩu trên iPhone, Google Authenticator hoặc Authy.
+                  Bảo vệ tài khoản quản trị bằng mã OTP 6 số (app Mật khẩu iPhone, Authenticator...).
                 </p>
               </div>
               <span
@@ -2140,7 +2140,7 @@ export default function AdminPage() {
                     className="space-y-4 rounded-xl border border-orange-200 bg-orange-50/40 p-4 dark:border-orange-500/35 dark:bg-orange-500/10"
                   >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                      <div className="flex shrink-0 flex-col items-center gap-2">
+                      <div className="flex shrink-0 flex-col items-center">
                         <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm">
                           <QRCodeSVG
                             value={totpSetup.otpauth_uri}
@@ -2149,15 +2149,20 @@ export default function AdminPage() {
                             includeMargin={false}
                           />
                         </div>
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          Quét bằng Mật khẩu (iPhone) / Authenticator
-                        </span>
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-3">
                         <p className="text-xs text-slate-700 dark:text-slate-300">
-                          Mở app Mật khẩu trên iPhone (hoặc Camera), Google / Microsoft Authenticator rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
+                          Quét mã QR bằng điện thoại hoặc nhập khóa bí mật bên dưới:
                         </p>
+                        <div>
+                          <a
+                            href={totpSetup.otpauth_uri}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                          >
+                            Đang dùng điện thoại? Bấm để thêm nhanh mã →
+                          </a>
+                        </div>
                         <div className="flex items-center gap-2">
                           <p className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                             {totpSetup.secret}
