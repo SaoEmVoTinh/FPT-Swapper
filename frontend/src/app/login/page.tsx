@@ -149,6 +149,8 @@ export default function LoginPage() {
               <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <input
                 type="text"
+                name="username"
+                autoComplete="username"
                 value={username}
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -168,6 +170,8 @@ export default function LoginPage() {
               <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <input
                 type="password"
+                name="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -186,6 +190,8 @@ export default function LoginPage() {
                 <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-orange-500" />
                 <input
                   type="text"
+                  name="totp"
+                  autoComplete="one-time-code"
                   inputMode="numeric"
                   maxLength={6}
                   value={totpCode}

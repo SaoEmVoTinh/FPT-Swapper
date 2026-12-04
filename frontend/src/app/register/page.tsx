@@ -147,6 +147,8 @@ export default function RegisterPage() {
                 </label>
                 <input
                   type="text"
+                  name="name"
+                  autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Trịnh Trần Phương T"
@@ -160,6 +162,8 @@ export default function RegisterPage() {
                 </label>
                 <input
                   type="text"
+                  name="username"
+                  autoComplete="username"
                   value={username}
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -223,6 +227,8 @@ export default function RegisterPage() {
               </label>
               <input
                 type="password"
+                name="password"
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
