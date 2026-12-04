@@ -18,8 +18,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-        <div className="h-[env(safe-area-inset-top)] bg-slate-900 dark:bg-transparent" />
+      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Image

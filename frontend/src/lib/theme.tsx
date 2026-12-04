@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 
 export type ThemeMode = "light" | "dark";
 
@@ -24,13 +25,30 @@ function applyDomTheme(mode: ThemeMode) {
     const themeColor = mode === "dark" ? "#0f172a" : "#ffffff";
     const metas = document.querySelectorAll('meta[name="theme-color"]');
     if (metas.length > 0) {
-      metas.forEach((meta) => meta.setAttribute("content", themeColor));
+      metas.forEach((meta, idx) => {
+        if (idx === 0) {
+          meta.removeAttribute("media");
+          (meta as HTMLMetaElement).content = themeColor;
+        } else {
+          meta.remove();
+        }
+      });
     } else {
       const meta = document.createElement("meta");
       meta.name = "theme-color";
       meta.content = themeColor;
       document.head.appendChild(meta);
     }
+
+    let colorSchemeMeta = document.querySelector(
+      'meta[name="color-scheme"]',
+    ) as HTMLMetaElement | null;
+    if (!colorSchemeMeta) {
+      colorSchemeMeta = document.createElement("meta");
+      colorSchemeMeta.name = "color-scheme";
+      document.head.appendChild(colorSchemeMeta);
+    }
+    colorSchemeMeta.content = mode;
   }
   emitChange();
 }
@@ -76,6 +94,8 @@ export function useTheme() {
 }
 
 export function ThemeInitializer() {
+  const pathname = usePathname();
+
   useEffect(() => {
     let initial: ThemeMode = "light";
     try {
@@ -92,7 +112,7 @@ export function ThemeInitializer() {
       // ignore storage error
     }
     applyDomTheme(initial);
-  }, []);
+  }, [pathname]);
 
   return null;
 }

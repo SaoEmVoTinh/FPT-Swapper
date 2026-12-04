@@ -389,8 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
-        <div className="h-[env(safe-area-inset-top)] bg-slate-900 dark:bg-transparent" />
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-slate-900 md:hidden">
         <div className="flex items-center justify-between px-3 py-2.5">
           <Link href="/" className="flex items-center gap-2">
             <Image
