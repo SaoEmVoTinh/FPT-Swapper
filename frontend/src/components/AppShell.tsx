@@ -390,6 +390,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
+        <div className="h-[env(safe-area-inset-top)] bg-slate-900 dark:bg-transparent" />
         <div className="flex items-center justify-between px-3 py-2.5">
           <Link href="/" className="flex items-center gap-2">
             <Image
@@ -554,7 +555,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav aria-label="Thanh điều hướng di động" className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white py-2 dark:border-slate-800 dark:bg-slate-900 md:hidden">
+      <nav aria-label="Thanh điều hướng di động" className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900 md:hidden">
         {[
           { href: "/dashboard", label: "Trang chủ", icon: LayoutDashboard },
           { href: "/discover", label: "Discover", icon: Flame },
