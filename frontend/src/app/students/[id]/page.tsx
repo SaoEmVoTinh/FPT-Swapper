@@ -115,7 +115,7 @@ function StudentPublicProfileContent() {
       setErrorMsg(
         isEn
           ? "Please sign in to view other students' profiles."
-          : "Vui lòng đăng nhập để xem trang cá nhân của sinh viên khác.",
+          : "Đăng nhập để xem trang cá nhân của bạn khác.",
       );
       setLoading(false);
       return;
@@ -135,7 +135,7 @@ function StudentPublicProfileContent() {
           ? err.message
           : isEn
             ? "Could not load student profile."
-            : "Không thể tải hồ sơ sinh viên.",
+            : "Không tải được hồ sơ sinh viên.",
       );
     } finally {
       setLoading(false);
@@ -170,7 +170,7 @@ function StudentPublicProfileContent() {
         setNotice(
           isEn
             ? `Blocked ${profile.full_name}. Their posts will be hidden from Discover.`
-            : `Đã chặn ${profile.full_name}. Tin của họ sẽ không hiển thị trên Discover.`,
+            : `Đã chặn ${profile.full_name}. Bạn sẽ không thấy tin của họ trên Discover nữa.`,
         );
       }
     } catch (err) {
@@ -179,7 +179,7 @@ function StudentPublicProfileContent() {
           ? err.message
           : isEn
             ? "Could not update block status."
-            : "Không thể cập nhật trạng thái chặn.",
+            : "Không cập nhật được trạng thái chặn.",
       );
     } finally {
       setBlockingBusy(false);
@@ -201,7 +201,7 @@ function StudentPublicProfileContent() {
       setNotice(
         isEn
           ? "Report submitted. Moderators will review it shortly."
-          : "Đã gửi báo cáo vi phạm. Quản trị viên sẽ xem xét sớm.",
+          : "Đã gửi báo cáo. Quản trị viên sẽ xem sớm.",
       );
     } finally {
       setReportBusy(false);
@@ -254,7 +254,7 @@ function StudentPublicProfileContent() {
               <UserX className="h-7 w-7" />
             </div>
             <h1 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
-              {isEn ? "Profile unavailable" : "Không thể xem trang cá nhân"}
+              {isEn ? "Profile unavailable" : "Không xem được trang cá nhân"}
             </h1>
             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
               {errorMsg ||
@@ -490,7 +490,7 @@ function StudentPublicProfileContent() {
                       <p className="mt-2.5 text-xs italic text-slate-400">
                         {isEn
                           ? "No bio added yet."
-                          : "Sinh viên chưa thêm giới thiệu bản thân."}
+                          : "Bạn này chưa viết giới thiệu."}
                       </p>
                     )}
 
@@ -682,7 +682,7 @@ function StudentPublicProfileContent() {
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                       {isEn
                         ? "Feedback collected after completed swap matches"
-                        : "Nhận xét thực tế sau các lần ghép đôi hoàn tất"}
+                        : "Nhận xét sau những lần đổi lớp xong"}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-2.5 dark:bg-amber-500/15">
@@ -704,7 +704,7 @@ function StudentPublicProfileContent() {
                     <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                       {isEn
                         ? "No reviews yet."
-                        : "Chưa có đánh giá nào từ các lượt đổi lớp."}
+                        : "Chưa có đánh giá nào."}
                     </p>
                   </div>
                 ) : (
@@ -826,7 +826,7 @@ function StudentPublicProfileContent() {
                     </p>
                     <p className="mt-1 whitespace-pre-line text-sm text-slate-700 dark:text-slate-200">
                       {profile.bio ||
-                        (isEn ? "No bio yet." : "Sinh viên chưa cập nhật giới thiệu.")}
+                        (isEn ? "No bio yet." : "Bạn này chưa viết giới thiệu.")}
                     </p>
                   </div>
                 </div>
@@ -884,7 +884,7 @@ function StudentPublicProfileContent() {
                   placeholder={
                     isEn
                       ? "Describe what happened..."
-                      : "Mô tả ngắn vấn đề bạn gặp phải..."
+                      : "Kể ngắn gọn bạn gặp chuyện gì..."
                   }
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />

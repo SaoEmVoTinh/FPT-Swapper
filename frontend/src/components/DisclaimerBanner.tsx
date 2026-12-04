@@ -9,13 +9,13 @@ export function DisclaimerBanner({ compact = false }: { compact?: boolean }) {
     >
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
       <p className="leading-relaxed">
-        <span className="font-semibold">Lưu ý quan trọng:</span> FSwapper là
-        nền tảng hỗ trợ kết nối sinh viên,{" "}
+        <span className="font-semibold">Lưu ý:</span> FSwapper là
+        đây chỉ là nơi giúp sinh viên tìm nhau,{" "}
         <span className="font-semibold">
-          không phải hệ thống đăng ký tín chỉ chính thức của nhà trường
+          không phải hệ thống đăng ký tín chỉ của trường
         </span>
-        . Match chỉ thể hiện sự đồng thuận ban đầu; hai bên cần tự thực hiện thủ
-        tục đổi lớp theo quy định của nhà trường.
+        . Match chỉ là hai bên đồng ý với nhau; hai bạn vẫn phải tự làm thủ
+        tục đổi lớp theo quy định của trường.
       </p>
     </div>
   );

@@ -22,7 +22,7 @@ function resolveBackendBaseUrl(): { url?: string; configError?: string } {
     if (!boundUrl) {
       return {
         configError:
-          "Thiếu kết nối BACKEND_URL trên Vercel. Vào Vercel → Settings → General: để trống mục Root Directory (không điền frontend) và chọn Framework Preset là Services rồi Redeploy.",
+          "Chưa có BACKEND_URL trên Vercel. Vào Vercel → Settings → General, để trống Root Directory (đừng điền frontend), chọn Framework Preset là Services rồi Redeploy.",
       };
     }
     if (
@@ -31,7 +31,7 @@ function resolveBackendBaseUrl(): { url?: string; configError?: string } {
     ) {
       return {
         configError:
-          "Biến BACKEND_URL trên Vercel đang bị đặt thủ công thành localhost. Vào Vercel → Settings → Environment Variables → XÓA biến BACKEND_URL rồi Redeploy để Vercel tự gắn URL Backend.",
+          "BACKEND_URL trên Vercel đang bị đặt tay thành localhost. Vào Vercel → Settings → Environment Variables, XÓA biến BACKEND_URL rồi Redeploy để Vercel tự gắn URL Backend.",
       };
     }
     return { url: boundUrl };
@@ -85,8 +85,8 @@ async function proxyToBackend(req: NextRequest) {
   } catch (err) {
     const reason = err instanceof Error ? err.message : "unknown error";
     const detail = process.env.VERCEL
-      ? `Không kết nối được tới service Backend trên Vercel (${reason}).`
-      : "Không kết nối được tới máy chủ Backend local (kiểm tra uvicorn port 8001).";
+      ? `Không kết nối được tới Backend trên Vercel (${reason}).`
+      : "Không kết nối được tới Backend local (kiểm tra uvicorn port 8001).";
     return NextResponse.json({ detail }, { status: 502 });
   }
 

@@ -59,7 +59,7 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Không thể khởi tạo 2FA. Vui lòng thử lại.",
+          : "Không khởi tạo được 2FA. Thử lại nhé.",
       );
     } finally {
       setBusy(false);
@@ -79,12 +79,12 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
       setTotpEnabled(true);
       setTotpSetup(null);
       setTotpCode("");
-      setNotice("Đã bật xác thực 2 bước (2FA) cho tài khoản của bạn.");
+      setNotice("Đã bật 2FA cho tài khoản của bạn.");
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Mã OTP không hợp lệ. Vui lòng kiểm tra lại.",
+          : "Mã OTP không đúng. Kiểm tra lại nhé.",
       );
     } finally {
       setBusy(false);
@@ -107,12 +107,12 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
       setTotpEnabled(false);
       setDisablePassword("");
       setTotpCode("");
-      setNotice("Đã tắt xác thực 2 bước (2FA).");
+      setNotice("Đã tắt 2FA.");
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Không thể tắt 2FA. Vui lòng kiểm tra mật khẩu và mã OTP.",
+          : "Không tắt được 2FA. Kiểm tra lại mật khẩu và mã OTP.",
       );
     } finally {
       setBusy(false);
@@ -128,7 +128,7 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
             Xác thực 2 bước (2FA — TOTP)
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Bảo vệ tài khoản bằng mã OTP 6 số từ Google Authenticator, Microsoft Authenticator hoặc Authy. Hoàn toàn miễn phí.
+            Bảo vệ tài khoản bằng mã OTP 6 số từ Google Authenticator, Microsoft Authenticator hoặc Authy. Miễn phí.
           </p>
         </div>
         {loading ? (
@@ -185,13 +185,13 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
                     />
                   </div>
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Quét bằng ứng dụng Authenticator
+                    Quét bằng app Authenticator
                   </span>
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-3">
                   <p className="text-xs text-slate-700 dark:text-slate-300">
-                    Mở Google Authenticator / Microsoft Authenticator trên điện thoại và quét mã QR bên cạnh, hoặc nhập thủ công khóa bí mật dưới đây:
+                    Mở Google Authenticator / Microsoft Authenticator trên điện thoại rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
                   </p>
                   <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">

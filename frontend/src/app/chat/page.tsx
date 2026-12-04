@@ -9,15 +9,15 @@ import { MatchStatusBadge } from "@/components/StatusBadge";
 import { useAppState } from "@/lib/app-state";
 
 const QUICK_REPLIES = [
-  "Chào bạn, lịch rảnh để mình cùng lên FAP / trao đổi là khi nào?",
-  "Mình đã kiểm tra kỹ lịch lớp mới rồi, rất phù hợp nhé!",
-  "Mình đã bấm xác nhận đổi lớp ở trang Matches rồi.",
+  "Chào bạn, khi nào bạn rảnh để mình cùng lên FAP làm vụ đổi lớp?",
+  "Mình xem lịch lớp mới rồi, ổn đó!",
+  "Mình bấm xác nhận bên trang Matches rồi nha.",
 ];
 
 const REPORT_REASONS = [
-  "Thông tin lớp không đúng thực tế",
-  "Không phản hồi / bỏ hẹn đổi lớp",
-  "Ngôn ngữ thiếu tôn trọng",
+  "Thông tin lớp không đúng",
+  "Không trả lời / bỏ hẹn",
+  "Nói chuyện thiếu tôn trọng",
   "Khác",
 ];
 
@@ -296,7 +296,7 @@ export default function ChatPage() {
       setReportedIds((prev) => ({ ...prev, [activeConv.id]: true }));
       setReportDetails("");
       setReportModalOpen(false);
-      setChatNotice("Đã gửi báo cáo vi phạm tới Ban quản trị để xem xét.");
+      setChatNotice("Đã gửi báo cáo tới Ban quản trị.");
     } catch {
       // handled by actionError
     } finally {
@@ -337,7 +337,7 @@ export default function ChatPage() {
               Tin nhắn 1-1
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Chỉ mở cuộc trò chuyện khi hai bên đã Match
+              Hai bên Match rồi mới chat được
             </p>
           </div>
           {realtimeStatus !== "disconnected" && (
@@ -477,7 +477,7 @@ export default function ChatPage() {
           >
             {!activeConv ? (
               <div className="flex flex-1 items-center justify-center p-8 text-sm text-slate-500 dark:text-slate-400">
-                Chọn một cuộc trò chuyện để bắt đầu nhắn tin.
+                Chọn một cuộc trò chuyện để nhắn.
               </div>
             ) : (
               <>
@@ -532,7 +532,7 @@ export default function ChatPage() {
                       <p className="text-xs text-slate-600 dark:text-slate-400">
                         {activeConv.matches && activeConv.matches.length > 1 ? (
                           <span>
-                            {activeConv.matches.length} kèo đổi lớp cùng đối tác này
+                            {activeConv.matches.length} kèo đổi lớp với bạn này
                           </span>
                         ) : (
                           <>
@@ -598,7 +598,7 @@ export default function ChatPage() {
                 {confirmBlockOpen && activeConv.partnerId && (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50/90 px-4 py-2.5 text-xs dark:border-rose-500/35 dark:bg-rose-500/15">
                     <span className="font-medium text-rose-800 dark:text-rose-200">
-                      Chặn <strong>{activeConv.partnerName}</strong>? Hai bạn sẽ không thể nhắn tin hoặc thấy tin đăng của nhau nữa.
+                      Chặn <strong>{activeConv.partnerName}</strong>? Hai bạn sẽ không nhắn tin hay thấy tin đăng của nhau nữa.
                     </span>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
@@ -763,7 +763,7 @@ export default function ChatPage() {
                     type="text"
                     value={draft}
                     onChange={(e) => handleDraftChange(e.target.value)}
-                    placeholder="Nhập tin nhắn trao đổi lịch đổi lớp..."
+                    placeholder="Nhắn để hẹn lịch đổi lớp..."
                     className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
                   <button

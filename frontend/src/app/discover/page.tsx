@@ -138,7 +138,7 @@ export default function DiscoverPage() {
         const courseLabel = result.targetCourseCode || targetCard.courseCode;
         const classLabel = result.targetClassCode || targetCard.currentClassCode;
         setLikeFeedback(
-          `Đã gửi Like cho ${recipientName} (${courseLabel} - ${classLabel}). Khi họ Like lại bạn, hai bạn sẽ Match!`,
+          `Đã Like ${recipientName} (${courseLabel} - ${classLabel}). Họ Like lại là hai bạn Match!`,
         );
       }
     } finally {
@@ -251,7 +251,7 @@ export default function DiscoverPage() {
     try {
       const ok = await undoLastSwipe();
       if (ok) {
-        setLikeFeedback("Đã hoàn tác lượt vuốt gần nhất của bạn.");
+        setLikeFeedback("Đã hoàn tác lượt vuốt vừa rồi.");
       }
     } finally {
       setUndoing(false);
@@ -265,7 +265,7 @@ export default function DiscoverPage() {
     try {
       await blockStudent(currentCard.studentId, "Chặn từ Discover");
       setShowDetails(false);
-      setLikeFeedback(`Đã chặn ${currentCard.studentDisplayName}. Tin của họ sẽ không hiển thị nữa.`);
+      setLikeFeedback(`Đã chặn ${currentCard.studentDisplayName}. Bạn sẽ không thấy tin của họ nữa.`);
     } catch {
       // handled by actionError
     } finally {
@@ -295,12 +295,12 @@ export default function DiscoverPage() {
       await refreshWorkspace();
       setLikeFeedback(
         updated.status === "CONFIRMED"
-          ? "Cả 3 sinh viên đã xác nhận vòng đổi lớp! Nhóm chat 3 bên đã được tạo."
-          : "Đã xác nhận tham gia vòng đổi 3 bên. Chờ 2 bạn còn lại đồng ý."
+          ? "Cả 3 bạn đã xác nhận! Nhóm chat 3 bên đã tạo."
+          : "Bạn đã đồng ý vòng đổi 3 bên. Đang chờ 2 bạn còn lại."
       );
     } catch (err) {
       setLocalError(
-        err instanceof ApiError ? err.message : "Không thể xác nhận vòng đổi 3 bên."
+        err instanceof ApiError ? err.message : "Không xác nhận được vòng đổi 3 bên."
       );
     } finally {
       setBusyCycleKey(null);
@@ -315,7 +315,7 @@ export default function DiscoverPage() {
       await Promise.all([loadCycles(), refreshWorkspace()]);
     } catch (err) {
       setLocalError(
-        err instanceof ApiError ? err.message : "Không thể từ chối vòng đổi 3 bên."
+        err instanceof ApiError ? err.message : "Không từ chối được vòng đổi 3 bên."
       );
     } finally {
       setBusyCycleKey(null);
@@ -345,7 +345,7 @@ export default function DiscoverPage() {
                 type="button"
                 onClick={handleUndo}
                 disabled={undoing}
-                title="Hoàn tác lượt vuốt gần nhất"
+                title="Hoàn tác lượt vuốt vừa rồi"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <RotateCcw className={`h-3.5 w-3.5 ${undoing ? "animate-spin" : ""}`} />
@@ -504,7 +504,7 @@ export default function DiscoverPage() {
                       Yêu cầu môn {needsRequestPrompt.courseCode} của bạn đang tạm ẩn
                     </p>
                     <p className="text-xs text-amber-800/90 dark:text-amber-200/90">
-                      Hãy mở lại yêu cầu đổi lớp này để tiếp tục Like và ghép cặp với sinh viên này.
+                      Mở lại yêu cầu này thì bạn mới Like và ghép với bạn này được.
                     </p>
                   </>
                 ) : needsRequestPrompt.reason === "DIFFERENT_SEMESTER" ? (
@@ -518,7 +518,7 @@ export default function DiscoverPage() {
                       <span className="font-semibold">
                         {needsRequestPrompt.semesterName}
                       </span>
-                      . Hãy đăng lớp hiện tại cho đúng học kỳ này để hệ thống ghép cặp và giữ lịch sử Like.
+                      . Đăng lớp hiện tại của bạn ở học kỳ này để được ghép và giữ lịch sử Like.
                     </p>
                   </>
                 ) : (
@@ -530,7 +530,7 @@ export default function DiscoverPage() {
                         : ""}
                     </p>
                     <p className="text-xs text-amber-800/90 dark:text-amber-200/90">
-                      Hãy đăng lớp hiện tại của bạn trước để hệ thống ghép cặp và giữ lịch sử Like với sinh viên này.
+                      Đăng lớp hiện tại của bạn trước thì mới ghép và giữ được lịch sử Like với bạn này.
                     </p>
                   </>
                 )}
@@ -552,7 +552,7 @@ export default function DiscoverPage() {
                       );
                       setNeedsRequestPrompt(null);
                       setLikeFeedback(
-                        `Đã mở lại yêu cầu môn ${needsRequestPrompt.courseCode}. Bạn có thể bấm Like ngay bây giờ!`
+                        `Đã mở lại yêu cầu môn ${needsRequestPrompt.courseCode}. Giờ bạn Like được rồi!`
                       );
                     } finally {
                       setResumingPaused(false);
@@ -622,16 +622,16 @@ export default function DiscoverPage() {
             {cyclesLoading ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                 <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-violet-500" />
-                Đang tìm chu trình đổi lớp 3 bên phù hợp...
+                Đang tìm vòng đổi 3 bên...
               </div>
             ) : cycles.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
                 <Repeat className="mx-auto h-8 w-8 text-violet-500" />
                 <h2 className="mt-3 text-base font-bold text-slate-900 dark:text-slate-100">
-                  Chưa có vòng đổi 3 bên A→B→C→A khả dụng
+                  Chưa có vòng đổi 3 bên A→B→C→A nào
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Hệ thống tự động phát hiện khi có 3 sinh viên cùng môn &amp; cùng cơ sở tạo thành vòng khép kín.
+                  Khi có 3 bạn cùng môn, cùng cơ sở đổi cho nhau thành một vòng, hệ thống sẽ tự báo.
                 </p>
               </div>
             ) : (
@@ -663,7 +663,7 @@ export default function DiscoverPage() {
                           ? "Đã chốt 3 bên"
                           : cycle.status === "PENDING_CONFIRMATION"
                             ? "Đang chờ xác nhận"
-                            : "Gợi ý chu trình"}
+                            : "Vòng gợi ý"}
                       </span>
                     </div>
 
@@ -738,7 +738,7 @@ export default function DiscoverPage() {
             {insightsLoading ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                 <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin text-emerald-500" />
-                Đang phân tích gợi ý thông minh &amp; nhu cầu đổi lớp...
+                Đang tìm gợi ý và xem nhu cầu đổi lớp...
               </div>
             ) : (
               <>
@@ -746,12 +746,12 @@ export default function DiscoverPage() {
                   <div className="flex items-center justify-between">
                     <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
                       <Sparkles className="h-4 w-4 text-emerald-500" />
-                      Gợi ý thông minh phù hợp nhất ({insights?.recommendations.length ?? 0})
+                      Gợi ý hợp nhất ({insights?.recommendations.length ?? 0})
                     </h2>
                   </div>
                   {!insights || insights.recommendations.length === 0 ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Chưa có gợi ý nổi bật trong campus của bạn.
+                      Campus của bạn chưa có gợi ý nào.
                     </p>
                   ) : (
                     <div className="space-y-2.5">
@@ -763,7 +763,7 @@ export default function DiscoverPage() {
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                                {rec.score}% phù hợp
+                                Hợp {rec.score}%
                               </span>
                               <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                                 {rec.course_code} - {rec.current_class_code} →{" "}
@@ -807,11 +807,11 @@ export default function DiscoverPage() {
                 <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
                     <Flame className="h-4 w-4 text-orange-500" />
-                    Heatmap nhu cầu theo lớp / môn tại Campus
+                    Heatmap nhu cầu đổi lớp / môn trong campus
                   </h2>
                   {!insights || insights.heatmap.length === 0 ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Chưa đủ dữ liệu nhu cầu đang mở.
+                      Chưa có đủ dữ liệu.
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -843,7 +843,7 @@ export default function DiscoverPage() {
                                         : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                                   }`}
                                 >
-                                  {h.heat_level === "HIGH" ? "Rất hot" : h.heat_level === "MEDIUM" ? "Sôi động" : "Ổn định"}
+                                  {h.heat_level === "HIGH" ? "Rất hot" : h.heat_level === "MEDIUM" ? "Khá nhiều" : "Bình thường"}
                                 </span>
                               </div>
                             </div>
@@ -875,17 +875,17 @@ export default function DiscoverPage() {
             </div>
             <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
               {searchQuery.trim()
-                ? `Không tìm thấy tin đăng khớp "${searchQuery.trim()}"`
+                ? `Không có tin nào khớp "${searchQuery.trim()}"`
                 : onlyCompatible
-                  ? "Chưa có tin nào khớp đúng 2 chiều với yêu cầu của bạn"
+                  ? "Chưa có tin nào khớp hai chiều với yêu cầu của bạn"
                   : `Chưa có tin đăng mới tại ${student.campusName}`}
             </h2>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               {searchQuery.trim()
-                ? "Hãy xóa bộ lọc hoặc thử tìm kiếm theo mã môn khác."
+                ? "Xóa bộ lọc hoặc thử mã môn khác."
                 : onlyCompatible
-                  ? "Bạn có thể chuyển sang tab 'Tất cả trong campus' để xem toàn bộ tin đăng đổi lớp tại cơ sở của mình."
-                  : "Hãy tạo yêu cầu đổi lớp mới hoặc quay lại sau để xem tin đăng từ các sinh viên cùng cơ sở."}
+                  ? "Qua tab 'Tất cả trong campus' để xem hết tin đổi lớp ở cơ sở của bạn."
+                  : "Tạo yêu cầu mới hoặc quay lại sau để xem tin của các bạn cùng cơ sở."}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {searchQuery.trim() && (
@@ -999,7 +999,7 @@ export default function DiscoverPage() {
                       <ArrowLeftRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500 dark:text-orange-400" />
                       {currentCard.targetClassCode
                         ? currentCard.targetScheduleText
-                        : "Mở đổi cùng môn — nhắn tin để trao đổi giờ học"}
+                        : "Nhận đổi mọi lớp cùng môn — nhắn để hỏi giờ học"}
                     </p>
                   </div>
                 </div>
@@ -1068,11 +1068,11 @@ export default function DiscoverPage() {
                 {showDetails && (
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
                     <p>
-                      Phòng học và giảng viên chi tiết sẽ tự động hiển thị trên thời khóa biểu web trường (FAP) sau khi hai bạn đổi lớp thành công.
+                      Phòng học và giảng viên sẽ hiện trên FAP sau khi hai bạn đổi lớp xong.
                     </p>
                     <p className="flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                      Chỉ sinh viên trong cùng campus ({currentCard.campusName}) mới nhìn thấy bài đăng của nhau. Thông tin liên hệ cá nhân được ẩn trừ khi bật tùy chọn chia sẻ sau Match.
+                      Chỉ sinh viên cùng campus ({currentCard.campusName}) mới thấy bài đăng của nhau. Thông tin liên hệ bị ẩn, trừ khi người đó bật chia sẻ sau Match.
                     </p>
                     {isAuthenticated && currentCard.studentId && (
                       <div className="pt-1">

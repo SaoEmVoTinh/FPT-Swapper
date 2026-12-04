@@ -314,7 +314,7 @@ function mapConversation(c: ApiConversation, unreadCount: number): ConversationI
       partnerClassCode: m.partner_class_code || "—",
       matchStatus: m.match_status || "PENDING_CONFIRMATION",
     })),
-    lastMessage: c.last_message || "Hai bạn đã Match! Hãy bắt đầu trao đổi lịch đổi lớp.",
+    lastMessage: c.last_message || "Hai bạn đã Match! Nhắn nhau chốt lịch đổi lớp thôi.",
     lastMessageAt: c.last_message_at ? formatTime(c.last_message_at) : undefined,
     partnerLastReadAt: c.partner_last_read_at || undefined,
     unreadCount,
@@ -1179,7 +1179,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify(body),
         });
       } catch (err) {
-        reportError(err, "Không thể cập nhật yêu cầu. Vui lòng thử lại.");
+        reportError(err, "Không cập nhật được yêu cầu. Thử lại nhé.");
         throw err;
       }
       await refreshWorkspace();
@@ -1210,7 +1210,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           });
         }
       } catch (err) {
-        reportError(err, "Không thể cập nhật yêu cầu. Vui lòng thử lại.");
+        reportError(err, "Không cập nhật được yêu cầu. Thử lại nhé.");
       }
       await refreshWorkspace();
       return;
@@ -1249,7 +1249,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }
         if (card.hasCourseConflict) {
           setActionError(
-            "Bạn đang có một yêu cầu khác cho môn học này (lớp khác). Hãy tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
+            "Bạn đang có yêu cầu khác cho môn này (lớp khác). Tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
           );
           return { matched: false, swiped: false };
         }
@@ -1277,7 +1277,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           resolvedMyRequestId = freshCard.myRequestId;
         } else if (freshCard.hasCourseConflict) {
           setActionError(
-            "Bạn đang có một yêu cầu khác cho môn học này (lớp khác). Hãy tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
+            "Bạn đang có yêu cầu khác cho môn này (lớp khác). Tạm ẩn hoặc hủy yêu cầu cũ trước khi đổi lớp này."
           );
           return { matched: false, swiped: false };
         } else {
@@ -1355,7 +1355,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           targetClassCode: targetCard.currentClassCode,
         };
       } catch (err) {
-        reportError(err, "Không thể ghi nhận lượt quẹt. Vui lòng thử lại.");
+        reportError(err, "Không ghi nhận được lượt quẹt. Thử lại nhé.");
         if (err instanceof ApiError && (err.status === 404 || err.status === 422)) {
           // Candidate is gone (cancelled / matched elsewhere) — drop the stale card.
           setDiscoverCards((prev) => prev.filter((c) => c.requestId !== requestId));
@@ -1405,7 +1405,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       myClassCode: myDemoClassCode,
       partnerClassCode: card.currentClassCode,
       matchStatus: "PENDING_CONFIRMATION",
-      lastMessage: "Hai bạn đã Match! Hãy bắt đầu trao đổi lịch đổi lớp.",
+      lastMessage: "Hai bạn đã Match! Nhắn nhau chốt lịch đổi lớp thôi.",
       lastMessageAt: "Vừa xong",
       unreadCount: 0,
     };
@@ -1454,7 +1454,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           })
         );
       } catch (err) {
-        reportError(err, "Không thể cập nhật trạng thái Match. Vui lòng thử lại.");
+        reportError(err, "Không cập nhật được trạng thái Match. Thử lại nhé.");
       }
       await refreshWorkspace();
       return;
@@ -1571,7 +1571,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           );
         })
         .catch((err) => {
-          reportError(err, "Không thể gửi tin nhắn.");
+          reportError(err, "Không gửi được tin nhắn.");
           setMessages((prev) =>
             prev.map((m) =>
               m.clientMessageId === clientMessageId ? { ...m, pending: false, failed: true } : m
@@ -1665,7 +1665,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       await refreshWorkspace();
       return true;
     } catch (err) {
-      reportError(err, "Không thể hoàn tác lượt quẹt.");
+      reportError(err, "Không hoàn tác được lượt quẹt.");
       return false;
     }
   };
@@ -1679,7 +1679,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       await refreshWorkspace();
     } catch (err) {
-      reportError(err, "Không thể chặn người dùng.");
+      reportError(err, "Không chặn được người dùng.");
       throw err;
     }
   };
@@ -1702,7 +1702,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }),
       });
     } catch (err) {
-      reportError(err, "Không thể gửi báo cáo vi phạm.");
+      reportError(err, "Không gửi được báo cáo.");
       throw err;
     }
   };
@@ -1719,7 +1719,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       await refreshWorkspace();
     } catch (err) {
-      reportError(err, "Không thể gửi đánh giá đổi lớp.");
+      reportError(err, "Không gửi được đánh giá.");
       throw err;
     }
   };

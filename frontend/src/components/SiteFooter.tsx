@@ -37,13 +37,13 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                   FSwapper
                 </span>
                 <span className="block text-[11px] font-medium text-orange-600 dark:text-orange-400">
-                  Kết nối đổi lớp sinh viên
+                  Đổi lớp cho sinh viên
                 </span>
               </div>
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Nền tảng hỗ trợ sinh viên tìm người đổi lớp tương thích hai chiều
-              theo từng Campus, trò chuyện trực tiếp sau khi Match và tự hoàn tất thủ
+              Giúp sinh viên tìm người đổi lớp hợp hai chiều
+              trong từng Campus, chat trực tiếp sau khi Match và tự làm thủ
               tục chuyển lớp trên FAP.
             </p>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -52,7 +52,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 dark:border-slate-700 dark:bg-slate-800">
                 <HeartHandshake className="h-3 w-3 text-emerald-500" />
-                Không phải cổng FAP chính thức
+                Không phải FAP chính thức
               </span>
             </div>
           </div>
@@ -86,7 +86,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               </li>
               <li>
                 <Link href="/chat" className="hover:text-orange-600 hover:underline dark:hover:text-orange-400">
-                  Nhắn tin 1-1 Realtime
+                  Nhắn tin 1-1
                 </Link>
               </li>
             </ul>
@@ -124,13 +124,13 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               </li>
               <li>
                 <Link href="/notifications" className="hover:text-orange-600 hover:underline dark:hover:text-orange-400">
-                  Trung tâm thông báo
+                  Thông báo
                 </Link>
               </li>
               <li className="pt-1 text-[11px] text-slate-400 dark:text-slate-500">
                 <span className="inline-flex items-center gap-1">
                   <BookOpen className="h-3 w-3 text-slate-400" />
-                  TKB chính thức cập nhật trên FAP
+                  TKB chính thức xem trên FAP
                 </span>
               </li>
             </ul>

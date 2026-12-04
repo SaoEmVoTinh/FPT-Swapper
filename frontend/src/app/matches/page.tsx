@@ -34,38 +34,38 @@ const CAMPUS_GUIDES: Record<
     title: "Cơ sở Hà Nội (Hòa Lạc)",
     office: "Phòng Dịch vụ Sinh viên — Tòa Alpha, tầng 1",
     steps: [
-      "Kiểm tra chắc chắn lớp mới không trùng slot với môn khác trên FAP.",
-      "Hai sinh viên nhắn tin thống nhất thời gian lên FAP / nộp đơn chuyển lớp chéo cùng lúc.",
-      "Gửi đơn qua FAP (Academic → Registration → Chuyển lớp) hoặc trực tiếp Phòng Dịch vụ Sinh viên trong tuần đầu học kỳ.",
-      "Sau khi FAP cập nhật lớp mới, bấm 'Đánh dấu hoàn tất' và đánh giá đối tác.",
+      "Xem kỹ lớp mới có trùng slot với môn khác trên FAP không.",
+      "Hai bạn nhắn tin chốt giờ cùng lên FAP / nộp đơn chuyển lớp chéo.",
+      "Nộp đơn qua FAP (Academic → Registration → Chuyển lớp) hoặc ra thẳng Phòng Dịch vụ Sinh viên trong tuần đầu học kỳ.",
+      "Khi FAP đã lên lớp mới, bấm 'Đánh dấu hoàn tất' rồi đánh giá bạn kia.",
     ],
   },
   "Đà Nẵng": {
     title: "Cơ sở Đà Nẵng",
     office: "Phòng Đào tạo & CTSV — Đà Nẵng",
     steps: [
-      "Đối chiếu giảng viên & lịch học trên FAP để tránh trùng tiết.",
-      "Liên hệ đối tác qua Chat để gửi mail/đơn chuyển lớp cùng thời điểm.",
-      "Nộp đơn xin đổi lớp chéo tại Phòng Đào tạo theo thông báo đầu kỳ.",
-      "Xác nhận kết quả trên FAP rồi hoàn tất & chấm điểm uy tín trên FSwapper.",
+      "Xem lại giảng viên và lịch học trên FAP cho khỏi trùng tiết.",
+      "Nhắn bạn kia qua Chat để cùng gửi mail/đơn chuyển lớp một lúc.",
+      "Nộp đơn đổi lớp chéo ở Phòng Đào tạo theo thông báo đầu kỳ.",
+      "Xem kết quả trên FAP, rồi hoàn tất và chấm điểm uy tín trên FSwapper.",
     ],
   },
   "TP. Hồ Chí Minh": {
     title: "Cơ sở TP. Hồ Chí Minh",
     office: "Phòng CTSV & Đào tạo — Khu Công nghệ cao Q.9",
     steps: [
-      "Kiểm tra điều kiện mở đổi lớp đầu học kỳ và lịch không trùng slot.",
-      "Thống nhất giờ làm thủ tục với đối tác trong phần Chat.",
-      "Thực hiện chuyển lớp chéo trên cổng FAP / Phòng Đào tạo đúng hạn chót học kỳ.",
-      "Kiểm tra lại TKB mới trên FAP trước khi bấm 'Đánh dấu hoàn tất'.",
+      "Xem trường có mở đổi lớp đầu kỳ không và lịch có trùng slot không.",
+      "Chốt giờ làm thủ tục với bạn kia trong Chat.",
+      "Chuyển lớp chéo qua FAP / Phòng Đào tạo, nhớ làm trước hạn chót của kỳ.",
+      "Xem lại TKB mới trên FAP rồi hãy bấm 'Đánh dấu hoàn tất'.",
     ],
   },
   "Quy Nhơn": {
     title: "Cơ sở Quy Nhơn",
     office: "Phòng Dịch vụ Sinh viên — Khu đô thị An Phú Thịnh",
     steps: [
-      "Kiểm tra trùng lịch học và danh sách môn được phép chuyển.",
-      "Trao đổi với đối tác và nộp đơn chuyển lớp theo hướng dẫn Phòng Đào tạo.",
+      "Xem lịch có trùng không và môn nào được phép chuyển.",
+      "Bàn với bạn kia rồi nộp đơn chuyển lớp theo hướng dẫn của Phòng Đào tạo.",
       "Bấm 'Đánh dấu hoàn tất' khi FAP đã ghi nhận lớp mới.",
     ],
   },
@@ -73,9 +73,9 @@ const CAMPUS_GUIDES: Record<
     title: "Cơ sở Cần Thơ",
     office: "Phòng Đào tạo & Dịch vụ Sinh viên — KDC Hoàng Quân",
     steps: [
-      "Xác nhận không trùng slot và đúng kỳ học hiện tại.",
-      "Cùng đối tác nộp đơn chuyển lớp tại Phòng Đào tạo hoặc cổng FAP.",
-      "Hoàn tất quy trình trên FSwapper và đánh giá đối tác.",
+      "Chắc chắn là không trùng slot và đúng kỳ hiện tại.",
+      "Cùng bạn kia nộp đơn chuyển lớp ở Phòng Đào tạo hoặc trên FAP.",
+      "Bấm hoàn tất trên FSwapper và đánh giá bạn kia.",
     ],
   },
 };
@@ -178,7 +178,7 @@ export default function MatchesPage() {
         outcome: reviewOutcome,
         comment: reviewComment.trim() || undefined,
       });
-      setReviewSuccessMsg("Cảm ơn bạn đã gửi đánh giá! Điểm uy tín của đối tác đã được cập nhật.");
+      setReviewSuccessMsg("Cảm ơn bạn đã đánh giá! Điểm uy tín của bạn kia đã cập nhật.");
       setReviewTargetId(null);
       setReviewComment("");
       setReviewRating(5);
@@ -211,7 +211,7 @@ export default function MatchesPage() {
               Danh sách Matches ({matches.length})
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Trao đổi qua chat, xác nhận đồng thuận và hoàn tất thủ tục đổi
+              Chat với nhau, xác nhận và làm xong thủ tục đổi
               lớp
             </p>
           </div>
@@ -241,7 +241,7 @@ export default function MatchesPage() {
           >
             <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
               <BookCheck className="h-4 w-4 text-orange-500" />
-              Checklist thủ tục đổi lớp chính thức tại Campus ({selectedGuide.title})
+              Các bước làm thủ tục đổi lớp tại Campus ({selectedGuide.title})
             </span>
             {guideOpen ? (
               <ChevronUp className="h-4 w-4 text-slate-400" />
@@ -350,8 +350,8 @@ export default function MatchesPage() {
         {matches.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Bạn chưa có Match nào. Hãy vào Discover để Like các yêu cầu phù
-              hợp.
+              Bạn chưa có Match nào. Vào Discover Like các tin phù
+              hợp nhé.
             </p>
             <Link
               href="/discover"
@@ -457,7 +457,7 @@ export default function MatchesPage() {
                             </span>
                           ) : (
                             <span className="text-slate-400 dark:text-slate-500">
-                              Email &amp; MSSV đang ẩn theo cài đặt riêng tư của đối tác (vẫn dùng Chat 1-1 bình thường).
+                              Email &amp; MSSV đang ẩn vì bạn kia cài riêng tư (vẫn chat 1-1 bình thường).
                             </span>
                           )}
                         </div>
@@ -668,8 +668,8 @@ export default function MatchesPage() {
                   {m.status === "CANCELLED" || m.status === "EXPIRED" ? (
                     <p className="border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
                       {m.status === "EXPIRED"
-                        ? "Match này đã hết hạn xác nhận 48 giờ."
-                        : "Match này đã bị hủy. Yêu cầu đổi lớp của hai bạn vẫn có thể ghép với người khác."}
+                        ? "Match này quá 48 giờ chưa xác nhận nên đã hết hạn."
+                        : "Match này đã hủy. Yêu cầu của hai bạn vẫn ghép được với người khác."}
                     </p>
                   ) : (
                     <div className="grid grid-cols-1 gap-1.5 border-t border-slate-100 pt-3 text-[11px] dark:border-slate-800 sm:grid-cols-3 sm:gap-2">

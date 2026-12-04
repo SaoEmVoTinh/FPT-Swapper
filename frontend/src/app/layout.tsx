@@ -20,9 +20,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://fswapper.vercel.app",
   ),
-  title: "FSwapper — Kết nối đổi lớp sinh viên",
+  title: "FSwapper — Tìm người đổi lớp",
   description:
-    "Nền tảng kết nối sinh viên để tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
+    "Tìm bạn cùng đổi lớp, chỉ ghép khi cả hai cùng đồng ý.",
   alternates: {
     canonical: "/",
   },
@@ -37,9 +37,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     url: "/",
-    title: "FSwapper — Kết nối đổi lớp sinh viên",
+    title: "FSwapper — Tìm người đổi lớp",
     description:
-      "Nền tảng kết nối sinh viên tìm người đổi lớp học tương thích theo cơ chế matching hai chiều, đổi vòng 3 bên và chat trực tiếp.",
+      "Tìm bạn cùng đổi lớp: ghép hai chiều, đổi vòng 3 bên, chat trực tiếp.",
     siteName: "FSwapper",
     locale: "vi_VN",
     type: "website",
@@ -48,15 +48,15 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "FSwapper — Kết nối đổi lớp sinh viên",
+        alt: "FSwapper — Tìm người đổi lớp",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "FSwapper — Kết nối đổi lớp sinh viên",
+    title: "FSwapper — Tìm người đổi lớp",
     description:
-      "Nền tảng kết nối sinh viên tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
+      "Tìm bạn cùng đổi lớp, chỉ ghép khi cả hai cùng đồng ý.",
     images: ["/og-image.png"],
   },
 };

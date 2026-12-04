@@ -522,7 +522,7 @@ export function CreateRequestForm({
       setError(
         isEn
           ? "Please select a semester and course."
-          : "Vui lòng chọn học kỳ và môn học.",
+          : "Chọn học kỳ và môn học.",
       );
       return;
     }
@@ -530,7 +530,7 @@ export function CreateRequestForm({
       setError(
         isEn
           ? "Please enter your current class code."
-          : "Vui lòng nhập mã lớp hiện tại của bạn.",
+          : "Nhập mã lớp hiện tại của bạn.",
       );
       return;
     }
@@ -538,7 +538,7 @@ export function CreateRequestForm({
       setError(
         isEn
           ? "Please pick at least one study day for your current class."
-          : "Vui lòng chọn ngày học hiện tại của bạn.",
+          : "Chọn ngày học của lớp hiện tại.",
       );
       return;
     }
@@ -546,7 +546,7 @@ export function CreateRequestForm({
       setError(
         isEn
           ? "Please select a time slot for every study day of your current class."
-          : "Vui lòng chọn ca học (slot) cho từng ngày học hiện tại của bạn.",
+          : "Chọn slot cho từng ngày học của lớp hiện tại.",
       );
       return;
     }
@@ -567,7 +567,7 @@ export function CreateRequestForm({
       setError(
         isEn
           ? "Please select a time slot for every study day of the desired class, or remove those days."
-          : "Hãy chọn slot cho từng ngày học của lớp mong muốn, hoặc bỏ chọn các ngày đó.",
+          : "Chọn slot cho từng ngày của lớp muốn đổi, hoặc bỏ ngày đó đi.",
       );
       return;
     }
@@ -576,7 +576,7 @@ export function CreateRequestForm({
       setError(
         isEn
           ? "Expiration date cannot be in the past."
-          : "Thời hạn yêu cầu không thể là ngày trong quá khứ.",
+          : "Thời hạn không được ở trong quá khứ.",
       );
       return;
     }
@@ -622,7 +622,7 @@ export function CreateRequestForm({
           ? err.message
           : isEn
             ? "Could not create swap request. Please try again."
-            : "Không thể tạo yêu cầu đổi lớp. Vui lòng thử lại.",
+            : "Không tạo được yêu cầu đổi lớp. Thử lại nhé.",
       );
     } finally {
       setSubmitting(false);
@@ -645,7 +645,7 @@ export function CreateRequestForm({
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {isEn
               ? "You don't have any swap requests yet. Fill out the form below to post your first one."
-              : "Bạn chưa có yêu cầu nào. Điền nhanh thông tin lớp và lịch học bên dưới để bắt đầu tìm người đổi lớp."}
+              : "Bạn chưa có yêu cầu nào. Điền thông tin lớp và lịch học bên dưới là bắt đầu tìm người đổi được rồi."}
           </p>
         )}
       </div>
@@ -862,7 +862,7 @@ export function CreateRequestForm({
                   <div className="px-3.5 py-3 text-xs text-slate-500 dark:text-slate-400">
                     {isEn
                       ? `No courses matching "${courseSearch}"`
-                      : `Không tìm thấy môn học phù hợp với "${courseSearch}"`}
+                      : `Không có môn nào khớp "${courseSearch}"`}
                   </div>
                 ) : (
                   visibleCourses.map((c, idx) => {
@@ -902,7 +902,7 @@ export function CreateRequestForm({
                 <div className="border-t border-slate-100 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
                   {isEn
                     ? `Showing 80 of ${filteredCourses.length} courses — type to narrow down.`
-                    : `Đang hiển thị 80 / ${filteredCourses.length} môn — hãy gõ thêm để thu hẹp.`}
+                    : `Đang hiện 80 / ${filteredCourses.length} môn — gõ thêm để lọc.`}
                 </div>
               )}
             </div>
@@ -979,7 +979,7 @@ export function CreateRequestForm({
               placeholder={
                 isEn
                   ? "Leave blank for any other class (e.g. AI21A02)"
-                  : "Để trống nếu đổi sang lớp khác bất kỳ (VD: AI21A02)"
+                  : "Bỏ trống nếu lớp nào cũng được (VD: AI21A02)"
               }
               disabled={submitting}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -1011,12 +1011,12 @@ export function CreateRequestForm({
               <p className="font-semibold text-slate-700 dark:text-slate-200">
                 {isEn
                   ? "Open to any compatible class"
-                  : "Đang mở nhận mọi lớp khác cùng môn"}
+                  : "Nhận đổi mọi lớp khác cùng môn"}
               </p>
               <p className="mt-1">
                 {isEn
                   ? "Enter a specific class code above if you want to pin its study days & slot. To request a preferred time of day (e.g. afternoon), mention it in the note below."
-                  : "Nhập mã lớp cụ thể ở trên nếu bạn muốn chọn thêm ngày học & slot mong muốn. Nếu chỉ muốn đổi theo buổi (VD: buổi chiều), hãy ghi ở phần Ghi chú bên dưới."}
+                  : "Muốn chọn thêm ngày học và slot thì nhập mã lớp cụ thể ở trên. Nếu chỉ cần đổi theo buổi (VD: buổi chiều), ghi vào Ghi chú bên dưới."}
               </p>
             </div>
           )}
@@ -1048,7 +1048,7 @@ export function CreateRequestForm({
             htmlFor={`${formUid}-note`}
             className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
-            {isEn ? "Optional note" : "Ghi chú tùy chọn"}
+            {isEn ? "Optional note" : "Ghi chú (tùy chọn)"}
           </label>
           <input
             id={`${formUid}-note`}

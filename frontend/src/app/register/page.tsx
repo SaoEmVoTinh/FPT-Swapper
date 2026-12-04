@@ -41,12 +41,12 @@ export default function RegisterPage() {
       className.trim().length < 2 ||
       password.length < 8
     ) {
-      setError("Vui lòng điền đầy đủ thông tin (bao gồm Lớp) và mật khẩu tối thiểu 8 ký tự.");
+      setError("Điền đủ thông tin (cả Lớp) và đặt mật khẩu từ 8 ký tự.");
       return;
     }
     if (!agreePrivacyTerms) {
       setError(
-        "Vui lòng đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15) & Điều khoản sử dụng.",
+        "Bạn cần đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15) & Điều khoản sử dụng.",
       );
       return;
     }
@@ -77,7 +77,7 @@ export default function RegisterPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Đăng ký thất bại. Vui lòng thử lại.");
+        setError("Đăng ký không được, thử lại nhé.");
       }
       setConfirmStep(false);
     } finally {
@@ -108,7 +108,7 @@ export default function RegisterPage() {
             Tạo tài khoản sinh viên
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Tham gia kết nối đổi lớp cùng sinh viên
+            Đăng ký để tìm người đổi lớp
           </p>
         </div>
 
@@ -231,7 +231,7 @@ export default function RegisterPage() {
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500"
               />
               <span>
-                Tôi xác nhận đã đọc và đồng ý với{" "}
+                Tôi đã đọc và đồng ý với{" "}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -264,7 +264,7 @@ export default function RegisterPage() {
               disabled={submitting}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 transition-colors disabled:opacity-60"
             >
-              Kiểm tra &amp; Xác nhận thông tin
+              Kiểm tra lại thông tin
             </button>
           </form>
         ) : (
@@ -272,11 +272,11 @@ export default function RegisterPage() {
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200">
               <p className="inline-flex items-center gap-1.5 font-bold">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                Xác nhận thông tin trước khi tạo tài khoản
+                Xem lại thông tin trước khi tạo tài khoản
               </p>
               <p className="mt-1">
                 <strong>Email</strong> và <strong>Mã sinh viên</strong> sẽ được khóa cố định và{" "}
-                <strong>không thể tự thay đổi</strong> sau khi hoàn tất đăng ký. Vui lòng kiểm tra kỹ thông tin bên dưới.
+                <strong>không tự sửa được</strong> sau khi hoàn tất đăng ký. Vui lòng kiểm tra kỹ thông tin bên dưới.
               </p>
             </div>
 

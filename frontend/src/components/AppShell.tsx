@@ -184,16 +184,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setInstallNotice(null);
     const result = await triggerInstall();
     if (result === "already_installed") {
-      setInstallNotice("Ứng dụng FSwapper đã được cài đặt trên thiết bị của bạn.");
+      setInstallNotice("FSwapper đã được cài trên máy bạn.");
     } else if (result === "accepted") {
-      setInstallNotice("Đã bắt đầu cài đặt ứng dụng FSwapper.");
+      setInstallNotice("Đang cài FSwapper.");
     } else if (result === "ios_manual") {
       setInstallNotice(
-        "Trên iPhone/iPad: bấm nút Chia sẻ (□↑) → chọn 'Thêm vào Màn hình chính' để tải app.",
+        "iPhone/iPad: bấm nút Chia sẻ (□↑) → 'Thêm vào Màn hình chính' để cài app.",
       );
     } else if (result === "unsupported") {
       setInstallNotice(
-        "Trình duyệt này chưa hỗ trợ cài trực tiếp. Hãy mở menu trình duyệt → chọn 'Cài đặt ứng dụng' hoặc 'Thêm vào màn hình chính'.",
+        "Trình duyệt này chưa cho cài trực tiếp. Mở menu trình duyệt → chọn 'Cài đặt ứng dụng' hoặc 'Thêm vào màn hình chính'.",
       );
     }
   };
@@ -522,7 +522,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Đăng xuất khỏi tài khoản
+                Đăng xuất
               </button>
             ) : (
               <Link

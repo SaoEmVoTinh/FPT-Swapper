@@ -25,7 +25,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      setError("Vui lòng nhập đầy đủ email/mã sinh viên và mật khẩu.");
+      setError("Nhập email/mã sinh viên và mật khẩu nhé.");
       return;
     }
 
@@ -57,7 +57,7 @@ export default function LoginPage() {
         }
         setError(err.message);
       } else {
-        setError("Đăng nhập thất bại. Vui lòng thử lại.");
+        setError("Đăng nhập không được, thử lại nhé.");
       }
     } finally {
       setSubmitting(false);
@@ -89,7 +89,7 @@ export default function LoginPage() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Không thể khôi phục tài khoản.",
+          : "Không khôi phục được tài khoản.",
       );
     } finally {
       setSubmitting(false);
@@ -119,7 +119,7 @@ export default function LoginPage() {
             Đăng nhập
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Sử dụng tài khoản sinh viên đã đăng ký trên hệ thống
+            Dùng tài khoản sinh viên bạn đã đăng ký
           </p>
         </div>
 
@@ -134,7 +134,7 @@ export default function LoginPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Khôi phục tài khoản ngay
+                Khôi phục tài khoản
               </button>
             )}
           </div>

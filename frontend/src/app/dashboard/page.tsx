@@ -52,8 +52,8 @@ export default function DashboardPage() {
         {!isAuthenticated && (
           <div className="flex flex-col gap-3 rounded-2xl border border-orange-200 bg-orange-50/80 p-4 dark:border-orange-500/35 dark:bg-orange-500/15 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-orange-900 dark:text-orange-200">
-              Bạn đang xem ở chế độ khách. Hãy đăng nhập hoặc đăng ký để đồng
-              bộ dữ liệu thật từ hệ thống.
+              Bạn đang xem bằng chế độ khách. Đăng nhập hoặc đăng ký để dùng
+              dữ liệu thật.
             </p>
             <div className="flex shrink-0 gap-2">
               <Link
@@ -85,8 +85,8 @@ export default function DashboardPage() {
               </h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {isAuthenticated
-                  ? `Mã sinh viên ${student.studentCode} • Sẵn sàng ghép đôi đổi lớp`
-                  : "Chế độ xem trước • Đăng nhập tài khoản sinh viên để lưu & ghép lớp"}
+                  ? `Mã sinh viên ${student.studentCode} • Sẵn sàng tìm người đổi lớp`
+                  : "Đang xem thử • Đăng nhập để lưu và ghép lớp"}
               </p>
             </div>
 
@@ -133,7 +133,7 @@ export default function DashboardPage() {
               >
                 <span className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" />
-                  Bạn có {pendingMyConfirm.length} Match đang chờ xác nhận trong 48h
+                  Bạn có {pendingMyConfirm.length} Match cần xác nhận trong 48h
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
@@ -145,7 +145,7 @@ export default function DashboardPage() {
         {isAuthenticated && (!hasAnyRequest || !hasAnyMatch) && (
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Bắt đầu nhanh trong 3 bước
+              3 bước để bắt đầu
             </h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <Link
@@ -222,7 +222,7 @@ export default function DashboardPage() {
               {activeRequests.length}
             </p>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
-              Tổng {requests.length} yêu cầu đã tạo
+              Bạn đã tạo {requests.length} yêu cầu
             </p>
           </Link>
 
@@ -242,7 +242,7 @@ export default function DashboardPage() {
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
               {compatibleCount > 0
                 ? `${compatibleCount} tin khớp yêu cầu của bạn`
-                : "Sẵn sàng để bạn Like/Pass"}
+                : "Chờ bạn Like/Pass"}
             </p>
           </Link>
 
@@ -262,7 +262,7 @@ export default function DashboardPage() {
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
               {pendingMyConfirm.length > 0
                 ? `${pendingMyConfirm.length} đang chờ bạn xác nhận`
-                : "Đã ghép đôi hai chiều"}
+                : "Hai bên đã cùng Like"}
             </p>
           </Link>
 
@@ -280,7 +280,7 @@ export default function DashboardPage() {
               {unreadMessagesCount}
             </p>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
-              Trao đổi 1-1 sau khi Match
+              Chat 1-1 sau khi Match
             </p>
           </Link>
         </div>
@@ -303,7 +303,7 @@ export default function DashboardPage() {
             <div className="space-y-3">
               {requests.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                  Bạn chưa có yêu cầu nào. Hãy tạo yêu cầu đầu tiên!
+                  Bạn chưa có yêu cầu nào. Tạo cái đầu tiên đi!
                 </p>
               ) : (
                 requests.slice(0, 3).map((req) => (
@@ -357,7 +357,7 @@ export default function DashboardPage() {
             <div className="space-y-3">
               {activeMatches.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                  Chưa có Match nào. Hãy vào Discover để tìm người đổi lớp!
+                  Chưa có Match nào. Vào Discover tìm người đổi lớp nhé!
                 </p>
               ) : (
                 activeMatches.slice(0, 3).map((m) => (

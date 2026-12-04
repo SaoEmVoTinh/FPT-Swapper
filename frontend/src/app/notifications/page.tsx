@@ -207,13 +207,13 @@ export default function NotificationsPage() {
   const handleEnableBrowserPush = async () => {
     setPrefNotice(null);
     if (typeof window === "undefined" || !("Notification" in window)) {
-      setPrefNotice("Trình duyệt hiện tại không hỗ trợ Web Push.");
+      setPrefNotice("Trình duyệt này không hỗ trợ Web Push.");
       return;
     }
     const perm = await Notification.requestPermission();
     setBrowserPerm(perm);
     if (perm !== "granted") {
-      setPrefNotice("Bạn chưa cấp quyền thông báo cho trình duyệt.");
+      setPrefNotice("Bạn chưa cho phép trình duyệt gửi thông báo.");
       return;
     }
     try {
@@ -241,9 +241,9 @@ export default function NotificationsPage() {
         }
       }
       await updatePref({ notify_push: true });
-      setPrefNotice("Đã bật thông báo trình duyệt / Web Push thành công.");
+      setPrefNotice("Đã bật Web Push.");
     } catch {
-      setPrefNotice("Đã cấp quyền thông báo trình duyệt.");
+      setPrefNotice("Đã cho phép thông báo trên trình duyệt.");
     }
   };
 
@@ -256,7 +256,7 @@ export default function NotificationsPage() {
       );
       if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
         new Notification("FSwapper", {
-          body: "Thông báo thử nghiệm hoạt động bình thường!",
+          body: "Thông báo thử đã gửi được!",
           icon: "/icon-192.png",
         });
       }
@@ -264,7 +264,7 @@ export default function NotificationsPage() {
         `Đã kiểm tra kênh ngoài app (Email SMTP: ${res.email_sent ? "Đã gửi" : "Sẵn sàng khi cấu hình SMTP"} • Push endpoints: ${res.push_targets}).`,
       );
     } catch {
-      setPrefNotice("Không thể gửi kiểm tra thông báo.");
+      setPrefNotice("Không gửi thử được thông báo.");
     }
   };
 
@@ -381,7 +381,7 @@ export default function NotificationsPage() {
         {confirmClearRead && readCount > 0 && (
           <div className="flex flex-col gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-xs dark:border-rose-500/35 dark:bg-rose-500/15 sm:flex-row sm:items-center sm:justify-between">
             <p className="font-medium text-rose-800 dark:text-rose-200">
-              Bạn chắc chắn muốn xóa toàn bộ <strong>{readCount}</strong> thông báo đã đọc? Thao tác này không thể hoàn tác.
+              Xóa hết <strong>{readCount}</strong> thông báo đã đọc? Không hoàn tác được đâu.
             </p>
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -517,7 +517,7 @@ export default function NotificationsPage() {
           {visibleNotifications.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
               {filter === "UNREAD"
-                ? "Bạn đã đọc hết tất cả thông báo."
+                ? "Bạn đọc hết thông báo rồi."
                 : "Chưa có thông báo nào trong mục này."}
             </div>
           ) : (

@@ -125,7 +125,7 @@ function ProfileForm({
       setError(
         err instanceof ApiError
           ? err.message
-          : "Không thể lưu hồ sơ. Vui lòng thử lại.",
+          : "Không lưu được hồ sơ. Thử lại nhé.",
       );
     } finally {
       setSaving(false);
@@ -139,7 +139,7 @@ function ProfileForm({
     >
       {saved && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
-          Đã lưu thay đổi hồ sơ vào hệ thống.
+          Đã lưu hồ sơ.
         </div>
       )}
 
@@ -226,7 +226,7 @@ function ProfileForm({
 
       <div>
         <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-          Giới thiệu ngắn (hiển thị cho đối tác trao đổi lớp)
+          Giới thiệu ngắn (bạn đổi lớp sẽ thấy)
         </label>
         <textarea
           rows={3}
@@ -252,9 +252,9 @@ function ProfileForm({
             Chia sẻ Email &amp; MSSV đầy đủ sau khi Match được xác nhận
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Mặc định thông tin liên hệ ngoài được ẩn và không bắt buộc để sử dụng
-            Chat 1-1. Chỉ khi bạn bật tùy chọn này và hai bên cùng xác nhận đổi lớp,
-            đối tác mới nhìn thấy Email &amp; MSSV của bạn.
+            Mặc định thông tin liên hệ được ẩn, bạn không cần chia sẻ vẫn dùng
+            Chat 1-1 được. Chỉ khi bạn bật mục này và hai bên cùng xác nhận đổi lớp,
+            bạn kia mới thấy Email &amp; MSSV của bạn.
           </p>
         </div>
       </label>
@@ -303,7 +303,7 @@ function AccountIdentityForm({
     const cleanEmail = email.trim().toLowerCase();
     const cleanCode = studentCode.trim().toUpperCase();
     if (!cleanEmail) {
-      setError("Vui lòng nhập Email hợp lệ.");
+      setError("Email chưa hợp lệ.");
       return;
     }
     if (cleanCode.length < 4) {
@@ -320,12 +320,12 @@ function AccountIdentityForm({
         }),
       });
       await onSaved(updated);
-      setSavedMsg("Đã cập nhật thông tin định danh tài khoản.");
+      setSavedMsg("Đã cập nhật Email/Mã sinh viên.");
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Không thể cập nhật Email hoặc Mã sinh viên.",
+          : "Không cập nhật được Email hoặc Mã sinh viên.",
       );
     } finally {
       setSaving(false);
@@ -339,12 +339,12 @@ function AccountIdentityForm({
     >
       <div>
         <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-          Thông tin định danh (Email &amp; Mã sinh viên)
+          Email &amp; Mã sinh viên
         </h2>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {isSuperAdmin
-            ? "Email quản trị viên Super Admin được bảo vệ cố định; bạn có thể cập nhật Mã sinh viên nếu không trùng với tài khoản khác."
-            : "Bạn có thể chỉnh sửa Email và Mã sinh viên nếu cần; hệ thống sẽ kiểm tra không trùng lặp trong cơ sở dữ liệu. Bạn có thể đăng nhập bằng Email hoặc Mã sinh viên."}
+            ? "Email Super Admin được giữ cố định; bạn vẫn đổi được Mã sinh viên nếu không trùng với tài khoản khác."
+            : "Bạn sửa được Email và Mã sinh viên; hệ thống sẽ kiểm tra trùng. Đăng nhập bằng Email hay Mã sinh viên đều được."}
         </p>
       </div>
 
@@ -483,10 +483,10 @@ export default function ProfilePage() {
     try {
       await apiFetch(`/students/me/blocks/${targetId}`, { method: "DELETE" });
       setBlocks((prev) => prev.filter((b) => b.student_id !== targetId));
-      setNotice("Đã bỏ chặn người dùng.");
+      setNotice("Đã bỏ chặn.");
       await refreshWorkspace();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Không thể bỏ chặn.");
+      setErrorMsg(err instanceof ApiError ? err.message : "Không bỏ chặn được.");
     } finally {
       setUnblockingId(null);
     }
@@ -509,7 +509,7 @@ export default function ProfilePage() {
     setNotice("");
     setErrorMsg("");
     if (newPassword !== confirmPassword) {
-      setErrorMsg("Mật khẩu mới và xác nhận mật khẩu không khớp.");
+      setErrorMsg("Mật khẩu mới và mật khẩu nhập lại không khớp.");
       return;
     }
     setChangingPassword(true);
@@ -529,7 +529,7 @@ export default function ProfilePage() {
       setErrorMsg(
         err instanceof ApiError
           ? err.message
-          : "Không thể đổi mật khẩu. Vui lòng thử lại.",
+          : "Không đổi được mật khẩu. Thử lại nhé.",
       );
     } finally {
       setChangingPassword(false);
@@ -549,13 +549,13 @@ export default function ProfilePage() {
       setNotice(
         action === "pause-all"
           ? `Đã tạm dừng ${res.updated_count} tin đăng đang mở.`
-          : `Đã kích hoạt lại ${res.updated_count} tin đăng đang tạm dừng.`,
+          : `Đã bật lại ${res.updated_count} tin đăng đang tạm dừng.`,
       );
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError
           ? err.message
-          : "Không thể cập nhật trạng thái tin đăng.",
+          : "Không cập nhật được trạng thái tin đăng.",
       );
     } finally {
       setBusyActivity(false);
@@ -579,12 +579,12 @@ export default function ProfilePage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setNotice("Đã tải xuống bản sao dữ liệu tài khoản (.json).");
+      setNotice("Đã tải bản sao dữ liệu tài khoản (.json).");
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError
           ? err.message
-          : "Không thể xuất dữ liệu tài khoản.",
+          : "Không xuất được dữ liệu tài khoản.",
       );
     } finally {
       setBusyActivity(false);
@@ -596,7 +596,7 @@ export default function ProfilePage() {
     setNotice("");
     setErrorMsg("");
     if (deleteConfirmText.trim().toUpperCase() !== "XOA TAI KHOAN") {
-      setErrorMsg('Vui lòng gõ chính xác "XOA TAI KHOAN" để xác nhận.');
+      setErrorMsg('Gõ đúng "XOA TAI KHOAN" để xác nhận.');
       return;
     }
     setDeletingAccount(true);
@@ -609,7 +609,7 @@ export default function ProfilePage() {
       router.push("/login");
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể xóa tài khoản.",
+        err instanceof ApiError ? err.message : "Không xóa được tài khoản.",
       );
       setDeletingAccount(false);
     }
@@ -750,8 +750,8 @@ export default function ProfilePage() {
         {!isAuthenticated && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200">
             <span>
-              Bạn đang xem ở chế độ demo. Hãy đăng nhập để lưu thay đổi vào hệ
-              thống, đổi mật khẩu và quản lý tài khoản thật.
+              Bạn đang xem bản demo. Đăng nhập để lưu thay đổi,
+              đổi mật khẩu và quản lý tài khoản thật.
             </span>
             <Link
               href="/login"
@@ -842,7 +842,7 @@ export default function ProfilePage() {
                   Đổi mật khẩu
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Mật khẩu mới tối thiểu 8 ký tự và khác mật khẩu hiện tại.
+                  Mật khẩu mới từ 8 ký tự trở lên và phải khác mật khẩu cũ.
                 </p>
               </div>
 
@@ -916,8 +916,8 @@ export default function ProfilePage() {
                   Quản lý nhanh tin đăng đổi lớp
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Tạm ẩn toàn bộ tin đăng khi bạn đã đổi xong hoặc bận, và bật
-                  lại bất cứ lúc nào.
+                  Ẩn hết tin đăng khi bạn đã đổi xong hoặc đang bận, và bật
+                  lại lúc nào cũng được.
                 </p>
               </div>
 
@@ -973,7 +973,7 @@ export default function ProfilePage() {
                   Danh sách người dùng đã chặn ({blocks.length})
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Người bị chặn sẽ không hiển thị trong Discover và không thể nhắn tin với bạn.
+                  Người bị chặn sẽ không hiện trong Discover và không nhắn tin cho bạn được.
                 </p>
               </div>
               {blocks.length === 0 ? (
@@ -1025,18 +1025,18 @@ export default function ProfilePage() {
                   Xóa tài khoản vĩnh viễn
                 </h2>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                  Tài khoản sẽ chuyển sang trạng thái chờ xóa trong 14 ngày (bạn
-                  có thể đăng nhập lại để khôi phục trước khi hết hạn). Các Match
-                  đang mở sẽ bị hủy để thông báo cho đối tác, và dữ liệu báo cáo
-                  vi phạm (nếu có) sẽ được ẩn danh hóa khi xóa vĩnh viễn.
+                  Tài khoản sẽ ở trạng thái chờ xóa trong 14 ngày (bạn
+                  đăng nhập lại là khôi phục được trước khi hết hạn). Các Match
+                  đang mở sẽ bị hủy và đối tác sẽ được báo, còn dữ liệu báo cáo
+                  vi phạm (nếu có) sẽ được ẩn danh khi xóa hẳn.
                 </p>
               </div>
             </div>
 
             {isSuperAdmin ? (
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                Tài khoản Super Admin chính ({SUPER_ADMIN_EMAIL}) được khóa
-                tính năng tự xóa để bảo vệ toàn hệ thống.
+                Tài khoản Super Admin chính ({SUPER_ADMIN_EMAIL}) bị khóa
+                tính năng tự xóa để bảo vệ hệ thống.
               </div>
             ) : (
               <form onSubmit={handleDeleteOwnAccount} className="space-y-4">

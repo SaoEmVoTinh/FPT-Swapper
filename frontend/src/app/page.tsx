@@ -44,19 +44,19 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-orange-700 shadow-xs dark:border-orange-500/35 dark:bg-slate-900/90 dark:text-orange-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Nền tảng kết nối đổi lớp sinh viên — 5 Cơ sở toàn quốc
+              Web đổi lớp cho sinh viên — 5 cơ sở toàn quốc
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-5xl lg:text-6xl">
               Tìm người đổi lớp{" "}
               <span className="bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
-                nhanh &amp; chuẩn
+                nhanh gọn
               </span>{" "}
-              theo lịch học
+              đúng lịch học
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-              Không còn phải lướt hàng trăm tin nhắn trong group chat. Tạo yêu
-              cầu đổi lớp, quẹt Like các yêu cầu trong campus và nhắn tin trực
-              tiếp ngay khi hai bên Match.
+              Không phải lướt hàng trăm tin nhắn trong group chat nữa. Tạo yêu
+              cầu đổi lớp, Like những tin cùng campus, hai bên cùng Like là nhắn
+              tin được luôn.
             </p>
 
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -64,7 +64,7 @@ export default function LandingPage() {
                 href="/dashboard"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-orange-500/20 hover:bg-orange-600 transition-all sm:w-auto"
               >
-                Vào trải nghiệm ngay
+                Vào dùng thử
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -72,16 +72,16 @@ export default function LandingPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:w-auto"
               >
                 <Flame className="h-4 w-4 text-orange-500" />
-                Mở Discover đổi lớp
+                Vào Discover
               </Link>
             </div>
 
             <div className="mt-10 grid grid-cols-2 gap-3 text-left sm:grid-cols-4">
               {[
                 { value: "5 Cơ sở", label: "HN • ĐN • HCM • QN • CT" },
-                { value: "100+ Môn", label: "Danh mục môn học chuẩn" },
+                { value: "100+ Môn", label: "Có sẵn danh sách môn" },
                 { value: "Match 2 chiều", label: "Cả 2 cùng Like mới ghép" },
-                { value: "Chat 1-1", label: "Thông báo realtime tức thì" },
+                { value: "Chat 1-1", label: "Có thông báo ngay" },
               ].map((stat) => (
                 <div
                   key={stat.value}
@@ -110,7 +110,7 @@ export default function LandingPage() {
               Quy trình đổi lớp 4 bước
             </h2>
             <p className="mt-2 text-slate-600 dark:text-slate-300">
-              Matching hai chiều chính xác — chỉ kết nối khi cả hai cùng đồng ý.
+              Chỉ ghép khi cả hai cùng đồng ý.
             </p>
           </div>
 
@@ -119,25 +119,25 @@ export default function LandingPage() {
               {
                 step: "01",
                 title: "Tạo yêu cầu",
-                desc: "Chọn học kỳ, môn học, lớp hiện tại và lớp mong muốn từ danh mục chuẩn.",
+                desc: "Chọn học kỳ, môn, lớp đang học và lớp muốn chuyển sang.",
                 icon: ArrowLeftRight,
               },
               {
                 step: "02",
                 title: "Discover & Swipe",
-                desc: "Xem các yêu cầu tương thích ngược chiều và chọn Like hoặc Pass.",
+                desc: "Xem những tin hợp với lớp của bạn rồi Like hoặc Pass.",
                 icon: Flame,
               },
               {
                 step: "03",
                 title: "Mutual Like → Match",
-                desc: "Khi cả hai cùng Like, hệ thống tạo đúng một Match an toàn.",
+                desc: "Cả hai cùng Like thì hệ thống tạo một Match.",
                 icon: CheckCircle2,
               },
               {
                 step: "04",
                 title: "Chat & Xác nhận",
-                desc: "Nhắn tin thống nhất, xác nhận đổi lớp và làm thủ tục chính thức với trường.",
+                desc: "Nhắn tin chốt lịch, xác nhận đổi, rồi làm thủ tục với trường.",
                 icon: MessageSquare,
               },
             ].map((item) => {
@@ -174,11 +174,11 @@ export default function LandingPage() {
           <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 sm:text-3xl">
-                Định hướng hệ sinh thái kết nối sinh viên
+                Định hướng phát triển
               </h2>
               <p className="mt-2 text-slate-600 dark:text-slate-300">
-                FSwapper là mảnh ghép đầu tiên, dùng chung hồ sơ và hệ thống
-                chat cho toàn nền tảng.
+                FSwapper là phần đầu tiên, dùng chung hồ sơ và hệ thống
+                chat với các phần sau.
               </p>
             </div>
           </div>
@@ -186,40 +186,40 @@ export default function LandingPage() {
           <div className="grid gap-6 md:grid-cols-3">
             <div className="rounded-2xl border-2 border-orange-500 bg-orange-50/30 p-6 dark:bg-orange-500/10">
               <span className="inline-block rounded-full bg-orange-500 px-3 py-1 text-xs font-semibold text-white">
-                MVP Hiện tại
+                Hiện tại
               </span>
               <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">
                 FSwapper
               </h3>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                Tìm người đổi lớp tương thích hai chiều, chat 1-1 và xác nhận
-                trao đổi.
+                Ghép đổi lớp hai chiều, chat 1-1 và xác nhận
+                đổi lớp.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                Giai đoạn tiếp theo
+                Tiếp theo
               </span>
               <h3 className="mt-4 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-100">
                 <Users className="h-5 w-5 text-slate-400" />
                 StudyBuddy
               </h3>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                Tìm bạn học cùng môn, cùng lịch rảnh và mục tiêu học tập.
+                Tìm bạn học cùng môn, cùng giờ rảnh.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <span className="inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                Mở rộng
+                Sau nữa
               </span>
               <h3 className="mt-4 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-100">
                 <ShieldAlert className="h-5 w-5 text-slate-400" />
                 TeamFinder
               </h3>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                Tìm thành viên cho đồ án, SWP391 hoặc các cuộc thi học thuật.
+                Tìm người làm chung đồ án, SWP391 hoặc đi thi.
               </p>
             </div>
           </div>

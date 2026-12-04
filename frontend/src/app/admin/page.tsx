@@ -283,7 +283,7 @@ export default function AdminPage() {
         setErrorMsg(
           err instanceof ApiError
             ? err.message
-            : "Không thể tải dữ liệu quản trị.",
+            : "Không tải được dữ liệu quản trị.",
         );
       });
     return () => {
@@ -309,7 +309,7 @@ export default function AdminPage() {
       setErrorMsg(
         err instanceof ApiError
           ? err.message
-          : "Không thể tải lại dữ liệu quản trị.",
+          : "Không tải lại được dữ liệu quản trị.",
       );
     } finally {
       setLoading(false);
@@ -319,7 +319,7 @@ export default function AdminPage() {
   async function handleCreateUser(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedCampusId) {
-      setErrorMsg("Vui lòng chọn cơ sở học tập.");
+      setErrorMsg("Bạn chưa chọn cơ sở.");
       return;
     }
     setCreatingUser(true);
@@ -350,7 +350,7 @@ export default function AdminPage() {
       await refreshAll();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể tạo tài khoản.",
+        err instanceof ApiError ? err.message : "Không tạo được tài khoản.",
       );
     } finally {
       setCreatingUser(false);
@@ -378,7 +378,7 @@ export default function AdminPage() {
       setErrorMsg(
         err instanceof ApiError
           ? err.message
-          : "Không thể cập nhật trạng thái tài khoản.",
+          : "Không cập nhật được trạng thái tài khoản.",
       );
     } finally {
       setBusyUserId(null);
@@ -404,7 +404,7 @@ export default function AdminPage() {
       await refreshAll();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể đặt lại mật khẩu.",
+        err instanceof ApiError ? err.message : "Không đặt lại được mật khẩu.",
       );
     } finally {
       setBusyUserId(null);
@@ -420,11 +420,11 @@ export default function AdminPage() {
         method: "PATCH",
         body: JSON.stringify({ role: nextRole }),
       });
-      setFlashMsg(`Đã cập nhật vai trò của ${target.email} thành ${nextRole}.`);
+      setFlashMsg(`Đã đổi vai trò của ${target.email} thành ${nextRole}.`);
       await refreshAll();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể cập nhật vai trò.",
+        err instanceof ApiError ? err.message : "Không đổi được vai trò.",
       );
     } finally {
       setBusyUserId(null);
@@ -444,7 +444,7 @@ export default function AdminPage() {
       setTotpCode("");
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể khởi tạo 2FA.",
+        err instanceof ApiError ? err.message : "Không khởi tạo được 2FA.",
       );
     } finally {
       setBusy2FA(false);
@@ -464,10 +464,10 @@ export default function AdminPage() {
       setTotpEnabled(true);
       setTotpSetup(null);
       setTotpCode("");
-      setFlashMsg("Đã bật xác thực 2FA cho tài khoản quản trị.");
+      setFlashMsg("Đã bật 2FA cho tài khoản quản trị.");
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Mã OTP không hợp lệ.",
+        err instanceof ApiError ? err.message : "Mã OTP không đúng.",
       );
     } finally {
       setBusy2FA(false);
@@ -490,10 +490,10 @@ export default function AdminPage() {
       setTotpEnabled(false);
       setDisablePassword("");
       setTotpCode("");
-      setFlashMsg("Đã tắt xác thực 2FA.");
+      setFlashMsg("Đã tắt 2FA.");
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể tắt 2FA.",
+        err instanceof ApiError ? err.message : "Không tắt được 2FA.",
       );
     } finally {
       setBusy2FA(false);
@@ -509,11 +509,11 @@ export default function AdminPage() {
         method: "DELETE",
       });
       setConfirmDeleteUserId(null);
-      setFlashMsg(`Đã xóa tài khoản ${target.email} và dữ liệu liên quan.`);
+      setFlashMsg(`Đã xóa tài khoản ${target.email} cùng dữ liệu liên quan.`);
       await refreshAll();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể xóa tài khoản.",
+        err instanceof ApiError ? err.message : "Không xóa được tài khoản.",
       );
     } finally {
       setBusyUserId(null);
@@ -530,7 +530,7 @@ export default function AdminPage() {
       await refreshAll();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể xóa tin đăng.",
+        err instanceof ApiError ? err.message : "Không xóa được tin đăng.",
       );
     } finally {
       setBusyRequestId(null);
@@ -551,14 +551,14 @@ export default function AdminPage() {
           credits: Number(courseCredits) || 3,
         }),
       });
-      setFlashMsg(`Đã thêm môn học ${courseCode.trim().toUpperCase()}.`);
+      setFlashMsg(`Đã thêm môn ${courseCode.trim().toUpperCase()}.`);
       setCourseCode("");
       setCourseName("");
       setCourseCredits(3);
       await Promise.all([refreshWorkspace(), refreshAll()]);
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể thêm môn học.",
+        err instanceof ApiError ? err.message : "Không thêm được môn học.",
       );
     } finally {
       setCreatingCourse(false);
@@ -592,7 +592,7 @@ export default function AdminPage() {
       await refreshAll();
     } catch (err) {
       setErrorMsg(
-        err instanceof ApiError ? err.message : "Không thể xử lý báo cáo.",
+        err instanceof ApiError ? err.message : "Không xử lý được báo cáo.",
       );
     } finally {
       setBusyReportId(null);
@@ -617,11 +617,11 @@ export default function AdminPage() {
       );
       setSelectedUserIds([]);
       setFlashMsg(
-        `Đã cập nhật hàng loạt ${res.updated} tài khoản (bỏ qua ${res.skipped}).`,
+        `Đã cập nhật ${res.updated} tài khoản (bỏ qua ${res.skipped}).`,
       );
       await refreshAll();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Thao tác hàng loạt thất bại.");
+      setErrorMsg(err instanceof ApiError ? err.message : "Thao tác hàng loạt bị lỗi.");
     }
   }
 
@@ -635,10 +635,10 @@ export default function AdminPage() {
         body: JSON.stringify({ request_ids: selectedRequestIds }),
       });
       setSelectedRequestIds([]);
-      setFlashMsg(`Đã xóa hàng loạt ${res.deleted} tin đăng.`);
+      setFlashMsg(`Đã xóa ${res.deleted} tin đăng.`);
       await refreshAll();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Không thể xóa hàng loạt.");
+      setErrorMsg(err instanceof ApiError ? err.message : "Không xóa hàng loạt được.");
     }
   }
 
@@ -658,7 +658,7 @@ export default function AdminPage() {
       setFlashMsg("Đã cập nhật thông tin môn học.");
       await Promise.all([refreshWorkspace(), refreshAll()]);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Không thể sửa môn học.");
+      setErrorMsg(err instanceof ApiError ? err.message : "Không sửa được môn học.");
     }
   }
 
@@ -670,7 +670,7 @@ export default function AdminPage() {
       setFlashMsg(`Đã xóa môn học ${code}.`);
       await Promise.all([refreshWorkspace(), refreshAll()]);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Không thể xóa môn học.");
+      setErrorMsg(err instanceof ApiError ? err.message : "Không xóa được môn học.");
     }
   }
 
@@ -704,7 +704,7 @@ export default function AdminPage() {
         );
         await Promise.all([refreshWorkspace(), refreshAll()]);
       } catch (err) {
-        setErrorMsg(err instanceof ApiError ? err.message : "Import TKB thất bại.");
+        setErrorMsg(err instanceof ApiError ? err.message : "Import TKB bị lỗi.");
       } finally {
         setImportingTkb(false);
       }
@@ -743,10 +743,10 @@ export default function AdminPage() {
       });
       setBroadcastTitle("");
       setBroadcastBody("");
-      setFlashMsg(`Đã gửi thông báo toàn hệ thống tới ${res.sent_count} tài khoản.`);
+      setFlashMsg(`Đã gửi thông báo tới ${res.sent_count} tài khoản.`);
       await refreshAll();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : "Không thể gửi thông báo.");
+      setErrorMsg(err instanceof ApiError ? err.message : "Không gửi được thông báo.");
     } finally {
       setSendingBroadcast(false);
     }
@@ -774,7 +774,7 @@ export default function AdminPage() {
             <ShieldAlert className="h-7 w-7" />
           </div>
           <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-slate-100">
-            Không có quyền truy cập trang Quản trị
+            Bạn không có quyền vào trang Quản trị
           </h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             Trang Admin chỉ dành cho các tài khoản quản trị (SUPER_ADMIN, ADMIN,
@@ -856,7 +856,7 @@ export default function AdminPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Trung tâm Quản trị FSwapper
+                Quản trị FSwapper
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Vai trò:{" "}
@@ -2170,7 +2170,7 @@ export default function AdminPage() {
 
                       <div className="min-w-0 flex-1 space-y-3">
                         <p className="text-xs text-slate-700 dark:text-slate-300">
-                          Mở ứng dụng Authenticator trên điện thoại và quét mã QR bên cạnh, hoặc nhập thủ công khóa bí mật dưới đây:
+                          Mở app Authenticator trên điện thoại rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
                         </p>
                         <div className="flex items-center gap-2">
                           <p className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">

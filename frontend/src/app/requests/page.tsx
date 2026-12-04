@@ -198,7 +198,7 @@ export default function MyRequestsPage() {
           setTimetableError(
             isEn
               ? "Could not load your weekly timetable. Please try again."
-              : "Không thể tải thời khóa biểu tuần. Vui lòng thử lại.",
+              : "Không tải được thời khóa biểu tuần. Thử lại nhé.",
           );
         }
       })
@@ -331,7 +331,7 @@ export default function MyRequestsPage() {
       setEditError(
         isEn
           ? "Expiration date cannot be in the past."
-          : "Thời hạn không thể là ngày trong quá khứ.",
+          : "Thời hạn không được ở trong quá khứ.",
       );
       return;
     }
@@ -347,7 +347,7 @@ export default function MyRequestsPage() {
       setEditError(
         isEn
           ? "Could not save changes. Please try again."
-          : "Không thể lưu thay đổi. Vui lòng thử lại.",
+          : "Không lưu được thay đổi. Thử lại nhé.",
       );
     } finally {
       setBusyRequestId(null);
@@ -377,7 +377,7 @@ export default function MyRequestsPage() {
             <p className="text-sm text-orange-900 dark:text-orange-200">
               {isEn
                 ? "You are in guest preview mode. Requests created here are temporary and won't be saved after reload."
-                : "Bạn đang ở chế độ xem thử (Khách). Yêu cầu tạo tại đây chỉ lưu tạm và sẽ mất khi tải lại trang."}
+                : "Bạn đang xem thử (Khách). Yêu cầu tạo ở đây chỉ lưu tạm, tải lại trang là mất."}
             </p>
             <div className="flex shrink-0 gap-2">
               <Link
@@ -421,7 +421,7 @@ export default function MyRequestsPage() {
                 </>
               ) : (
                 <>
-                  Đã tạo yêu cầu đổi lớp môn <strong>{createdBanner.courseCode}</strong> thành công!
+                  Đã tạo yêu cầu đổi lớp môn <strong>{createdBanner.courseCode}</strong>!
                 </>
               )}
             </span>
@@ -431,7 +431,7 @@ export default function MyRequestsPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 <Flame className="h-3.5 w-3.5" />
-                {isEn ? "Find partners now" : "Tìm đối tác ngay"}
+                {isEn ? "Find partners now" : "Tìm người đổi"}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <button
@@ -456,7 +456,7 @@ export default function MyRequestsPage() {
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {isEn
                 ? "Create new swap requests and manage their status in one place"
-                : "Tạo yêu cầu mới và quản lý trạng thái các yêu cầu đổi lớp của bạn trên cùng một trang"}
+                : "Tạo và quản lý các yêu cầu đổi lớp của bạn ở một chỗ"}
             </p>
           </div>
 
@@ -521,7 +521,7 @@ export default function MyRequestsPage() {
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   {isEn
                     ? "Your current weekly timetable"
-                    : "Thời khóa biểu tuần hiện tại của bạn"}
+                    : "TKB tuần này của bạn"}
                 </h2>
                 {!isAuthenticated && (
                   <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
@@ -532,7 +532,7 @@ export default function MyRequestsPage() {
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 {isEn
                   ? "Room & lecturer details are confirmed on FAP after the swap"
-                  : "Phòng học & giảng viên sẽ hiện đầy đủ trên web trường (FAP) sau khi đổi thành công"}
+                  : "Phòng học và giảng viên sẽ hiện trên FAP sau khi đổi xong"}
               </span>
             </div>
 
@@ -549,7 +549,7 @@ export default function MyRequestsPage() {
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isEn
                   ? "No detailed class schedules found yet. Add a request with study days & time slot to see it here."
-                  : "Chưa có dữ liệu lịch học chi tiết cho các lớp hiện tại. Hãy tạo yêu cầu kèm ngày học và slot để hiển thị tại đây."}
+                  : "Chưa có lịch học chi tiết cho các lớp hiện tại. Tạo yêu cầu kèm ngày học và slot thì lịch sẽ hiện ở đây."}
               </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -915,7 +915,7 @@ export default function MyRequestsPage() {
                           </>
                         ) : (
                           <>
-                            Bạn chắc chắn muốn hủy yêu cầu đổi lớp <strong>{req.courseCode}</strong>? Thao tác này không thể hoàn tác.
+                            Hủy yêu cầu đổi lớp <strong>{req.courseCode}</strong>? Không hoàn tác được đâu.
                           </>
                         )}
                       </p>
@@ -999,7 +999,7 @@ export default function MyRequestsPage() {
                             placeholder={
                               isEn
                                 ? "Add or update your note..."
-                                : "Thêm hoặc cập nhật ghi chú..."
+                                : "Thêm hoặc sửa ghi chú..."
                             }
                             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                           />
