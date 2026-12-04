@@ -15,8 +15,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { campuses, setAuthenticatedUser } = useAppState();
   const [fullName, setFullName] = useState("");
-  const [studentCode, setStudentCode] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [campusId, setCampusId] = useState("");
   const [major, setMajor] = useState("Kỹ thuật phần mềm");
   const [className, setClassName] = useState("");
@@ -34,19 +33,25 @@ export default function RegisterPage() {
 
   const handleReviewStep = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanUsername = username.trim().toLowerCase();
     if (
       !fullName.trim() ||
-      !studentCode.trim() ||
-      !email.trim() ||
+      !cleanUsername ||
       className.trim().length < 2 ||
       password.length < 8
     ) {
-      setError("Điền đủ thông tin (cả Lớp) và đặt mật khẩu từ 8 ký tự.");
+      setError("Điền đủ thông tin (cả Lớp) và đặt mật khẩu từ 8 ký tự nhé.");
+      return;
+    }
+    if (!/^[a-z0-9._-]{3,32}$/.test(cleanUsername)) {
+      setError(
+        "Tên đăng nhập dài 3–32 ký tự, chỉ gồm chữ không dấu, số và dấu chấm (.), gạch dưới (_), gạch ngang (-).",
+      );
       return;
     }
     if (!agreePrivacyTerms) {
       setError(
-        "Bạn cần đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15) & Điều khoản sử dụng.",
+        "Bạn cần đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân & Điều khoản sử dụng.",
       );
       return;
     }
@@ -62,8 +67,7 @@ export default function RegisterPage() {
         method: "POST",
         body: JSON.stringify({
           full_name: fullName.trim(),
-          student_code: studentCode.trim().toUpperCase(),
-          email: email.trim().toLowerCase(),
+          username: username.trim().toLowerCase(),
           campus_id: selectedCampusId,
           major: major.trim(),
           class_name: className.trim().toUpperCase(),
@@ -123,45 +127,34 @@ export default function RegisterPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Họ và tên
+                  Họ và tên (tên hiển thị)
                 </label>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Trịnh Trần Phương T"
+                  placeholder="Nguyễn Minh Quân"
                   disabled={submitting}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
                 />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Mã sinh viên
+                  Tên đăng nhập
                 </label>
                 <input
                   type="text"
-                  value={studentCode}
-                  autoCapitalize="characters"
-                  onChange={(e) => setStudentCode(e.target.value.toUpperCase())}
-                  placeholder="DE120497"
+                  value={username}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  onChange={(e) =>
+                    setUsername(e.target.value.toLowerCase().replace(/\s+/g, ""))
+                  }
+                  placeholder="minhquan2k5"
                   disabled={submitting}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm lowercase placeholder:normal-case outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
                 />
               </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@gmail.com hoặc email sinh viên"
-                disabled={submitting}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
-              />
             </div>
 
             <div>
@@ -275,7 +268,7 @@ export default function RegisterPage() {
                 Xem lại thông tin trước khi tạo tài khoản
               </p>
               <p className="mt-1">
-                <strong>Email</strong> và <strong>Mã sinh viên</strong> dùng để đăng nhập và nhận diện tài khoản. Kiểm tra kỹ thông tin bên dưới trước khi tạo nhé.
+                <strong>Tên đăng nhập</strong> dùng để vào tài khoản về sau (không cần email hay MSSV). Nhớ lưu lại tên đăng nhập và mật khẩu của bạn nhé.
               </p>
             </div>
 
@@ -285,14 +278,10 @@ export default function RegisterPage() {
                 <span className="font-semibold text-slate-900 dark:text-slate-100">{fullName.trim()}</span>
               </div>
               <div className="flex justify-between gap-3 border-b border-slate-200/70 pb-2 dark:border-slate-700">
-                <span className="text-slate-500 dark:text-slate-400">Mã sinh viên</span>
-                <span className="font-bold uppercase text-orange-600 dark:text-orange-400">
-                  {studentCode.trim().toUpperCase()}
+                <span className="text-slate-500 dark:text-slate-400">Tên đăng nhập</span>
+                <span className="font-bold text-orange-600 dark:text-orange-400">
+                  @{username.trim().toLowerCase()}
                 </span>
-              </div>
-              <div className="flex justify-between gap-3 border-b border-slate-200/70 pb-2 dark:border-slate-700">
-                <span className="text-slate-500 dark:text-slate-400">Email</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">{email.trim().toLowerCase()}</span>
               </div>
               <div className="flex justify-between gap-3 border-b border-slate-200/70 pb-2 dark:border-slate-700">
                 <span className="text-slate-500 dark:text-slate-400">Campus</span>

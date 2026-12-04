@@ -208,7 +208,7 @@ class StudentService:
         if clean_email is None and clean_code is None:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Vui lòng nhập Email hoặc Mã sinh viên cần cập nhật.",
+                detail="Bạn nhập tên đăng nhập mới để cập nhật nhé.",
             )
 
         if (
@@ -218,7 +218,7 @@ class StudentService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Tài khoản Super Admin không thể thay đổi Email quản trị.",
+                detail="Tài khoản Super Admin không đổi được tên đăng nhập.",
             )
 
         old_email = student.email
@@ -231,17 +231,23 @@ class StudentService:
             ):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Email này không khả dụng để sử dụng.",
+                    detail="Tên đăng nhập này không dùng được.",
                 )
             taken_email = (
                 self.db.query(Student.id)
-                .filter(func.lower(Student.email) == clean_email, Student.id != student.id)
+                .filter(
+                    or_(
+                        func.lower(Student.email) == clean_email,
+                        func.lower(Student.student_code) == clean_email,
+                    ),
+                    Student.id != student.id,
+                )
                 .first()
             )
             if taken_email is not None:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Email này đã được tài khoản khác sử dụng.",
+                    detail="Tên đăng nhập này đã có người dùng rồi.",
                 )
             student.email = clean_email
 
@@ -718,22 +724,9 @@ class StudentService:
             )
 
         conv = find_match_conversation(self.db, latest_match.id) if latest_match else None
-        is_match_revealed = bool(
-            latest_match and latest_match.status in (MatchStatus.CONFIRMED, MatchStatus.COMPLETED)
-        )
-
-        reveal_email = is_self or bool(
-            is_match_revealed
-            and (profile.share_contact_after_match or profile.share_email_after_match)
-        )
-        reveal_code = is_self or bool(
-            is_match_revealed
-            and (profile.share_contact_after_match or profile.share_student_code_after_match)
-        )
 
         campus = self.db.get(Campus, target.campus_id) if target.campus_id else None
-        code = target.student_code or ""
-        masked = f"{code[:4]}****" if code else "****"
+        masked = "****"
 
         active_reqs = (
             self.db.query(MatchingRequest)
@@ -806,8 +799,8 @@ class StudentService:
             student_id=target.id,
             full_name=profile.full_name,
             student_code_masked=masked,
-            student_code=target.student_code if reveal_code else None,
-            email=target.email if reveal_email else None,
+            student_code=None,
+            email=target.email if is_self else None,
             campus_id=target.campus_id,
             campus_name=campus.name if campus else None,
             major=profile.major,

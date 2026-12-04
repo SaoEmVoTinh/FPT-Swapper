@@ -85,7 +85,7 @@ export default function DashboardPage() {
               </h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {isAuthenticated
-                  ? `Mã sinh viên ${student.studentCode} • Sẵn sàng tìm người đổi lớp`
+                  ? `${student.email.includes("@") ? student.email : `@${student.email}`} • Sẵn sàng tìm người đổi lớp`
                   : "Đang xem thử • Đăng nhập để lưu và ghép lớp"}
               </p>
             </div>

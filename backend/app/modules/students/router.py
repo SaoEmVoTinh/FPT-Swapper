@@ -101,7 +101,7 @@ def update_my_account_identity(
 ) -> AccountSummaryResponse:
     return StudentService(db).update_account_identity(
         student=student,
-        email=payload.email,
+        email=payload.username or payload.email,
         student_code=payload.student_code,
     )
 

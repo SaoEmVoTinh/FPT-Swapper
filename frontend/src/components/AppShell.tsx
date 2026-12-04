@@ -212,6 +212,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push("/login");
   };
 
+  const displayHandle =
+    isAuthenticated && student.email
+      ? student.email.includes("@")
+        ? student.email
+        : `@${student.email}`
+      : "Khách";
+
   const isSuperAdmin =
     isAuthenticated &&
     (["SUPER_ADMIN", "ADMIN", "MODERATOR"].includes(student.role) ||
@@ -325,7 +332,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {student.fullName}
                 </p>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                  {student.studentCode} • {student.campusName}
+                  {displayHandle} • {student.campusName}
                 </p>
               </div>
             </Link>
@@ -459,7 +466,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {student.fullName}
                   </p>
                   <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                    {student.studentCode}
+                    {displayHandle}
                   </p>
                 </div>
               </Link>

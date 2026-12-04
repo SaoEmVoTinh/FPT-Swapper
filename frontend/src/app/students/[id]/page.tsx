@@ -15,11 +15,9 @@ import {
   GraduationCap,
   IdCard,
   Loader2,
-  Mail,
   MapPin,
   MessageSquare,
   Pencil,
-  ShieldCheck,
   Sparkles,
   Star,
   UserCheck,
@@ -323,9 +321,6 @@ function StudentPublicProfileContent() {
                         <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-2xl">
                           {profile.full_name}
                         </h1>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {profile.student_code || profile.student_code_masked}
-                        </span>
                         {profile.match_status && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
                             <Sparkles className="h-3 w-3" />
@@ -536,26 +531,6 @@ function StudentPublicProfileContent() {
                         </span>
                       </div>
                     </div>
-
-                    {(profile.email || profile.student_code) && (
-                      <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
-                        <p className="flex items-center gap-1.5 font-bold">
-                          <ShieldCheck className="h-3.5 w-3.5" />
-                          {isEn ? "Shared contact info" : "Thông tin liên hệ đã chia sẻ"}
-                        </p>
-                        {profile.student_code && (
-                          <p>
-                            MSSV: <strong>{profile.student_code}</strong>
-                          </p>
-                        )}
-                        {profile.email && (
-                          <p className="flex items-center gap-1 break-all">
-                            <Mail className="h-3.5 w-3.5 shrink-0" />
-                            <span>{profile.email}</span>
-                          </p>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </aside>
 
@@ -793,14 +768,6 @@ function StudentPublicProfileContent() {
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                       {profile.full_name}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/50">
-                    <p className="text-xs font-semibold text-slate-400">
-                      {isEn ? "Student Code" : "Mã số sinh viên"}
-                    </p>
-                    <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
-                      {profile.student_code || profile.student_code_masked}
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/50">

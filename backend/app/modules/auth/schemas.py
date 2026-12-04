@@ -1,11 +1,15 @@
+import re
 import uuid
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+_HANDLE_RE = re.compile(r"^[a-z0-9._@-]{3,255}$")
 
 
 class RegisterRequest(BaseModel):
-    email: EmailStr
-    student_code: str = Field(min_length=4, max_length=32)
+    username: str | None = Field(default=None, min_length=3, max_length=64)
+    email: str | None = Field(default=None, min_length=3, max_length=255)
+    student_code: str | None = Field(default=None, max_length=32)
     full_name: str = Field(min_length=2, max_length=120)
     major: str = Field(min_length=2, max_length=120)
     class_name: str | None = Field(default=None, max_length=32)
@@ -18,19 +22,25 @@ class RegisterRequest(BaseModel):
     def must_agree_privacy_terms(cls, v: bool) -> bool:
         if not v:
             raise ValueError(
-                "Bạn cần xác nhận đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân (Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP) và Điều khoản sử dụng."
+                "Bạn cần đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân và Điều khoản sử dụng."
             )
         return v
 
-    @field_validator("email")
-    @classmethod
-    def normalize_email(cls, v: str) -> str:
-        return v.strip().lower()
-
-    @field_validator("student_code")
-    @classmethod
-    def uppercase_code(cls, v: str) -> str:
-        return v.strip().upper()
+    @model_validator(mode="after")
+    def resolve_login_handle(self) -> "RegisterRequest":
+        raw = (self.username or self.email or "").strip().lower()
+        if not raw or len(raw) < 3:
+            raise ValueError("Tên đăng nhập phải có ít nhất 3 ký tự.")
+        if not _HANDLE_RE.match(raw):
+            raise ValueError(
+                "Tên đăng nhập chỉ gồm chữ không dấu, số và dấu chấm (.), gạch dưới (_), gạch ngang (-)."
+            )
+        self.email = raw
+        self.username = raw
+        if self.student_code is not None:
+            cleaned_code = self.student_code.strip().upper()
+            self.student_code = cleaned_code or None
+        return self
 
     @field_validator("class_name")
     @classmethod
@@ -46,15 +56,35 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=2, max_length=255)
+    username: str | None = Field(default=None, max_length=255)
+    email: str | None = Field(default=None, max_length=255)
     password: str = Field(min_length=1, max_length=128)
     totp_code: str | None = Field(default=None, max_length=12)
+
+    @model_validator(mode="after")
+    def ensure_identifier(self) -> "LoginRequest":
+        ident = (self.username or self.email or "").strip()
+        if len(ident) < 2:
+            raise ValueError("Nhập tên đăng nhập của bạn.")
+        self.email = ident
+        self.username = ident
+        return self
 
 
 class RestoreAccountRequest(BaseModel):
-    email: str = Field(min_length=2, max_length=255)
+    username: str | None = Field(default=None, max_length=255)
+    email: str | None = Field(default=None, max_length=255)
     password: str = Field(min_length=1, max_length=128)
     totp_code: str | None = Field(default=None, max_length=12)
+
+    @model_validator(mode="after")
+    def ensure_identifier(self) -> "RestoreAccountRequest":
+        ident = (self.username or self.email or "").strip()
+        if len(ident) < 2:
+            raise ValueError("Nhập tên đăng nhập của bạn.")
+        self.email = ident
+        self.username = ident
+        return self
 
 
 class TwoFactorStatusResponse(BaseModel):

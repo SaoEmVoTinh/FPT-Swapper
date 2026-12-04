@@ -66,7 +66,7 @@ def dispatch_out_of_app(
     wants_push = bool(profile.notify_push) if profile else True
 
     email_sent = False
-    if wants_email and student.email:
+    if wants_email and student.email and "@" in student.email:
         email_sent = _send_smtp_email(student.email, title, body)
 
     push_targets = 0

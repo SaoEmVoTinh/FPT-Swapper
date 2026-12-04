@@ -68,10 +68,22 @@ class AuthService:
     def get_by_id(self, student_id: uuid.UUID) -> Student | None:
         return self.db.get(Student, student_id)
 
+    def _generate_unique_code(self) -> str:
+        for _ in range(10):
+            candidate = f"FS{uuid.uuid4().hex[:8].upper()}"
+            exists = (
+                self.db.query(Student.id)
+                .filter(Student.student_code == candidate)
+                .first()
+            )
+            if not exists:
+                return candidate
+        return f"FS{uuid.uuid4().hex[:12].upper()}"
+
     def register(
         self,
         email: str,
-        student_code: str,
+        student_code: str | None,
         full_name: str,
         major: str,
         campus_id: uuid.UUID | str,
@@ -82,31 +94,41 @@ class AuthService:
         if campus is None:
             raise ValueError("Campus không tồn tại.")
 
-        if self.get_by_email(email):
-            raise ValueError("Email này đã được đăng ký.")
-
-        existing_code = (
-            self.db.query(Student)
-            .filter(Student.student_code == student_code.upper())
+        handle = email.strip().lower()
+        if self.get_by_email(handle) or (
+            self.db.query(Student.id)
+            .filter(func.lower(Student.student_code) == handle)
             .first()
-        )
-        if existing_code:
-            raise ValueError("Mã sinh viên này đã được đăng ký.")
+            is not None
+        ):
+            raise ValueError("Tên đăng nhập này đã được sử dụng.")
+
+        final_code = student_code.strip().upper() if student_code and student_code.strip() else None
+        if final_code:
+            existing_code = (
+                self.db.query(Student)
+                .filter(Student.student_code == final_code)
+                .first()
+            )
+            if existing_code:
+                raise ValueError("Mã định danh này đã được đăng ký.")
+        else:
+            final_code = self._generate_unique_code()
 
         role = (
             UserRole.SUPER_ADMIN
-            if email.strip().lower() == settings.ADMIN_EMAIL.lower()
+            if handle == settings.ADMIN_EMAIL.lower()
             else UserRole.STUDENT
         )
         student = Student(
-            email=email.lower(),
-            student_code=student_code.upper(),
+            email=handle,
+            student_code=final_code,
             password_hash=hash_password(password),
             role=role,
             status=AccountStatus.ACTIVE,
             campus_id=campus.id,
             consent_accepted_at=_utcnow(),
-            consent_version="2026-L91-ND356-v1",
+            consent_version="2026-L91-ND356-v2",
         )
         self.db.add(student)
         self.db.flush()

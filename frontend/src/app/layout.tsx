@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    url: "/",
+    url: "https://fswapper.vercel.app/",
     title: "FSwapper — Tìm người đổi lớp",
     description:
       "Tìm bạn cùng đổi lớp: ghép hai chiều, đổi vòng 3 bên, chat trực tiếp.",
@@ -59,6 +59,9 @@ export const metadata: Metadata = {
       "Tìm bạn cùng đổi lớp, chỉ ghép khi cả hai cùng đồng ý.",
     images: ["/og-image.png"],
   },
+  ...(process.env.NEXT_PUBLIC_FB_APP_ID
+    ? { facebook: { appId: process.env.NEXT_PUBLIC_FB_APP_ID } }
+    : {}),
 };
 
 export const viewport: Viewport = {

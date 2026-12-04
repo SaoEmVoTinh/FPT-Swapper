@@ -472,10 +472,8 @@ def match_view(db: Session, match: Match, viewer_id: uuid.UUID) -> MatchResponse
         partner_confirmed=partner_confirmed,
         conversation_id=conversation.id if conversation else None,
         confirm_deadline_at=match.confirm_deadline_at,
-        partner_email=(partner_student.email if reveal_email and partner_student else None),
-        partner_student_code=(
-            partner_student.student_code if reveal_student_code and partner_student else None
-        ),
+        partner_email=None,
+        partner_student_code=None,
         partner_trust_score=float(partner_profile.trust_score) if partner_profile else 5.0,
         partner_completed_swaps=int(partner_profile.completed_swaps_count) if partner_profile else 0,
         partner_no_shows=int(partner_profile.no_show_count) if partner_profile else 0,
@@ -659,12 +657,8 @@ def match_views_bulk(
                 partner_confirmed=partner_confirmed,
                 conversation_id=conversation.id if conversation else None,
                 confirm_deadline_at=match.confirm_deadline_at,
-                partner_email=(
-                    partner_student.email if reveal_contact and partner_student else None
-                ),
-                partner_student_code=(
-                    partner_student.student_code if reveal_contact and partner_student else None
-                ),
+                partner_email=None,
+                partner_student_code=None,
                 partner_trust_score=float(partner_profile.trust_score) if partner_profile else 5.0,
                 partner_completed_swaps=(
                     int(partner_profile.completed_swaps_count) if partner_profile else 0

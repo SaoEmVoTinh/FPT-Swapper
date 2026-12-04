@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronUp,
   Loader2,
-  Mail,
   MessageSquare,
   RefreshCw,
   Search,
@@ -440,26 +439,6 @@ export default function MatchesPage() {
                         <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                           {m.scheduleConflictWarning}
-                        </div>
-                      )}
-                      {(m.status === "CONFIRMED" || m.status === "COMPLETED") && (
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                          {m.partnerEmail || m.partnerStudentCode ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
-                              <Mail className="h-3.5 w-3.5" />
-                              Liên hệ:
-                              {m.partnerEmail ? ` ${m.partnerEmail}` : ""}
-                              {m.partnerStudentCode
-                                ? m.partnerEmail
-                                  ? ` (${m.partnerStudentCode})`
-                                  : ` MSSV: ${m.partnerStudentCode}`
-                                : ""}
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 dark:text-slate-500">
-                              Email &amp; MSSV đang ẩn vì bạn kia cài riêng tư (vẫn chat 1-1 bình thường).
-                            </span>
-                          )}
                         </div>
                       )}
                     </div>

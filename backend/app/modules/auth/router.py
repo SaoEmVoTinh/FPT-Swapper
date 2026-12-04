@@ -92,7 +92,7 @@ def register(
     svc = AuthService(db)
     try:
         student = svc.register(
-            email=payload.email,
+            email=payload.email or "",
             student_code=payload.student_code,
             full_name=payload.full_name,
             major=payload.major,
@@ -119,15 +119,15 @@ def login(
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     client_ip = request.client.host if request.client else "unknown"
-    ident_key = payload.email.strip().lower()
+    ident_key = (payload.email or "").strip().lower()
     check_rate_limit(f"login:{client_ip}:{ident_key}", max_requests=10, window_seconds=60)
 
     svc = AuthService(db)
-    student = svc.authenticate(payload.email, payload.password, totp_code=payload.totp_code)
+    student = svc.authenticate(payload.email or "", payload.password, totp_code=payload.totp_code)
     if student is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email/Mã sinh viên hoặc mật khẩu không đúng.",
+            detail="Tên đăng nhập hoặc mật khẩu không đúng.",
         )
 
     access_token = create_access_token(
@@ -150,7 +150,7 @@ def restore_account(
 ) -> TokenResponse:
     svc = AuthService(db)
     student = svc.authenticate(
-        payload.email,
+        payload.email or "",
         payload.password,
         totp_code=payload.totp_code,
         allow_pending_restore=True,

@@ -1018,17 +1018,11 @@ export default function DiscoverPage() {
                             className="text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-slate-100 dark:hover:text-orange-400"
                             title="Xem trang cá nhân"
                           >
-                            {currentCard.studentDisplayName}{" "}
-                            <span className="font-normal text-slate-400">
-                              ({currentCard.studentCodeMasked})
-                            </span>
+                            {currentCard.studentDisplayName}
                           </Link>
                         ) : (
                           <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                            {currentCard.studentDisplayName}{" "}
-                            <span className="font-normal text-slate-400">
-                              ({currentCard.studentCodeMasked})
-                            </span>
+                            {currentCard.studentDisplayName}
                           </p>
                         )}
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
@@ -1072,7 +1066,7 @@ export default function DiscoverPage() {
                     </p>
                     <p className="flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                      Chỉ sinh viên cùng campus ({currentCard.campusName}) mới thấy bài đăng của nhau. Thông tin liên hệ bị ẩn, trừ khi người đó bật chia sẻ sau Match.
+                      Chỉ sinh viên cùng campus ({currentCard.campusName}) mới thấy bài đăng của nhau. Hai bên Match xong sẽ nhắn tin trực tiếp trong Chat 1-1.
                     </p>
                     {isAuthenticated && currentCard.studentId && (
                       <div className="pt-1">

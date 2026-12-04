@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.common.enums import AccountStatus, ReportStatus, SwapRequestStatus, UserRole
 
@@ -41,8 +41,8 @@ class AdminUserItem(BaseModel):
 
 
 class AdminCreateUserRequest(BaseModel):
-    email: EmailStr
-    student_code: str = Field(min_length=4, max_length=32)
+    email: str = Field(min_length=3, max_length=255)
+    student_code: str | None = Field(default=None, max_length=32)
     full_name: str = Field(min_length=2, max_length=120)
     major: str = Field(min_length=2, max_length=120)
     campus_id: uuid.UUID | str
@@ -56,8 +56,11 @@ class AdminCreateUserRequest(BaseModel):
 
     @field_validator("student_code")
     @classmethod
-    def normalize_code(cls, v: str) -> str:
-        return v.strip().upper()
+    def normalize_code(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip().upper()
+        return cleaned or None
 
 
 class AdminUpdateStatusRequest(BaseModel):

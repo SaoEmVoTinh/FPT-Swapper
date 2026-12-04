@@ -169,10 +169,17 @@ class AdminService:
         if campus is None:
             raise HTTPException(status_code=400, detail="Campus không tồn tại.")
 
-        if db.query(Student).filter(Student.email == data.email).first():
-            raise HTTPException(status_code=409, detail="Email này đã được đăng ký.")
-        if db.query(Student).filter(Student.student_code == data.student_code).first():
-            raise HTTPException(status_code=409, detail="Mã sinh viên này đã tồn tại.")
+        if (
+            db.query(Student)
+            .filter(func.lower(Student.email) == data.email.lower())
+            .first()
+        ):
+            raise HTTPException(status_code=409, detail="Tên đăng nhập này đã được sử dụng.")
+        final_code = data.student_code or f"FS{uuid.uuid4().hex[:8].upper()}"
+        if db.query(Student).filter(Student.student_code == final_code).first():
+            if data.student_code:
+                raise HTTPException(status_code=409, detail="Mã định danh này đã tồn tại.")
+            final_code = f"FS{uuid.uuid4().hex[:10].upper()}"
 
         if data.role == UserRole.SUPER_ADMIN and not _is_super_admin_user(actor):
             raise HTTPException(
@@ -187,7 +194,7 @@ class AdminService:
         )
         student = Student(
             email=data.email,
-            student_code=data.student_code,
+            student_code=final_code,
             password_hash=hash_password(data.password),
             role=role,
             status=AccountStatus.ACTIVE,

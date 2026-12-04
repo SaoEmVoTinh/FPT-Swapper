@@ -27,12 +27,12 @@ export function PrivacyPolicyContent() {
           1. Phạm vi, Sự đồng ý &amp; Dữ liệu thu thập
         </h3>
         <p>
-          FSwapper chỉ thu thập dữ liệu tối thiểu để vận hành kết nối đổi lớp
-          giữa sinh viên (họ tên, mã số sinh viên, email, cơ sở học tập
-          Campus, ngành học, lớp, yêu cầu đổi lớp, lịch sử ghép đôi Match, tin
-          nhắn Chat 1-1 và nhật ký bảo mật). Việc xử lý chỉ bắt đầu khi bạn chủ
-          động đánh dấu đồng ý khi đăng ký (hệ thống không tự động chọn sẵn và
-          không coi sự im lặng là đồng ý).
+          FSwapper <strong>không thu thập Email hay Mã số sinh viên (MSSV)</strong>.
+          Hệ thống chỉ ghi nhận thông tin tối thiểu để kết nối đổi lớp giữa sinh viên
+          (tên đăng nhập tự chọn, tên hiển thị, cơ sở học tập Campus, ngành học, lớp,
+          yêu cầu đổi lớp, lịch sử ghép đôi Match, tin nhắn Chat 1-1 và nhật ký bảo mật).
+          Việc xử lý chỉ bắt đầu khi bạn chủ động đánh dấu đồng ý lúc đăng ký (hệ thống
+          không tự chọn sẵn).
         </p>
       </section>
 
@@ -75,17 +75,10 @@ export function PrivacyPolicyContent() {
             tiếp trong truy vấn API máy chủ, không chỉ ẩn trên giao diện Discover.
           </li>
           <li>
-            <strong>Che MSSV &amp; ngoại lệ:</strong> Trước khi Match được xác
-            nhận, MSSV hiển thị tối đa 4 ký tự đầu kèm <code>****</code> và
-            Email bị ẩn hoàn toàn. Ngoại lệ chỉ áp dụng cho chính chủ tài khoản,
-            Quản trị viên/Kiểm duyệt viên khi xử lý vi phạm và đối tác Match sau
-            khi xác nhận nếu bạn chủ động bật tùy chọn chia sẻ.
-          </li>
-          <li>
-            <strong>Chia sẻ Email &amp; MSSV sau Match:</strong> Trong{" "}
-            <em>Hồ sơ</em>, tùy chọn chia sẻ Email &amp; MSSV sau khi Match được
-            xác nhận luôn <strong>mặc định tắt</strong>. Việc bật chia sẻ là
-            hoàn toàn tùy chọn và <strong>không bắt buộc</strong> để sử dụng Chat 1-1.
+            <strong>Quyền riêng tư mặc định:</strong> FSwapper không yêu cầu và
+            không công khai bất kỳ thông tin liên lạc ngoài nền tảng nào (như
+            Email, số điện thoại hay MSSV). Sau khi hai bên cùng Like để tạo Match,
+            hai bạn trao đổi trực tiếp qua phòng Chat 1-1 ngay trên web.
           </li>
         </ul>
       </section>
@@ -130,17 +123,17 @@ export function PrivacyPolicyContent() {
         </h3>
         <ul className="list-inside list-disc space-y-1">
           <li>
-            <strong>Quyền truy cập, chỉnh sửa &amp; cập nhật định danh:</strong>{" "}
+            <strong>Quyền truy cập, chỉnh sửa &amp; cập nhật tài khoản:</strong>{" "}
             Tải dữ liệu <code>.json</code> tại{" "}
-            <em>Hồ sơ → Hoạt động &amp; Dữ liệu</em>. Bạn có thể tự cập nhật
-            hồ sơ, lớp học, tùy chọn chia sẻ cũng như chỉnh sửa Email và MSSV tại{" "}
-            <em>Hồ sơ → Bảo mật</em> khi phát hiện sai sót (hệ thống kiểm tra
-            không trùng lặp trong cơ sở dữ liệu).
+            <em>Hồ sơ → Hoạt động &amp; Dữ liệu</em>. Bạn tự cập nhật được tên
+            hiển thị, lớp học, giới thiệu và đổi tên đăng nhập tại{" "}
+            <em>Hồ sơ → Tài khoản &amp; Bảo mật</em> (hệ thống kiểm tra không
+            trùng với tài khoản khác).
           </li>
           <li>
-            <strong>Quyền rút lại sự đồng ý:</strong> Bạn có thể tắt công tắc
-            chia sẻ bất kỳ lúc nào hoặc yêu cầu xóa tài khoản để rút lại sự đồng
-            ý trong phạm vi pháp luật cho phép.
+            <strong>Quyền rút lại sự đồng ý:</strong> Bạn có thể tạm dừng toàn bộ
+            tin đăng hoặc yêu cầu xóa tài khoản bất kỳ lúc nào trong phạm vi pháp
+            luật cho phép.
           </li>
           <li>
             <strong>Ẩn danh hóa báo cáo vs. nghĩa vụ pháp lý:</strong> Khi tài
@@ -191,7 +184,7 @@ export function TermsOfUseContent() {
           2. Trách nhiệm, An ninh mạng &amp; Quy tắc ứng xử
         </h3>
         <ul className="list-inside list-disc space-y-1">
-          <li>Cung cấp thông tin môn học, lớp hiện tại và lớp mong muốn trung thực; kịp thời cập nhật Email hoặc MSSV nếu phát hiện sai sót.</li>
+          <li>Cung cấp thông tin môn học, lớp hiện tại và lớp mong muốn trung thực để không làm mất thời gian của bạn đổi lớp.</li>
           <li>
             Tuân thủ <strong>Luật An ninh mạng 116/2025/QH15 &amp; NĐ 333/2026/NĐ-CP</strong>: không spam tin nhắn, không sử dụng ngôn ngữ thiếu tôn trọng, không lừa đảo hoặc xâm nhập trái phép hệ thống.
           </li>

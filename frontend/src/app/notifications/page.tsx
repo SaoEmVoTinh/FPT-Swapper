@@ -8,7 +8,6 @@ import {
   CheckCheck,
   CheckCircle2,
   Clock,
-  Mail,
   Megaphone,
   MessageSquare,
   RefreshCw,
@@ -261,7 +260,7 @@ export default function NotificationsPage() {
         });
       }
       setPrefNotice(
-        `Đã kiểm tra kênh ngoài app (Email SMTP: ${res.email_sent ? "Đã gửi" : "Sẵn sàng khi cấu hình SMTP"} • Push endpoints: ${res.push_targets}).`,
+        `Đã kiểm tra Web Push (thiết bị đã đăng ký: ${res.push_targets}).`,
       );
     } catch {
       setPrefNotice("Không gửi thử được thông báo.");
@@ -361,8 +360,8 @@ export default function NotificationsPage() {
                 <button
                   type="button"
                   onClick={() => setSettingsOpen((v) => !v)}
-                  title="Cài đặt Email & Web Push"
-                  aria-label="Cài đặt Email & Web Push"
+                  title="Cài đặt thông báo đẩy (Web Push)"
+                  aria-label="Cài đặt thông báo đẩy (Web Push)"
                   aria-expanded={settingsOpen}
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors ${
                     settingsOpen
@@ -447,24 +446,13 @@ export default function NotificationsPage() {
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium dark:border-slate-700">
                 <input
                   type="checkbox"
-                  checked={prefs.notify_email}
-                  disabled={savingPrefs}
-                  onChange={(e) => void updatePref({ notify_email: e.target.checked })}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-orange-500"
-                />
-                <Mail className="h-3.5 w-3.5 text-orange-500" />
-                Email
-              </label>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium dark:border-slate-700">
-                <input
-                  type="checkbox"
                   checked={prefs.notify_push}
                   disabled={savingPrefs}
                   onChange={(e) => void updatePref({ notify_push: e.target.checked })}
                   className="h-3.5 w-3.5 rounded border-slate-300 text-orange-500"
                 />
                 <BellRing className="h-3.5 w-3.5 text-orange-500" />
-                Web Push
+                Web Push trình duyệt
               </label>
               <button
                 type="button"

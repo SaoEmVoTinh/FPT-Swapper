@@ -1,8 +1,11 @@
+import re
 import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
+
+_HANDLE_RE = re.compile(r"^[a-z0-9._@-]{3,255}$")
 
 
 class ProfileUpdateRequest(BaseModel):
@@ -59,13 +62,23 @@ class BlockedStudentItem(BaseModel):
 
 
 class AccountUpdateRequest(BaseModel):
-    email: EmailStr | None = None
-    student_code: str | None = Field(default=None, min_length=4, max_length=32)
+    username: str | None = Field(default=None, min_length=3, max_length=64)
+    email: str | None = Field(default=None, min_length=3, max_length=255)
+    student_code: str | None = Field(default=None, min_length=3, max_length=32)
 
-    @field_validator("email")
+    @field_validator("username", "email")
     @classmethod
-    def normalize_email(cls, v: str | None) -> str | None:
-        return v.strip().lower() if v is not None else None
+    def normalize_handle(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if not cleaned:
+            return None
+        if not _HANDLE_RE.match(cleaned):
+            raise ValueError(
+                "Tên đăng nhập chỉ gồm chữ không dấu, số và dấu chấm (.), gạch dưới (_), gạch ngang (-)."
+            )
+        return cleaned
 
     @field_validator("student_code")
     @classmethod
@@ -113,8 +126,8 @@ class AccountSummaryResponse(BaseModel):
 
 
 class IdentityCorrectionRequest(BaseModel):
-    requested_email: EmailStr | None = None
-    requested_student_code: str | None = Field(default=None, min_length=4, max_length=32)
+    requested_email: str | None = Field(default=None, max_length=255)
+    requested_student_code: str | None = Field(default=None, min_length=3, max_length=32)
     reason: str = Field(min_length=5, max_length=500)
 
     @field_validator("requested_email")

@@ -215,7 +215,6 @@ export default function AdminPage() {
   const [userSearch, setUserSearch] = useState("");
   const [showCreateUser, setShowCreateUser] = useState(false);
   const [newEmail, setNewEmail] = useState("");
-  const [newCode, setNewCode] = useState("");
   const [newFullName, setNewFullName] = useState("");
   const [newMajor, setNewMajor] = useState("Kỹ thuật phần mềm");
   const [newCampusId, setNewCampusId] = useState("");
@@ -329,8 +328,7 @@ export default function AdminPage() {
       const created = await apiFetch<AdminUserItem>("/admin/users", {
         method: "POST",
         body: JSON.stringify({
-          email: newEmail.trim(),
-          student_code: newCode.trim().toUpperCase(),
+          email: newEmail.trim().toLowerCase(),
           full_name: newFullName.trim(),
           major: newMajor,
           campus_id: selectedCampusId,
@@ -339,10 +337,9 @@ export default function AdminPage() {
         }),
       });
       setFlashMsg(
-        `Đã tạo tài khoản ${created.full_name || created.email} (${created.student_code}).`,
+        `Đã tạo tài khoản ${created.full_name || created.email} (@${created.email}).`,
       );
       setNewEmail("");
-      setNewCode("");
       setNewFullName("");
       setNewPassword("");
       setNewRole("STUDENT");
@@ -1088,7 +1085,7 @@ export default function AdminPage() {
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="Tìm theo email, mã SV, họ tên, ngành..."
+                    placeholder="Tìm theo tên đăng nhập, họ tên, ngành..."
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-800 dark:bg-slate-900"
                   />
                 </div>
@@ -1162,34 +1159,22 @@ export default function AdminPage() {
                 </h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={newEmail}
-                      onChange={(e) => setNewEmail(e.target.value)}
-                      placeholder="student@email.edu.vn"
-                      className="w-full rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:border-orange-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
-                      Mã sinh viên *
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Tên đăng nhập *
                     </label>
                     <input
                       type="text"
                       required
-                      minLength={4}
-                      value={newCode}
-                      onChange={(e) => setNewCode(e.target.value)}
-                      placeholder="DE210999"
-                      className="w-full rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-2 text-sm uppercase outline-none focus:border-orange-400"
+                      minLength={3}
+                      autoCapitalize="none"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value.toLowerCase().replace(/\s+/g, ""))}
+                      placeholder="minhquan2k5"
+                      className="w-full rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-2 text-sm lowercase placeholder:normal-case outline-none focus:border-orange-400"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                       Họ và tên *
                     </label>
                     <input
@@ -1286,8 +1271,11 @@ export default function AdminPage() {
               >
                 <div className="text-sm text-amber-950">
                   Đặt lại mật khẩu mới cho{" "}
-                  <span className="font-bold">{resetUserTarget.email}</span> (
-                  {resetUserTarget.student_code})
+                  <span className="font-bold">
+                    {resetUserTarget.email.includes("@")
+                      ? resetUserTarget.email
+                      : `@${resetUserTarget.email}`}
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
@@ -1359,7 +1347,7 @@ export default function AdminPage() {
                               {u.full_name || "Chưa cập nhật tên"}
                             </span>
                             <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                              {u.student_code}
+                              {u.email.includes("@") ? u.email : `@${u.email}`}
                             </span>
                             <span
                               className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${
@@ -1384,7 +1372,6 @@ export default function AdminPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-sm text-slate-600 dark:text-slate-300">{u.email}</p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
                             {u.campus_name || u.campus_code || "Campus"} ·{" "}
                             {u.major || "Chưa chọn ngành"} · {u.request_count}{" "}
