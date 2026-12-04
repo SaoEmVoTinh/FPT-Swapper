@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 
 export type ThemeMode = "light" | "dark";
 
@@ -94,8 +93,6 @@ export function useTheme() {
 }
 
 export function ThemeInitializer() {
-  const pathname = usePathname();
-
   useEffect(() => {
     let initial: ThemeMode = "light";
     try {
@@ -112,7 +109,7 @@ export function ThemeInitializer() {
       // ignore storage error
     }
     applyDomTheme(initial);
-  }, [pathname]);
+  }, []);
 
   return null;
 }
