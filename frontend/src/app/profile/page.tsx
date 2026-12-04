@@ -317,7 +317,7 @@ function AccountIdentityForm({
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
           {isSuperAdmin
             ? "Tài khoản Super Admin giữ cố định tên đăng nhập quản trị."
-            : "Dùng để đăng nhập vào FSwapper (không cần email hay MSSV). Bạn có thể đổi sang tên đăng nhập khác nếu chưa ai dùng."}
+            : "Dùng để đăng nhập vào FSwapper. Bạn có thể đổi sang tên đăng nhập khác nếu chưa ai dùng."}
         </p>
       </div>
 
