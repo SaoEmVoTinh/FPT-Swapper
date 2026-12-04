@@ -25,63 +25,8 @@ import { MatchStatus } from "@/types";
 
 type MatchFilter = "ALL" | "PENDING_CONFIRMATION" | "CONFIRMED" | "COMPLETED";
 
-const CAMPUS_GUIDES: Record<
-  string,
-  { title: string; office: string; steps: string[] }
-> = {
-  "Hà Nội": {
-    title: "Cơ sở Hà Nội (Hòa Lạc)",
-    office: "Phòng Dịch vụ Sinh viên — Tòa Alpha, tầng 1",
-    steps: [
-      "Xem kỹ lớp mới có trùng slot với môn khác trên FAP không.",
-      "Hai bạn nhắn tin chốt giờ cùng lên FAP / nộp đơn chuyển lớp chéo.",
-      "Nộp đơn qua FAP (Academic → Registration → Chuyển lớp) hoặc ra thẳng Phòng Dịch vụ Sinh viên trong tuần đầu học kỳ.",
-      "Khi FAP đã lên lớp mới, bấm 'Đánh dấu hoàn tất' rồi đánh giá bạn kia.",
-    ],
-  },
-  "Đà Nẵng": {
-    title: "Cơ sở Đà Nẵng",
-    office: "Phòng Đào tạo & CTSV — Đà Nẵng",
-    steps: [
-      "Xem lại giảng viên và lịch học trên FAP cho khỏi trùng tiết.",
-      "Nhắn bạn kia qua Chat để cùng gửi mail/đơn chuyển lớp một lúc.",
-      "Nộp đơn đổi lớp chéo ở Phòng Đào tạo theo thông báo đầu kỳ.",
-      "Xem kết quả trên FAP, rồi hoàn tất và chấm điểm uy tín trên FSwapper.",
-    ],
-  },
-  "TP. Hồ Chí Minh": {
-    title: "Cơ sở TP. Hồ Chí Minh",
-    office: "Phòng CTSV & Đào tạo — Khu Công nghệ cao Q.9",
-    steps: [
-      "Xem trường có mở đổi lớp đầu kỳ không và lịch có trùng slot không.",
-      "Chốt giờ làm thủ tục với bạn kia trong Chat.",
-      "Chuyển lớp chéo qua FAP / Phòng Đào tạo, nhớ làm trước hạn chót của kỳ.",
-      "Xem lại TKB mới trên FAP rồi hãy bấm 'Đánh dấu hoàn tất'.",
-    ],
-  },
-  "Quy Nhơn": {
-    title: "Cơ sở Quy Nhơn",
-    office: "Phòng Dịch vụ Sinh viên — Khu đô thị An Phú Thịnh",
-    steps: [
-      "Xem lịch có trùng không và môn nào được phép chuyển.",
-      "Bàn với bạn kia rồi nộp đơn chuyển lớp theo hướng dẫn của Phòng Đào tạo.",
-      "Bấm 'Đánh dấu hoàn tất' khi FAP đã ghi nhận lớp mới.",
-    ],
-  },
-  "Cần Thơ": {
-    title: "Cơ sở Cần Thơ",
-    office: "Phòng Đào tạo & Dịch vụ Sinh viên — KDC Hoàng Quân",
-    steps: [
-      "Chắc chắn là không trùng slot và đúng kỳ hiện tại.",
-      "Cùng bạn kia nộp đơn chuyển lớp ở Phòng Đào tạo hoặc trên FAP.",
-      "Bấm hoàn tất trên FSwapper và đánh giá bạn kia.",
-    ],
-  },
-};
-
 export default function MatchesPage() {
   const {
-    student,
     matches,
     isAuthenticated,
     updateMatchStatus,
@@ -96,10 +41,6 @@ export default function MatchesPage() {
   const [statusFilter, setStatusFilter] = useState<MatchFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [guideOpen, setGuideOpen] = useState(false);
-  const [guideCampusOverride, setGuideCampusOverride] = useState<string | null>(null);
-  const guideCampus =
-    guideCampusOverride ||
-    (CAMPUS_GUIDES[student.campusName] ? student.campusName : "Hà Nội");
   const [reviewTargetId, setReviewTargetId] = useState<string | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewOutcome, setReviewOutcome] = useState<"SUCCESS" | "NO_SHOW">("SUCCESS");
@@ -189,8 +130,6 @@ export default function MatchesPage() {
     }
   };
 
-  const selectedGuide = CAMPUS_GUIDES[guideCampus] || CAMPUS_GUIDES["Hà Nội"];
-
   const filterTabs: Array<{ key: MatchFilter; label: string }> = [
     { key: "ALL", label: `Tất cả (${counts.ALL})` },
     {
@@ -231,7 +170,7 @@ export default function MatchesPage() {
 
         <DisclaimerBanner compact />
 
-        {/* Campus swap checklist guide */}
+        {/* Unified FAP swap guide for all campuses */}
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <button
             type="button"
@@ -240,7 +179,7 @@ export default function MatchesPage() {
           >
             <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
               <BookCheck className="h-4 w-4 text-orange-500" />
-              Các bước làm thủ tục đổi lớp tại Campus ({selectedGuide.title})
+              Hướng dẫn đổi lớp trên FAP (áp dụng cho mọi cơ sở)
             </span>
             {guideOpen ? (
               <ChevronUp className="h-4 w-4 text-slate-400" />
@@ -250,30 +189,40 @@ export default function MatchesPage() {
           </button>
           {guideOpen && (
             <div className="space-y-3 border-t border-slate-100 px-4 py-3.5 text-xs dark:border-slate-800">
-              <div className="flex flex-wrap gap-1.5">
-                {Object.keys(CAMPUS_GUIDES).map((cname) => (
-                  <button
-                    key={cname}
-                    type="button"
-                    onClick={() => setGuideCampusOverride(cname)}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
-                      guideCampus === cname
-                        ? "bg-orange-500 text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                    }`}
-                  >
-                    {cname}
-                  </button>
-                ))}
-              </div>
-              <p className="font-semibold text-slate-700 dark:text-slate-200">
-                Nơi tiếp nhận: <span className="text-orange-600 dark:text-orange-400">{selectedGuide.office}</span>
-              </p>
-              <ol className="list-inside list-decimal space-y-1 text-slate-600 dark:text-slate-300">
-                {selectedGuide.steps.map((st, idx) => (
-                  <li key={idx}>{st}</li>
-                ))}
+              <ol className="list-inside list-decimal space-y-1.5 text-slate-700 dark:text-slate-200">
+                <li>
+                  <strong>Một bạn tạo yêu cầu:</strong> Mở FAP → vào mục{" "}
+                  <span className="rounded bg-orange-50 px-1.5 py-0.5 font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
+                    Swap class with another student
+                  </span>
+                  , nhập MSSV của bạn kia và chọn môn muốn đổi.
+                </li>
+                <li>
+                  <strong>Bạn còn lại xác nhận:</strong> Đăng nhập FAP → vào đúng mục{" "}
+                  <span className="rounded bg-orange-50 px-1.5 py-0.5 font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
+                    Swap class with another student
+                  </span>{" "}
+                  và bấm <strong>Confirm</strong> là xong.
+                </li>
               </ol>
+
+              <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
+                <p className="font-semibold text-slate-800 dark:text-slate-100">
+                  Lưu ý nhỏ:
+                </p>
+                <ul className="list-inside list-disc space-y-1">
+                  <li>
+                    Hai bạn nhắn tin chốt trước qua Chat 1-1 và gửi MSSV cho người tạo yêu cầu.
+                  </li>
+                  <li>
+                    Chỉ đổi được trong đợt hệ thống mở đầu mỗi học kỳ.
+                  </li>
+                  <li>
+                    Đổi xong nhớ mở lại <strong>Schedule</strong> trên FAP để kiểm tra lịch mới, rồi bấm{" "}
+                    <strong>Đánh dấu hoàn tất</strong> trên FSwapper nhé.
+                  </li>
+                </ul>
+              </div>
             </div>
           )}
         </div>
