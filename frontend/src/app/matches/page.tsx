@@ -330,7 +330,7 @@ export default function MatchesPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm đối tác, môn, mã lớp..."
+                placeholder="Tìm tên, môn, mã lớp..."
                 className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-8 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               />
               {searchQuery && (
@@ -555,8 +555,7 @@ export default function MatchesPage() {
                   {confirmDeclineId === m.id && (
                     <div className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50/90 p-3.5 dark:border-rose-500/35 dark:bg-rose-500/10 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-xs font-medium text-rose-800 dark:text-rose-200">
-                        Bạn chắc chắn muốn hủy Match môn{" "}
-                        <strong>{m.courseCode}</strong> với{" "}
+                        Hủy Match môn <strong>{m.courseCode}</strong> với{" "}
                         <strong>{m.partnerName}</strong>?
                       </p>
                       <div className="flex shrink-0 items-center gap-2">
@@ -588,7 +587,7 @@ export default function MatchesPage() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                          Đánh giá đối tác {m.partnerName}
+                          Đánh giá {m.partnerName}
                         </span>
                         <div className="flex items-center gap-1">
                           {[1, 2, 3, 4, 5].map((star) => (
@@ -695,7 +694,7 @@ export default function MatchesPage() {
                         >
                           2
                         </span>
-                        Bạn ({m.myConfirmed ? "OK" : "Chưa"}) • Đối tác (
+                        Bạn ({m.myConfirmed ? "OK" : "Chưa"}) • Bạn kia (
                         {m.partnerConfirmed ? "OK" : "Chưa"})
                       </div>
                       <div

@@ -1,7 +1,7 @@
 {
-  "name": "FSwapper — Kết nối đổi lớp sinh viên",
+  "name": "FSwapper — Tìm người đổi lớp",
   "short_name": "FSwapper",
-  "description": "Nền tảng hỗ trợ kết nối sinh viên tìm người đổi lớp học tương thích theo cơ chế matching hai chiều.",
+  "description": "Tìm bạn cùng đổi lớp, chỉ ghép khi cả hai cùng đồng ý.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

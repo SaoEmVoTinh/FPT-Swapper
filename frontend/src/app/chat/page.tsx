@@ -554,7 +554,7 @@ export default function ChatPage() {
                       activeConv.matchStatus === "PENDING_CONFIRMATION" &&
                       (matchById.get(activeConv.matchId)?.myConfirmed ? (
                         <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300">
-                          Đã xác nhận (chờ đối tác)
+                          Đã xác nhận (chờ bạn kia)
                         </span>
                       ) : (
                         <button

@@ -9,8 +9,8 @@ export function DisclaimerBanner({ compact = false }: { compact?: boolean }) {
     >
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
       <p className="leading-relaxed">
-        <span className="font-semibold">Lưu ý:</span> FSwapper là
-        đây chỉ là nơi giúp sinh viên tìm nhau,{" "}
+        <span className="font-semibold">Lưu ý:</span> FSwapper chỉ là nơi giúp
+        sinh viên tìm người đổi lớp,{" "}
         <span className="font-semibold">
           không phải hệ thống đăng ký tín chỉ của trường
         </span>

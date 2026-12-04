@@ -44,9 +44,9 @@ export function PrivacyPolicyContent() {
           <li>
             <strong>Xác thực &amp; An ninh mạng (Luật 116/2025/QH15 &amp; NĐ 333/2026/NĐ-CP):</strong>{" "}
             Mật khẩu được mã hóa một chiều; phiên đăng nhập sinh viên được bảo vệ
-            bằng token xoay vòng/thu hồi và giới hạn tần suất (rate-limit). Xác
-            thực 2 lớp (2FA TOTP) hiện được triển khai riêng cho tài khoản Quản
-            trị viên và Kiểm duyệt viên.
+            bằng token xoay vòng/thu hồi và giới hạn tần suất (rate-limit). Mọi
+            tài khoản đều có thể bật xác thực 2 bước (2FA TOTP) miễn phí trong
+            mục Tài khoản &amp; Bảo mật.
           </li>
           <li>
             <strong>Nhật ký bảo mật (audit logs):</strong> Hệ thống ghi nhận các

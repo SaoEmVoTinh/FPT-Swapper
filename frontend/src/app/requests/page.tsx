@@ -805,7 +805,7 @@ export default function MyRequestsPage() {
                             className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/25"
                           >
                             <Flame className="h-3.5 w-3.5" />
-                            {isEn ? "Find partners" : "Tìm đối tác"}
+                            {isEn ? "Find partners" : "Tìm người đổi"}
                           </Link>
                           <button
                             type="button"

@@ -275,8 +275,7 @@ export default function RegisterPage() {
                 Xem lại thông tin trước khi tạo tài khoản
               </p>
               <p className="mt-1">
-                <strong>Email</strong> và <strong>Mã sinh viên</strong> sẽ được khóa cố định và{" "}
-                <strong>không tự sửa được</strong> sau khi hoàn tất đăng ký. Vui lòng kiểm tra kỹ thông tin bên dưới.
+                <strong>Email</strong> và <strong>Mã sinh viên</strong> dùng để đăng nhập và nhận diện tài khoản. Kiểm tra kỹ thông tin bên dưới trước khi tạo nhé.
               </p>
             </div>
 

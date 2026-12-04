@@ -1027,7 +1027,7 @@ export default function ProfilePage() {
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                   Tài khoản sẽ ở trạng thái chờ xóa trong 14 ngày (bạn
                   đăng nhập lại là khôi phục được trước khi hết hạn). Các Match
-                  đang mở sẽ bị hủy và đối tác sẽ được báo, còn dữ liệu báo cáo
+                  đang mở sẽ bị hủy và bạn kia sẽ được báo, còn dữ liệu báo cáo
                   vi phạm (nếu có) sẽ được ẩn danh khi xóa hẳn.
                 </p>
               </div>
