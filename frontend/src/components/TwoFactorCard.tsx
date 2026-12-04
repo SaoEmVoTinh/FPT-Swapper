@@ -128,7 +128,7 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
             Xác thực 2 bước (2FA — TOTP)
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Bảo vệ tài khoản bằng mã OTP 6 số từ Google Authenticator, Microsoft Authenticator hoặc Authy. Miễn phí.
+            Bảo vệ tài khoản bằng mã OTP 6 số từ app Mật khẩu trên iPhone, Google Authenticator, Microsoft Authenticator hoặc Authy. Miễn phí.
           </p>
         </div>
         {loading ? (
@@ -185,14 +185,22 @@ export function TwoFactorCard({ isAuthenticated }: TwoFactorCardProps) {
                     />
                   </div>
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Quét bằng app Authenticator
+                    Quét bằng Mật khẩu (iPhone) / Authenticator
                   </span>
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-3">
                   <p className="text-xs text-slate-700 dark:text-slate-300">
-                    Mở Google Authenticator / Microsoft Authenticator trên điện thoại rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
+                    Mở app Mật khẩu trên iPhone (hoặc Camera), Google Authenticator hay Microsoft Authenticator rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
                   </p>
+                  <div>
+                    <a
+                      href={totpSetup.otpauth_uri}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                    >
+                      Đang dùng điện thoại? Bấm để mở thẳng trong app Mật khẩu / Authenticator →
+                    </a>
+                  </div>
                   <div className="flex items-center gap-2">
                     <p className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
                       {totpSetup.secret}

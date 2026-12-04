@@ -2109,8 +2109,7 @@ export default function AdminPage() {
                   Xác thực 2 lớp (2FA TOTP) cho Quản trị viên
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Bảo vệ tài khoản quản trị bằng mã OTP 6 chữ số (Google
-                  Authenticator / Authy).
+                  Bảo vệ tài khoản quản trị bằng mã OTP 6 số từ app Mật khẩu trên iPhone, Google Authenticator hoặc Authy.
                 </p>
               </div>
               <span
@@ -2151,13 +2150,13 @@ export default function AdminPage() {
                           />
                         </div>
                         <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          Quét bằng Google / Microsoft Authenticator
+                          Quét bằng Mật khẩu (iPhone) / Authenticator
                         </span>
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-3">
                         <p className="text-xs text-slate-700 dark:text-slate-300">
-                          Mở app Authenticator trên điện thoại rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
+                          Mở app Mật khẩu trên iPhone (hoặc Camera), Google / Microsoft Authenticator rồi quét mã QR bên cạnh, hoặc nhập khóa bí mật bên dưới:
                         </p>
                         <div className="flex items-center gap-2">
                           <p className="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
