@@ -155,6 +155,9 @@ export default function NotificationsPage() {
     push_subscriptions_count: 0,
   });
   const [prefNotice, setPrefNotice] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [confirmClearRead, setConfirmClearRead] = useState(false);
+  const [clearingRead, setClearingRead] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -335,7 +338,7 @@ export default function NotificationsPage() {
             {readCount > 0 && (
               <button
                 type="button"
-                onClick={() => void clearReadNotifications()}
+                onClick={() => setConfirmClearRead((v) => !v)}
                 title={`Xóa ${readCount} thông báo đã đọc`}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
               >
@@ -373,6 +376,56 @@ export default function NotificationsPage() {
             )}
           </div>
         </div>
+
+        {/* Confirm Clear Read Notifications */}
+        {confirmClearRead && readCount > 0 && (
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-xs dark:border-rose-500/35 dark:bg-rose-500/15 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-medium text-rose-800 dark:text-rose-200">
+              Bạn chắc chắn muốn xóa toàn bộ <strong>{readCount}</strong> thông báo đã đọc? Thao tác này không thể hoàn tác.
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={clearingRead}
+                onClick={() => setConfirmClearRead(false)}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={clearingRead}
+                onClick={async () => {
+                  const countToDelete = readCount;
+                  setClearingRead(true);
+                  try {
+                    await clearReadNotifications();
+                    setConfirmClearRead(false);
+                    setActionNotice(`Đã xóa ${countToDelete} thông báo đã đọc.`);
+                  } finally {
+                    setClearingRead(false);
+                  }
+                }}
+                className="rounded-lg bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              >
+                {clearingRead ? "Đang xóa..." : "Xác nhận xóa"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {actionNotice && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200">
+            <span>{actionNotice}</span>
+            <button
+              type="button"
+              onClick={() => setActionNotice(null)}
+              className="shrink-0 font-semibold underline"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
 
         {/* Collapsible Out-of-App Settings */}
         {isAuthenticated && settingsOpen && (

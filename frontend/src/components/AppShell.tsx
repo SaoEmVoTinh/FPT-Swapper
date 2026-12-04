@@ -29,7 +29,6 @@ import {
 import { LegalDocType, LegalModal } from "@/components/LegalModal";
 import { usePwaInstall } from "@/components/PwaManager";
 import { SiteFooter } from "@/components/SiteFooter";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAppState } from "@/lib/app-state";
 import { useLocale } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -178,7 +177,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
   const { t } = useLocale();
-  const { canInstall, triggerInstall } = usePwaInstall();
+  const { canInstall, isInstalled, triggerInstall } = usePwaInstall();
+  const [installNotice, setInstallNotice] = useState<string | null>(null);
+
+  const handleMobileInstallClick = async () => {
+    setInstallNotice(null);
+    const result = await triggerInstall();
+    if (result === "already_installed") {
+      setInstallNotice("Ứng dụng FSwapper đã được cài đặt trên thiết bị của bạn.");
+    } else if (result === "accepted") {
+      setInstallNotice("Đã bắt đầu cài đặt ứng dụng FSwapper.");
+    } else if (result === "ios_manual") {
+      setInstallNotice(
+        "Trên iPhone/iPad: bấm nút Chia sẻ (□↑) → chọn 'Thêm vào Màn hình chính' để tải app.",
+      );
+    } else if (result === "unsupported") {
+      setInstallNotice(
+        "Trình duyệt này chưa hỗ trợ cài trực tiếp. Hãy mở menu trình duyệt → chọn 'Cài đặt ứng dụng' hoặc 'Thêm vào màn hình chính'.",
+      );
+    }
+  };
 
   const {
     student,
@@ -447,9 +465,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
               <div className="flex shrink-0 items-center gap-1.5">
                 <QuickSettingsMenu placement="bottom" />
-                <ThemeToggle variant="pill" />
+                <button
+                  type="button"
+                  onClick={() => void handleMobileInstallClick()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300 dark:hover:bg-orange-500/25"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {isInstalled ? "Đã tải" : "Tải về"}
+                </button>
               </div>
             </div>
+            {installNotice && (
+              <div className="flex items-start justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50/80 px-3 py-2 text-xs text-orange-800 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-200">
+                <span>{installNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setInstallNotice(null)}
+                  className="shrink-0 font-semibold underline"
+                >
+                  Đóng
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 pt-1">
               <Link
                 href="/profile"
