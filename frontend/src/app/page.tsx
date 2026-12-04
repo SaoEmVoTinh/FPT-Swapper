@@ -19,16 +19,16 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <Image
               src="/logo.png"
               alt="FSwapper"
               width={36}
               height={36}
-              className="h-9 w-9 rounded-xl object-contain"
+              className="h-8 w-8 rounded-xl object-contain sm:h-9 sm:w-9"
             />
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg">
               FSwapper
             </span>
           </Link>

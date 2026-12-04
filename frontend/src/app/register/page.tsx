@@ -34,27 +34,43 @@ export default function RegisterPage() {
   const handleReviewStep = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanUsername = username.trim().toLowerCase();
-    if (
-      !fullName.trim() ||
-      !cleanUsername ||
-      className.trim().length < 2 ||
-      password.length < 8
-    ) {
-      setError("Điền đủ thông tin (cả Lớp) và đặt mật khẩu từ 8 ký tự nhé.");
-      return;
+    const missingOrInvalid: string[] = [];
+
+    if (!fullName.trim()) {
+      missingOrInvalid.push("Họ và tên");
     }
-    if (!/^[a-z0-9._-]{3,32}$/.test(cleanUsername)) {
-      setError(
-        "Tên đăng nhập dài 3–32 ký tự, chỉ gồm chữ không dấu, số và dấu chấm (.), gạch dưới (_), gạch ngang (-).",
+    if (!cleanUsername) {
+      missingOrInvalid.push("Tên đăng nhập");
+    } else if (!/^[a-z0-9._-]{3,32}$/.test(cleanUsername)) {
+      missingOrInvalid.push(
+        "Tên đăng nhập (3–32 ký tự, không dấu, chỉ gồm chữ, số, ., _, -)",
       );
-      return;
+    }
+    if (!selectedCampusId) {
+      missingOrInvalid.push("Campus");
+    }
+    if (!major.trim()) {
+      missingOrInvalid.push("Ngành & Chuyên ngành");
+    }
+    if (!className.trim()) {
+      missingOrInvalid.push("Lớp");
+    } else if (className.trim().length < 2) {
+      missingOrInvalid.push("Lớp (tối thiểu 2 ký tự)");
+    }
+    if (!password) {
+      missingOrInvalid.push("Mật khẩu");
+    } else if (password.length < 8) {
+      missingOrInvalid.push("Mật khẩu (tối thiểu 8 ký tự)");
     }
     if (!agreePrivacyTerms) {
-      setError(
-        "Bạn cần đồng ý với Chính sách Bảo vệ Dữ liệu Cá nhân & Điều khoản sử dụng.",
-      );
+      missingOrInvalid.push("Đồng ý Chính sách & Điều khoản");
+    }
+
+    if (missingOrInvalid.length > 0) {
+      setError(`Bạn đang thiếu hoặc nhập chưa đúng: ${missingOrInvalid.join(", ")}.`);
       return;
     }
+
     setError("");
     setConfirmStep(true);
   };
@@ -117,7 +133,7 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-200">
             {error}
           </div>
         )}
@@ -133,7 +149,7 @@ export default function RegisterPage() {
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nguyễn Minh Quân"
+                  placeholder="Trịnh Trần Phương T"
                   disabled={submitting}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
                 />
@@ -150,7 +166,7 @@ export default function RegisterPage() {
                   onChange={(e) =>
                     setUsername(e.target.value.toLowerCase().replace(/\s+/g, ""))
                   }
-                  placeholder="minhquan2k5"
+                  placeholder="songgio97"
                   disabled={submitting}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm lowercase placeholder:normal-case outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
                 />

@@ -20,6 +20,17 @@ function applyDomTheme(mode: ThemeMode) {
   if (typeof document !== "undefined") {
     document.documentElement.classList.toggle("dark", mode === "dark");
     document.documentElement.style.colorScheme = mode;
+
+    const themeColor = mode === "dark" ? "#0f172a" : "#ffffff";
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas.length > 0) {
+      metas.forEach((meta) => meta.setAttribute("content", themeColor));
+    } else {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.content = themeColor;
+      document.head.appendChild(meta);
+    }
   }
   emitChange();
 }
