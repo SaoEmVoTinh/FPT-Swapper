@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, Flame, HeartHandshake, MapPin, ShieldCheck } from "lucide-react";
+import { Flame, HeartHandshake, MapPin, ShieldCheck } from "lucide-react";
 
 import { LegalDocType, LegalModal } from "@/components/LegalModal";
 
@@ -126,12 +126,6 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 <Link href="/notifications" className="hover:text-orange-600 hover:underline dark:hover:text-orange-400">
                   Thông báo
                 </Link>
-              </li>
-              <li className="pt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <BookOpen className="h-3 w-3 text-slate-400" />
-                  TKB chính thức xem trên FAP
-                </span>
               </li>
             </ul>
           </div>
