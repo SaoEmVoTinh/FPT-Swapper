@@ -26,11 +26,14 @@ async def lifespan(_: FastAPI):
         await realtime_hub.stop()
 
 
+_IS_DEV = settings.ENVIRONMENT.lower() in ("development", "test", "testing")
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
-    docs_url=f"{settings.API_V1_PREFIX}/docs",
+    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json" if _IS_DEV else None,
+    docs_url=f"{settings.API_V1_PREFIX}/docs" if _IS_DEV else None,
+    redoc_url=f"{settings.API_V1_PREFIX}/redoc" if _IS_DEV else None,
     lifespan=lifespan,
 )
 

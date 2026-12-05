@@ -147,11 +147,7 @@ class ChatService:
         cleaned_content = (data.content or "").strip()
         if not cleaned_content:
             raise HTTPException(422, "Tin nhắn không được để trống.")
-        msg_type = (
-            MessageType.SYSTEM
-            if data.message_type == MessageType.SYSTEM
-            else MessageType.TEXT
-        )
+        msg_type = MessageType.TEXT
 
         msg = Message(
             conversation_id=conversation_id,

@@ -30,6 +30,9 @@ def _auth_ws_sync(token: str) -> uuid.UUID | None:
         student = db.get(Student, student_id)
         if student is None or student.status.value != "ACTIVE":
             return None
+        token_tv = payload.get("tv")
+        if token_tv is None or int(token_tv) != int(student.token_version):
+            return None
         return student.id
     finally:
         db.close()

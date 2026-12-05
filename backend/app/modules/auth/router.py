@@ -75,7 +75,7 @@ def _set_auth_cookies(response: Response, access_token: str, refresh_token: str)
         samesite="lax",
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
         secure=settings.ENVIRONMENT != "development",
-        path="/api/v1/auth/refresh",
+        path="/api/v1/auth",
     )
 
 
@@ -136,7 +136,6 @@ def login(
     refresh_token = svc.issue_refresh_token(student)
     _set_auth_cookies(response, access_token, refresh_token)
     return TokenResponse(
-        access_token=access_token,
         expires_in=COOKIE_MAX_AGE,
         user=_student_to_response(student, db),
     )
@@ -145,9 +144,14 @@ def login(
 @router.post("/restore-account", response_model=TokenResponse)
 def restore_account(
     payload: RestoreAccountRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    ident_key = (payload.email or "").strip().lower()
+    check_rate_limit(f"restore:{client_ip}:{ident_key}", max_requests=10, window_seconds=60)
+
     svc = AuthService(db)
     student = svc.authenticate(
         payload.email or "",
@@ -191,7 +195,6 @@ def restore_account(
     refresh_token = svc.issue_refresh_token(student)
     _set_auth_cookies(response, access_token, refresh_token)
     return TokenResponse(
-        access_token=access_token,
         expires_in=COOKIE_MAX_AGE,
         user=_student_to_response(student, db),
     )
@@ -219,7 +222,7 @@ def refresh(
     student = svc.get_by_id(uuid.UUID(student_id))
     if student is None or student.status != AccountStatus.ACTIVE:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Student not found or inactive.")
-    if tv is not None and int(tv) != int(student.token_version):
+    if tv is None or int(tv) != int(student.token_version):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token revoked.")
 
     new_refresh = svc.rotate_refresh_token(student, jti)
@@ -227,26 +230,36 @@ def refresh(
         str(student.id), token_version=int(student.token_version)
     )
     _set_auth_cookies(response, access_token, new_refresh)
-    return TokenResponse(access_token=access_token, expires_in=COOKIE_MAX_AGE)
+    return TokenResponse(expires_in=COOKIE_MAX_AGE)
 
 
 @router.post("/logout")
 def logout(
     response: Response,
     access_token: str | None = Cookie(default=None, alias="access_token"),
+    refresh_token: str | None = Cookie(default=None, alias="refresh_token"),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    if access_token:
+    revoked_student_id: uuid.UUID | None = None
+    for raw_token, expected_type in ((access_token, "access"), (refresh_token, "refresh")):
+        if not raw_token:
+            continue
         try:
-            payload = decode_token(access_token)
-            if payload.get("type") == "access":
-                svc = AuthService(db)
-                student = svc.get_by_id(uuid.UUID(payload["sub"]))
-                if student is not None:
-                    svc.revoke_all_tokens(student)
+            payload = decode_token(raw_token)
+            if payload.get("type") == expected_type and payload.get("sub"):
+                revoked_student_id = uuid.UUID(payload["sub"])
+                break
         except Exception:
-            pass
+            continue
+
+    if revoked_student_id is not None:
+        svc = AuthService(db)
+        student = svc.get_by_id(revoked_student_id)
+        if student is not None:
+            svc.revoke_all_tokens(student)
+
     response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/api/v1/auth")
     response.delete_cookie("refresh_token", path="/api/v1/auth/refresh")
     return {"message": "Đã đăng xuất."}
 
@@ -271,6 +284,11 @@ def setup_2fa(
     student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> TwoFactorSetupResponse:
+    if student.totp_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="2FA đang được bật. Vui lòng tắt 2FA trước khi thiết lập lại.",
+        )
     secret = generate_totp_secret()
     student.totp_secret = secret
     student.totp_enabled = False
@@ -347,4 +365,7 @@ def disable_2fa(
 @router.get("/ws-ticket")
 def ws_ticket(student: Student = Depends(get_current_student)) -> dict[str, str | int]:
     """Issue a short-lived WebSocket handshake ticket for the authenticated student."""
-    return {"ticket": create_ws_ticket(str(student.id)), "expires_in": 60}
+    return {
+        "ticket": create_ws_ticket(str(student.id), token_version=int(student.token_version)),
+        "expires_in": 60,
+    }

@@ -19,6 +19,7 @@ from app.common.enums import (
     SwapRequestStatus,
     UserRole,
 )
+from app.core.config import settings
 from app.database.models import (
     AcademicClass,
     AuditLog,
@@ -193,12 +194,16 @@ def bulk_update_user_status(
     updated = 0
     skipped = 0
     now = datetime.now(timezone.utc)
+    is_actor_super = (
+        actor.role == UserRole.SUPER_ADMIN
+        or actor.email.lower() == settings.ADMIN_EMAIL.lower()
+    )
     for sid in student_ids:
         target = db.get(Student, sid)
         if target is None or target.id == actor.id:
             skipped += 1
             continue
-        if target.role == UserRole.SUPER_ADMIN and actor.role != UserRole.SUPER_ADMIN:
+        if target.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN) and not is_actor_super:
             skipped += 1
             continue
         if target.role == UserRole.SUPER_ADMIN and new_status != AccountStatus.ACTIVE:

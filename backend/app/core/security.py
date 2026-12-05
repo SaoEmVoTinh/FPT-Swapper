@@ -62,7 +62,11 @@ def create_refresh_token(
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-def create_ws_ticket(subject: str, expires_seconds: int = 60) -> str:
+def create_ws_ticket(
+    subject: str,
+    expires_seconds: int = 60,
+    token_version: int | None = None,
+) -> str:
     """Create a short-lived token for WebSocket handshakes (e.g. cross-domain)."""
     expire = _utcnow() + timedelta(seconds=expires_seconds)
     payload: dict[str, Any] = {
@@ -71,6 +75,8 @@ def create_ws_ticket(subject: str, expires_seconds: int = 60) -> str:
         "iat": _utcnow(),
         "type": "ws_ticket",
     }
+    if token_version is not None:
+        payload["tv"] = token_version
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 

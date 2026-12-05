@@ -281,28 +281,32 @@ class AuthService:
 
     def rotate_refresh_token(self, student: Student, jti: str | None) -> str:
         now = _utcnow()
-        if jti:
-            record = (
-                self.db.query(RefreshToken)
-                .filter(RefreshToken.token_jti == jti)
-                .first()
+        if not jti:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token không hợp lệ.",
             )
-            if record is None or record.student_id != student.id:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Refresh token không hợp lệ.",
-                )
-            if record.revoked_at is not None:
-                # Reuse detected -> revoke all active sessions of this student
-                self.revoke_all_tokens(student)
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Refresh token đã bị thu hồi.",
-                )
-            if _as_utc(record.expires_at) <= now:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Refresh token đã hết hạn.",
-                )
-            record.revoked_at = now
+        record = (
+            self.db.query(RefreshToken)
+            .filter(RefreshToken.token_jti == jti)
+            .first()
+        )
+        if record is None or record.student_id != student.id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token không hợp lệ.",
+            )
+        if record.revoked_at is not None:
+            # Reuse detected -> revoke all active sessions of this student
+            self.revoke_all_tokens(student)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token đã bị thu hồi.",
+            )
+        if _as_utc(record.expires_at) <= now:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token đã hết hạn.",
+            )
+        record.revoked_at = now
         return self.issue_refresh_token(student)

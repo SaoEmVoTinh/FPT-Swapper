@@ -3,7 +3,8 @@ import uuid
 from fastapi import APIRouter, Body, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from app.common.enums import SwapRequestStatus
+from app.common.enums import SwapRequestStatus, UserRole
+from app.core.config import settings
 from app.core.dependencies import get_current_student
 from app.database.models import Student
 from app.database.session import get_db
@@ -174,6 +175,7 @@ def delete_my_account(
 ) -> None:
     StudentService(db).delete_own_account(student=student, password=payload.password)
     response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/api/v1/auth")
     response.delete_cookie("refresh_token", path="/api/v1/auth/refresh")
 
 
@@ -216,9 +218,18 @@ def get_student_public_profile(
 @router.get("/{student_id}", response_model=ProfileResponse)
 def get_student_profile(
     student_id: uuid.UUID,
-    _current: Student = Depends(get_current_student),
+    current: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
+    is_admin = (
+        current.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN)
+        or current.email.lower() == settings.ADMIN_EMAIL.lower()
+    )
+    if current.id != student_id and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Không có quyền xem hồ sơ nội bộ của sinh viên khác.",
+        )
     svc = StudentService(db)
     profile = svc.get_profile(student_id)
     if profile is None:

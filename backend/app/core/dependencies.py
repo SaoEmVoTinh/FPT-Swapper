@@ -32,7 +32,8 @@ def _get_student_or_401(token: str, db: Session) -> Student:
     )
     if student is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Student not found.")
-    if "tv" in payload and int(payload["tv"]) != int(student.token_version):
+    token_tv = payload.get("tv")
+    if token_tv is None or int(token_tv) != int(student.token_version):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Phiên đăng nhập đã bị thu hồi.",

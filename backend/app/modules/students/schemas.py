@@ -19,6 +19,21 @@ class ProfileUpdateRequest(BaseModel):
     share_email_after_match: bool | None = None
     share_student_code_after_match: bool | None = None
 
+    @field_validator("avatar_url")
+    @classmethod
+    def validate_avatar_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        lower = cleaned.lower()
+        if lower.startswith("https://") or lower.startswith("http://"):
+            return cleaned
+        if cleaned.startswith("/") and not cleaned.startswith("//"):
+            return cleaned
+        raise ValueError("URL ảnh đại diện phải bắt đầu bằng https:// hoặc đường dẫn hợp lệ.")
+
     @field_validator("class_name")
     @classmethod
     def normalize_class_name(cls, v: str | None) -> str | None:

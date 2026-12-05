@@ -132,6 +132,5 @@ class StudentPublicResponse(BaseModel):
 
 class TokenResponse(BaseModel):
     token_type: str = "bearer"
-    access_token: str
     expires_in: int  # seconds
     user: StudentPublicResponse | None = None

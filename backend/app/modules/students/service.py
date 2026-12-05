@@ -674,6 +674,16 @@ class StudentService:
 
         is_self = viewer_id == target_student_id
         if not is_self:
+            viewer = self.db.get(Student, viewer_id)
+            is_staff = viewer is not None and (
+                viewer.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.MODERATOR)
+                or viewer.email.lower() == settings.ADMIN_EMAIL.lower()
+            )
+            if not is_staff and viewer is not None and viewer.campus_id != target.campus_id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Không tìm thấy hồ sơ sinh viên.",
+                )
             has_blocked_me = (
                 self.db.query(StudentBlock.id)
                 .filter(

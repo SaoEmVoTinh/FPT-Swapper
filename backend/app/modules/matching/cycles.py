@@ -332,6 +332,14 @@ def accept_three_way_cycle(
     if student_id not in (ra.student_id, rb.student_id, rc.student_id):
         raise HTTPException(403, "Bạn không nằm trong chu trình đổi lớp này.")
 
+    cycle_students = [db.get(Student, r.student_id) for r in (ra, rb, rc)]
+    cycle_classes = [db.get(AcademicClass, r.current_class_id) for r in (ra, rb, rc)]
+    campus_ids = {s.campus_id for s in cycle_students if s is not None} | {
+        c.campus_id for c in cycle_classes if c is not None
+    }
+    if len(campus_ids) != 1:
+        raise HTTPException(422, "Chỉ có thể ghép vòng đổi lớp trong cùng một campus.")
+
     ca, cb, cc = _canonical_triple(ra, rb, rc)
     if _has_any_block(db, (ca.student_id, cb.student_id, cc.student_id)):
         raise HTTPException(403, "Không thể xác nhận vòng đổi lớp vì có sinh viên đang trong danh sách chặn.")
