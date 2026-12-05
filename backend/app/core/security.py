@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -67,13 +68,14 @@ def create_ws_ticket(
     expires_seconds: int = 60,
     token_version: int | None = None,
 ) -> str:
-    """Create a short-lived token for WebSocket handshakes (e.g. cross-domain)."""
+    """Create a short-lived single-use token for WebSocket handshakes."""
     expire = _utcnow() + timedelta(seconds=expires_seconds)
     payload: dict[str, Any] = {
         "sub": subject,
         "exp": expire,
         "iat": _utcnow(),
         "type": "ws_ticket",
+        "jti": uuid.uuid4().hex,
     }
     if token_version is not None:
         payload["tv"] = token_version

@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from urllib.parse import urlparse
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.modules.academic.router import router as academic_router
@@ -44,6 +46,29 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+_STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+_ALLOWED_ORIGINS = {o.rstrip("/").lower() for o in settings.CORS_ORIGINS}
+
+
+@app.middleware("http")
+async def csrf_origin_check(request: Request, call_next):
+    if request.method in _STATE_CHANGING_METHODS:
+        has_auth_cookie = bool(
+            request.cookies.get("access_token") or request.cookies.get("refresh_token")
+        )
+        origin = request.headers.get("origin")
+        if has_auth_cookie and origin:
+            normalized = origin.rstrip("/").lower()
+            req_host = (request.headers.get("host") or "").lower()
+            origin_netloc = urlparse(normalized).netloc.lower()
+            if normalized not in _ALLOWED_ORIGINS and (not req_host or origin_netloc != req_host):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "CSRF origin validation failed."},
+                )
+    return await call_next(request)
 
 # --- v1 routers ---
 v1_prefix = settings.API_V1_PREFIX

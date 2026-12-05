@@ -25,7 +25,7 @@ class CreateRequestSchema(BaseModel):
     # One entry per study day; lets each day have a different slot.
     current_schedules: list[ScheduleEntrySchema] = Field(default_factory=list, max_length=7)
     target_schedules: list[ScheduleEntrySchema] = Field(default_factory=list, max_length=7)
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=500)
     expires_at: datetime | None = None
 
     @model_validator(mode="after")
@@ -54,7 +54,7 @@ class CreateRequestSchema(BaseModel):
 
 
 class UpdateRequestSchema(BaseModel):
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=500)
     expires_at: datetime | None = None
     status: SwapRequestStatus | None = None
 

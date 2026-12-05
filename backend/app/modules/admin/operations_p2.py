@@ -38,6 +38,7 @@ from app.database.models import (
     Swipe,
 )
 from app.modules.notifications.delivery import dispatch_out_of_app
+from app.modules.realtime.hub import realtime_hub
 from app.modules.students.cleanup import cancel_student_matches_and_notify
 
 
@@ -194,10 +195,7 @@ def bulk_update_user_status(
     updated = 0
     skipped = 0
     now = datetime.now(timezone.utc)
-    is_actor_super = (
-        actor.role == UserRole.SUPER_ADMIN
-        or actor.email.lower() == settings.ADMIN_EMAIL.lower()
-    )
+    is_actor_super = actor.role == UserRole.SUPER_ADMIN
     for sid in student_ids:
         target = db.get(Student, sid)
         if target is None or target.id == actor.id:
@@ -231,6 +229,7 @@ def bulk_update_user_status(
                 target.id,
                 "Tài khoản đối tác đã bị tạm khóa. Yêu cầu đổi lớp của bạn đã được mở lại.",
             )
+            realtime_hub.disconnect_user_from_sync(target.id)
         updated += 1
 
     db.add(
@@ -298,9 +297,17 @@ def _col_index(cell_ref: str) -> int:
     return max(0, idx - 1)
 
 
+MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024
+MAX_XLSX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024
+MAX_IMPORT_ROWS = 5000
+
+
 def _parse_xlsx_rows(raw_bytes: bytes) -> list[list[str]]:
-    """Minimal OOXML .xlsx sheet1 reader using stdlib zipfile + ElementTree."""
+    """Minimal OOXML .xlsx sheet1 reader using stdlib zipfile + ElementTree with size guards."""
     with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+        total_uncompressed = sum(info.file_size for info in zf.infolist())
+        if total_uncompressed > MAX_XLSX_UNCOMPRESSED_BYTES:
+            raise HTTPException(422, "File Excel giải nén vượt quá giới hạn an toàn (20 MB).")
         shared_strings: list[str] = []
         if "xl/sharedStrings.xml" in zf.namelist():
             ss_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
@@ -371,6 +378,9 @@ def import_timetable_rows(
     except Exception:
         raise HTTPException(422, "Dữ liệu file không hợp lệ (cần base64).")
 
+    if len(raw_bytes) > MAX_IMPORT_FILE_BYTES:
+        raise HTTPException(413, "File TKB vượt quá dung lượng tối đa cho phép (5 MB).")
+
     lower = filename.lower()
     if lower.endswith(".xlsx") or raw_bytes.startswith(b"PK"):
         try:
@@ -384,6 +394,8 @@ def import_timetable_rows(
 
     if len(matrix) < 2:
         raise HTTPException(422, "File TKB phải có dòng tiêu đề và ít nhất 1 dòng dữ liệu.")
+    if len(matrix) - 1 > MAX_IMPORT_ROWS:
+        raise HTTPException(422, f"File TKB vượt quá số dòng tối đa cho phép ({MAX_IMPORT_ROWS} dòng).")
 
     headers = [h.strip().lower().replace(" ", "_") for h in matrix[0]]
     col_map = {h: idx for idx, h in enumerate(headers)}

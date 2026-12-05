@@ -9,6 +9,7 @@ from app.common.enums import AccountStatus, UserRole
 from app.core.config import settings
 from app.core.security import create_refresh_token, hash_password, verify_password
 from app.core.totp import verify_totp
+from app.modules.realtime.hub import realtime_hub
 from app.database.models import AuditLog, Campus, RefreshToken, Student, StudentProfile
 
 MAX_FAILED_ATTEMPTS = 5
@@ -115,16 +116,11 @@ class AuthService:
         else:
             final_code = self._generate_unique_code()
 
-        role = (
-            UserRole.SUPER_ADMIN
-            if handle == settings.ADMIN_EMAIL.lower()
-            else UserRole.STUDENT
-        )
         student = Student(
             email=handle,
             student_code=final_code,
             password_hash=hash_password(password),
-            role=role,
+            role=UserRole.STUDENT,
             status=AccountStatus.ACTIVE,
             campus_id=campus.id,
             consent_accepted_at=_utcnow(),
@@ -228,7 +224,7 @@ class AuthService:
                     detail="Tài khoản đã bật 2FA. Vui lòng nhập mã xác thực 2FA (6 chữ số).",
                     headers={"X-2FA-Required": "true"},
                 )
-            if not verify_totp(student.totp_secret, totp_code):
+            if not verify_totp(student.totp_secret, totp_code, replay_key=str(student.id)):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Mã xác thực 2FA không chính xác.",
@@ -236,9 +232,6 @@ class AuthService:
 
         student.failed_login_attempts = 0
         student.locked_until = None
-
-        if student.email.lower() == settings.ADMIN_EMAIL.lower() and student.role != UserRole.SUPER_ADMIN:
-            student.role = UserRole.SUPER_ADMIN
 
         self.db.add(
             AuditLog(
@@ -278,6 +271,7 @@ class AuthService:
             RefreshToken.revoked_at.is_(None),
         ).update({"revoked_at": now}, synchronize_session=False)
         self.db.commit()
+        realtime_hub.disconnect_user_from_sync(student.id)
 
     def rotate_refresh_token(self, student: Student, jti: str | None) -> str:
         now = _utcnow()

@@ -6,9 +6,14 @@ from sqlalchemy.orm import Session
 from app.common.enums import AccountStatus
 from app.core.config import settings
 from app.core.dependencies import get_current_student
-from app.core.rate_limit import check_rate_limit
+from app.core.rate_limit import check_rate_limit, get_client_ip
 from app.core.security import create_access_token, create_ws_ticket, decode_token
-from app.core.totp import build_otpauth_uri, generate_totp_secret, verify_totp
+from app.core.totp import (
+    build_otpauth_uri,
+    encrypt_totp_secret,
+    generate_totp_secret,
+    verify_totp,
+)
 from app.database.models import AuditLog, Campus, Student
 from app.database.session import get_db
 from app.modules.auth.schemas import (
@@ -86,7 +91,7 @@ def register(
     response: Response,
     db: Session = Depends(get_db),
 ) -> StudentPublicResponse:
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     check_rate_limit(f"register:{client_ip}", max_requests=20, window_seconds=60)
 
     svc = AuthService(db)
@@ -118,7 +123,7 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     ident_key = (payload.email or "").strip().lower()
     check_rate_limit(f"login:{client_ip}:{ident_key}", max_requests=10, window_seconds=60)
 
@@ -148,7 +153,7 @@ def restore_account(
     response: Response,
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = get_client_ip(request)
     ident_key = (payload.email or "").strip().lower()
     check_rate_limit(f"restore:{client_ip}:{ident_key}", max_requests=10, window_seconds=60)
 
@@ -202,10 +207,13 @@ def restore_account(
 
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(
+    request: Request,
     response: Response,
     refresh_token: str | None = Cookie(default=None, alias="refresh_token"),
     db: Session = Depends(get_db),
 ) -> TokenResponse:
+    client_ip = get_client_ip(request)
+    check_rate_limit(f"refresh:{client_ip}", max_requests=30, window_seconds=60)
     if refresh_token is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No refresh token.")
     try:
@@ -290,7 +298,7 @@ def setup_2fa(
             detail="2FA đang được bật. Vui lòng tắt 2FA trước khi thiết lập lại.",
         )
     secret = generate_totp_secret()
-    student.totp_secret = secret
+    student.totp_secret = encrypt_totp_secret(secret)
     student.totp_enabled = False
     db.commit()
     return TwoFactorSetupResponse(
@@ -305,12 +313,18 @@ def enable_2fa(
     student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> TwoFactorStatusResponse:
+    check_rate_limit(
+        f"2fa_enable:{student.id}",
+        max_requests=5,
+        window_seconds=300,
+        detail="Bạn đã thử bật 2FA quá nhiều lần. Vui lòng thử lại sau 5 phút.",
+    )
     if not student.totp_secret:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Vui lòng tạo mã bí mật 2FA trước.",
         )
-    if not verify_totp(student.totp_secret, payload.code):
+    if not verify_totp(student.totp_secret, payload.code, replay_key=str(student.id)):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Mã OTP 2FA không hợp lệ.",
@@ -337,12 +351,22 @@ def disable_2fa(
 ) -> TwoFactorStatusResponse:
     from app.core.security import verify_password
 
+    check_rate_limit(
+        f"2fa_disable:{student.id}",
+        max_requests=5,
+        window_seconds=300,
+        detail="Bạn đã thử tắt 2FA quá nhiều lần. Vui lòng thử lại sau 5 phút.",
+    )
     if not verify_password(payload.password, student.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Mật khẩu không chính xác.",
         )
-    if student.totp_enabled and student.totp_secret and not verify_totp(student.totp_secret, payload.code):
+    if (
+        student.totp_enabled
+        and student.totp_secret
+        and not verify_totp(student.totp_secret, payload.code, replay_key=str(student.id))
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Mã OTP 2FA không chính xác.",

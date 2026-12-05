@@ -25,6 +25,7 @@ from app.database.models import (
     StudentProfile,
 )
 from app.modules.auth.service import resolve_campus
+from app.modules.realtime.hub import realtime_hub
 from app.modules.students.cleanup import cancel_student_matches_and_notify
 from app.modules.students.schemas import (
     AccountDataExportResponse,
@@ -225,14 +226,6 @@ class StudentService:
         old_code = student.student_code
 
         if clean_email is not None and clean_email != student.email.lower():
-            if (
-                clean_email == settings.ADMIN_EMAIL.lower()
-                and student.role != UserRole.SUPER_ADMIN
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Tên đăng nhập này không dùng được.",
-                )
             taken_email = (
                 self.db.query(Student.id)
                 .filter(
@@ -422,6 +415,7 @@ class StudentService:
             )
         )
         self.db.commit()
+        realtime_hub.disconnect_user_from_sync(student.id)
 
     def bulk_toggle_requests(
         self,
@@ -568,6 +562,7 @@ class StudentService:
             )
         )
         self.db.commit()
+        realtime_hub.disconnect_user_from_sync(student.id)
 
     def list_blocks(self, student_id: uuid.UUID) -> list[BlockedStudentItem]:
         rows = (
@@ -675,9 +670,10 @@ class StudentService:
         is_self = viewer_id == target_student_id
         if not is_self:
             viewer = self.db.get(Student, viewer_id)
-            is_staff = viewer is not None and (
-                viewer.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.MODERATOR)
-                or viewer.email.lower() == settings.ADMIN_EMAIL.lower()
+            is_staff = viewer is not None and viewer.role in (
+                UserRole.ADMIN,
+                UserRole.SUPER_ADMIN,
+                UserRole.MODERATOR,
             )
             if not is_staff and viewer is not None and viewer.campus_id != target.campus_id:
                 raise HTTPException(

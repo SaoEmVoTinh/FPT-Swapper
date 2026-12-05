@@ -43,14 +43,12 @@ from app.modules.admin.schemas import (
     AdminUserItem,
 )
 from app.modules.auth.service import resolve_campus
+from app.modules.realtime.hub import realtime_hub
 from app.modules.students.cleanup import cancel_student_matches_and_notify, purge_student_account
 
 
 def _is_super_admin_user(student: Student) -> bool:
-    return (
-        student.role == UserRole.SUPER_ADMIN
-        or student.email.lower() == settings.ADMIN_EMAIL.lower()
-    )
+    return student.role == UserRole.SUPER_ADMIN
 
 
 def _count_other_active_super_admins(db: Session, exclude_id: uuid.UUID) -> int:
@@ -73,6 +71,7 @@ def _revoke_user_tokens(db: Session, student: Student) -> None:
         RefreshToken.student_id == student.id,
         RefreshToken.revoked_at.is_(None),
     ).update({"revoked_at": now}, synchronize_session=False)
+    realtime_hub.disconnect_user_from_sync(student.id)
 
 
 class AdminService:
@@ -187,16 +186,11 @@ class AdminService:
                 detail="Chỉ Super Admin mới có thể tạo tài khoản Super Admin.",
             )
 
-        role = (
-            UserRole.SUPER_ADMIN
-            if data.email.lower() == settings.ADMIN_EMAIL.lower()
-            else data.role
-        )
         student = Student(
             email=data.email,
             student_code=final_code,
             password_hash=hash_password(data.password),
-            role=role,
+            role=data.role,
             status=AccountStatus.ACTIVE,
             campus_id=campus.id,
         )

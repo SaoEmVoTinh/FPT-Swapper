@@ -4,7 +4,6 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.common.enums import SwapRequestStatus, UserRole
-from app.core.config import settings
 from app.core.dependencies import get_current_student
 from app.database.models import Student
 from app.database.session import get_db
@@ -221,10 +220,7 @@ def get_student_profile(
     current: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
-    is_admin = (
-        current.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN)
-        or current.email.lower() == settings.ADMIN_EMAIL.lower()
-    )
+    is_admin = current.role in (UserRole.ADMIN, UserRole.SUPER_ADMIN)
     if current.id != student_id and not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

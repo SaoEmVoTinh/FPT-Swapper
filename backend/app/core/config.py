@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+psycopg://postgres:postgres@localhost:5432/fpt_classswap"
     REDIS_URL: str | None = None
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
-    ADMIN_EMAIL: str = "pmquan1406@gmail.com"
+    # Optional bootstrap-only email (never grants privileges at runtime)
+    ADMIN_EMAIL: str = ""
 
     # JWT
     SECRET_KEY: str = _DEFAULT_SECRET_KEY

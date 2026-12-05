@@ -9,7 +9,6 @@ from app.common.enums import ConversationStatus, MessageType
 class MessageCreate(BaseModel):
     content: str = Field(default="", max_length=4000)
     attachment_url: str | None = Field(default=None, max_length=512)
-    message_type: MessageType = MessageType.TEXT
     client_message_id: str | None = None
 
 

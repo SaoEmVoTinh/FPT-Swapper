@@ -5,7 +5,6 @@ from jose import JWTError
 from sqlalchemy.orm import Session, joinedload
 
 from app.common.enums import UserRole
-from app.core.config import settings
 from app.core.security import decode_token
 from app.database.models import Student
 from app.database.session import get_db
@@ -52,15 +51,11 @@ def get_current_student(
     return _get_student_or_401(access_token, db)
 
 
-def _is_primary_super_admin(student: Student) -> bool:
-    return student.email.lower() == settings.ADMIN_EMAIL.lower()
-
-
 def get_current_staff(
     student: Student = Depends(get_current_student),
 ) -> Student:
-    """Allow SUPER_ADMIN, ADMIN, and MODERATOR staff accounts."""
-    if _is_primary_super_admin(student) or student.role in (
+    """Allow SUPER_ADMIN, ADMIN, and MODERATOR staff accounts (strictly by DB role)."""
+    if student.role in (
         UserRole.SUPER_ADMIN,
         UserRole.ADMIN,
         UserRole.MODERATOR,
@@ -75,7 +70,7 @@ def get_current_staff(
 def get_current_admin(
     student: Student = Depends(get_current_student),
 ) -> Student:
-    if _is_primary_super_admin(student) or student.role in (
+    if student.role in (
         UserRole.SUPER_ADMIN,
         UserRole.ADMIN,
     ):
@@ -86,7 +81,7 @@ def get_current_admin(
 def get_current_super_admin(
     student: Student = Depends(get_current_student),
 ) -> Student:
-    if _is_primary_super_admin(student) or student.role == UserRole.SUPER_ADMIN:
+    if student.role == UserRole.SUPER_ADMIN:
         return student
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,

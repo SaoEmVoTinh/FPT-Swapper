@@ -33,7 +33,7 @@ def make_student(
     db.add(s)
     db.commit()
     db.refresh(s)
-    token = create_access_token(str(s.id))
+    token = create_access_token(str(s.id), token_version=int(s.token_version))
     return s, token
 
 

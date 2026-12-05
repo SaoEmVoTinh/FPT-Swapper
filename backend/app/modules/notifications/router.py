@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.dependencies import get_current_student
+from app.core.rate_limit import check_rate_limit
 from app.database.models.identity import PushSubscription, Student
 from app.database.session import get_db
 from app.modules.notifications.delivery import dispatch_out_of_app
@@ -96,7 +97,11 @@ def subscribe_push(
         )
         db.add(existing)
     else:
-        existing.student_id = current_student.id
+        if existing.student_id != current_student.id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Push endpoint đã được đăng ký bởi tài khoản khác.",
+            )
         existing.p256dh = payload.keys.p256dh
         existing.auth = payload.keys.auth
         existing.user_agent = payload.user_agent
@@ -123,6 +128,12 @@ def test_out_of_app_dispatch(
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    check_rate_limit(
+        f"notif_test_dispatch:{current_student.id}",
+        max_requests=5,
+        window_seconds=300,
+        detail="Bạn đã gửi thông báo thử nghiệm quá nhiều lần. Vui lòng thử lại sau 5 phút.",
+    )
     return dispatch_out_of_app(
         db,
         current_student.id,
