@@ -33,26 +33,26 @@ const FEEDBACK_OPTIONS: Array<{
 }> = [
   {
     key: "MISSING_COURSE",
-    label: "Thiếu môn / lớp",
-    placeholder: "VD: Thiếu mã môn SWP391 hoặc lớp SE1801 ở Campus Đà Nẵng...",
+    label: "Thiếu môn...",
+    placeholder: "Ví dụ: Môn SWP391 chưa thấy đâu...",
     icon: PlusCircle,
   },
   {
     key: "BUG",
     label: "Báo lỗi",
-    placeholder: "VD: Mình bấm nút X trên điện thoại iPhone thì thấy bị...",
+    placeholder: "Ví dụ: Mình bấm nút X trên iPhone mà trang...",
     icon: Bug,
   },
   {
     key: "IDEA",
-    label: "Ý tưởng hay",
-    placeholder: "VD: Ước gì FSwapper có thêm tính năng...",
+    label: "Có ý tưởng hay ho",
+    placeholder: "Ví dụ: Mong FSwapper có thêm tính năng...",
     icon: Lightbulb,
   },
   {
     key: "CHEER",
-    label: "Gửi lời động viên",
-    placeholder: "Gửi một câu chúc vui cho tụi mình có thêm động lực code tiếp nhé!",
+    label: "Tiếp thêm động lực",
+    placeholder: "Để lại một feedback, tụi mình sẽ cố gắng đọc hết",
     icon: Heart,
   },
 ];
@@ -61,38 +61,38 @@ const SPECIAL_THANKS = [
   {
     title: "Hội anh em AI Agents",
     subtitle: "Gemini 4 • Claude 5.5 • ChatGPT",
-    desc: "Biệt đội gánh code xuyên đêm gồm Gemini 4 (Neon, Carbon, Hydrogen, Orchestrator), Claude 5.5 (Opus, Sonnet) và ChatGPT — soi lỗi bảo mật, sửa bug từng dòng, lọc hơn 2.600 môn học và không bao giờ kêu mệt lúc 2 giờ sáng.",
+    desc: "Các anh em đã cống hiến hết mình, chỉ có đồng chí Claude là nhanh hết token.",
     icon: Sparkles,
-    badge: "AI Crew",
+    badge: "Hội anh em AI",
   },
   {
-    title: "Sinh viên 5 cơ sở toàn quốc",
+    title: "Những người bạn ở 5 cơ sở",
     subtitle: "HN • ĐN • HCM • QN • CT",
-    desc: "Nguồn cảm hứng lớn nhất từ những đêm F5 group Facebook tìm người đổi slot 1 thứ 2 cho kịp giờ ngủ nướng.",
+    desc: "Cảm hứng đến từ những lần vào group Facebook đọc post của các bạn tìm người đổi lớp",
     icon: Users,
-    badge: "5 Campus",
+    badge: "5 cơ sở",
   },
   {
-    title: "Cà phê sữa đá & Trà sữa đêm",
-    subtitle: "Nhà tài trợ năng lượng không chính thức",
-    desc: "Đồng hành qua hàng chục buổi fix bug lúc 2 giờ sáng, chỉnh từng pixel trên iOS Safari và giữ server sống khỏe qua mùa đăng ký lớp.",
+    title: "Cà phê sữa đá & trà sữa",
+    subtitle: "Nhà tài trợ năng lượng danh dự",
+    desc: "Tiếp sức qua những buổi săn bug lúc 2 giờ sáng, những lần căn từng pixel trên iOS Safari và cả mùa đăng ký lớp căng như dây đàn.",
     icon: Coffee,
-    badge: "Fuel",
+    badge: "Nhiên liệu",
   },
   {
-    title: "Và chính bạn!",
-    subtitle: "Người đang đọc tới dòng này",
-    desc: "Cảm ơn bạn đã ghé qua góc hậu trường nhỏ này. Chúc bạn kỳ này đổi được đúng slot đẹp, giảng viên dễ thương và pass môn nhẹ nhàng!",
+    title: "Và không thể thiếu bạn!",
+    subtitle: "Người đã kiên nhẫn đọc đến tận đây",
+    desc: "Cảm ơn bạn đã ghé thăm cái trang này! Chúc bạn đổi được đúng slot mong muốn, gặp giảng viên dễ thương và pass môn dễ dàng nhé.",
     icon: MessageSquareHeart,
-    badge: "You ★",
+    badge: "Bạn ★",
   },
 ];
 
 const FUN_FACTS = [
   { value: "0%", label: "Quảng cáo làm phiền" },
-  { value: "100%", label: "Sinh viên tự làm" },
-  { value: "5 Cơ sở", label: "Cùng chung một nhà" },
-  { value: "∞", label: "Ly cà phê đã tiêu thụ" },
+  { value: "100%", label: "Sinh viên tự tay làm" },
+  { value: "5 cơ sở", label: "Chung một mái nhà" },
+  { value: "∞", label: "Ly cà phê đã cạn" },
 ];
 
 export default function CreditsPage() {
@@ -110,7 +110,7 @@ export default function CreditsPage() {
   async function handleSubmitFeedback(e: React.FormEvent) {
     e.preventDefault();
     if (message.trim().length < 5) {
-      setErrorMsg("Viết thêm vài chữ cho tụi mình dễ hiểu hơn nhé (tối thiểu 5 ký tự).");
+      setErrorMsg("Cho tụi mình thêm chút thông tin nhé (ít nhất 5 ký tự) để có thể hiểu rõ hơn về góp ý của bạn.");
       return;
     }
     setSubmitting(true);
@@ -126,14 +126,14 @@ export default function CreditsPage() {
         }),
       });
       setSuccessMsg(
-        res.message || "Đã nhận góp ý của bạn! Cảm ơn bạn nhiều nhé.",
+        res.message || "Đã nhận tín hiệu! Cảm ơn bạn đã góp ý, tụi mình sẽ xem ngay nhé.",
       );
       setMessage("");
     } catch (err) {
       setErrorMsg(
         err instanceof ApiError
           ? err.message
-          : "Không gửi được góp ý lúc này, bạn thử lại sau chút nhé.",
+          : "Gửi chưa thành công mất rồi. Bạn thử lại sau một chút nhé!",
       );
     } finally {
       setSubmitting(false);
@@ -169,13 +169,13 @@ export default function CreditsPage() {
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3 py-1 text-[11px] font-bold text-orange-600 dark:bg-orange-500/20 dark:text-orange-300">
                 <Flame className="h-3.5 w-3.5" />
-                Góc hậu trường &amp; Hộp thư góp ý
+                Hộp thư góp ý FSwapper
               </span>
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
-                Ai đứng sau FSwapper vậy?
+                Ai đã bày ra FSwapper vậy?
               </h1>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                FSwapper ra đời từ nỗi đau chung của sinh viên mỗi đầu kỳ: lướt mỏi tay trong group chat chỉ để tìm một người chịu đổi slot 1 sáng thứ 2. Tụi mình làm web này để mọi người ghép đổi nhanh, gọn và bớt mệt hơn một chút.
+                FSwapper bắt đầu từ một nỗi đau chung của sinh viên đầu kỳ: lướt mỏi tay trong group để tìm người đổi lớp. Rảnh rỗi sinh nông nổi, thế là ae tui làm một nơi để việc tìm người đổi lớp dễ dàng hơn.
               </p>
             </div>
           </div>
@@ -202,7 +202,7 @@ export default function CreditsPage() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-orange-500" />
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Credits — Đội ngũ làm nên FSwapper
+              Những người đứng sau FSwapper
             </h2>
           </div>
 
@@ -218,11 +218,11 @@ export default function CreditsPage() {
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  Builder
+                  Người xây sản phẩm
                 </span>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                Chuyên hệ thống hóa ý tưởng, kiến trúc sản phẩm, dọn bug xuyên đêm và chăm chút từng chi tiết trải nghiệm cho sinh viên trên cả điện thoại lẫn máy tính.
+                Người biến những ý tưởng còn nằm trên giấy thành tính năng chạy được - từ kiến trúc sản phẩm, xử lý bug đến chăm chút trải nghiệm trên cả điện thoại và máy tính.
               </p>
             </div>
 
@@ -233,15 +233,15 @@ export default function CreditsPage() {
                     Hoàng
                   </p>
                   <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                    Co-Creator • Lớp AI21A01 • Campus Đà Nẵng
+                    Đồng sáng lập • AI21A01 • Campus Đà Nẵng
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  Builder
+                  Người xây sản phẩm
                 </span>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                Đồng hành lên ý tưởng, thiết kế luồng đổi lớp chuẩn thực tế của sinh viên và cùng nhau biến FSwapper từ bản nháp thành web chạy thật cho cả 5 cơ sở.
+                Người cùng lên ý tưởng, góp tay thiết kế quy trình đổi lớp sát với nhu cầu sinh viên và biến bản phác thảo ban đầu thành FSwapper có thể sử dụng tại 5 cơ sở.
               </p>
             </div>
           </div>
@@ -252,7 +252,7 @@ export default function CreditsPage() {
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 text-rose-500" />
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Special Thanks To
+              Gửi lời cảm ơn đến
             </h2>
           </div>
 
@@ -299,10 +299,10 @@ export default function CreditsPage() {
           <div className="mb-4 space-y-1">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
               <MessageSquareHeart className="h-4 w-4 text-orange-500" />
-              Hộp thư góp ý &amp; Báo thiếu môn
+              Góp ý, báo lỗi &amp; báo thiếu môn
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Thấy thiếu mã môn, gặp lỗi lạ hay có ý tưởng vui vui nào muốn thêm vào FSwapper? Nhắn thẳng cho tụi mình ở đây nhé!
+              Thiếu mã môn, gặp bug khó hiểu hay vừa nảy ra ý tưởng hay ho? Cứ nhắn tụi mình ở đây. Góp ý của bạn có thể trở thành bản cập nhật tiếp theo đó!
             </p>
           </div>
 
@@ -331,7 +331,7 @@ export default function CreditsPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tên hoặc biệt danh của bạn (không bắt buộc)
+                Tên hoặc biệt danh (không bắt buộc)
               </label>
               <input
                 type="text"
@@ -341,7 +341,7 @@ export default function CreditsPage() {
                 placeholder={
                   isAuthenticated && student.fullName
                     ? `Mặc định: ${student.fullName}`
-                    : "VD: Sinh viên K20 ẩn danh..."
+                    : "Ví dụ: Sói cô độc..."
                 }
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
@@ -349,7 +349,7 @@ export default function CreditsPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Nội dung góp ý *
+                Bạn muốn nhắn tụi mình điều gì? *
               </label>
               <textarea
                 rows={4}
@@ -381,7 +381,7 @@ export default function CreditsPage() {
 
             <div className="flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center">
               <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                Góp ý của bạn sẽ gửi thẳng tới hộp thông báo của đội ngũ quản trị.
+                Tin nhắn sẽ được gửi đến hộp thư của đội ngũ FSwapper.
               </p>
               <button
                 type="submit"
@@ -393,7 +393,7 @@ export default function CreditsPage() {
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                {submitting ? "Đang gửi..." : "Gửi góp ý"}
+                {submitting ? "Đang gửi..." : "Gửi lời nhắn"}
               </button>
             </div>
           </form>
