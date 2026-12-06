@@ -214,7 +214,7 @@ export default function CreditsPage() {
                     Quân
                   </p>
                   <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                    Co-Creator • Lớp AI21A01 • Campus Đà Nẵng
+                    AI21A01 • Campus Đà Nẵng
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -233,7 +233,7 @@ export default function CreditsPage() {
                     Hoàng
                   </p>
                   <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                    Đồng sáng lập • AI21A01 • Campus Đà Nẵng
+                    AI21A01 • Campus Đà Nẵng
                   </p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
