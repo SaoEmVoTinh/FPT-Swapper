@@ -144,7 +144,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               href="/credits"
               className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
             >
-              Thấy gì lạ ư? Không phải bug đâu, đó là tính năng ẩn →
+              Nó không phải lỗi, mà là tính năng
             </Link>
           </p>
         </div>
