@@ -59,11 +59,11 @@ const FEEDBACK_OPTIONS: Array<{
 
 const SPECIAL_THANKS = [
   {
-    title: "Hội Beta Testers siêu có tâm",
-    subtitle: "Những người bạn đầu tiên bấm nát app",
-    desc: "Cảm ơn các bạn đã chịu khó test bản thử nghiệm, soi từng lỗi nhỏ trên điện thoại và góp ý cực thẳng thắn để app đỡ 'toang' trước ngày ra mắt.",
+    title: "Hội anh em AI Agents",
+    subtitle: "Gemini 4 • Claude 5.5 • ChatGPT",
+    desc: "Biệt đội gánh code xuyên đêm gồm Gemini 4 (Neon, Carbon, Hydrogen, Orchestrator), Claude 5.5 (Opus, Sonnet) và ChatGPT — soi lỗi bảo mật, sửa bug từng dòng, lọc hơn 2.600 môn học và không bao giờ kêu mệt lúc 2 giờ sáng.",
     icon: Sparkles,
-    badge: "MVP",
+    badge: "AI Crew",
   },
   {
     title: "Sinh viên 5 cơ sở toàn quốc",
