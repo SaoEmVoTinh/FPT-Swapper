@@ -197,100 +197,6 @@ export default function CreditsPage() {
           </div>
         </section>
 
-        {/* Credits Section */}
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-orange-500" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Những người đứng sau FSwapper
-            </h2>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Quân
-                  </p>
-                  <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                    AI21A01 • Campus Đà Nẵng
-                  </p>
-                </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  Người xây sản phẩm
-                </span>
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                Người biến những ý tưởng còn nằm trên giấy thành tính năng chạy được - từ kiến trúc sản phẩm, xử lý bug đến chăm chút trải nghiệm trên cả điện thoại và máy tính.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-base font-bold text-slate-900 dark:text-slate-100">
-                    Hoàng
-                  </p>
-                  <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                    AI21A01 • Campus Đà Nẵng
-                  </p>
-                </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  Người xây sản phẩm
-                </span>
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                Người cùng lên ý tưởng, góp tay thiết kế quy trình đổi lớp sát với nhu cầu sinh viên và biến bản phác thảo ban đầu thành FSwapper có thể sử dụng tại 5 cơ sở.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Special Thanks To */}
-        <section className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Heart className="h-4 w-4 text-rose-500" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Gửi lời cảm ơn đến
-            </h2>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {SPECIAL_THANKS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {item.title}
-                        </h3>
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          {item.subtitle}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-                      {item.badge}
-                    </span>
-                  </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    {item.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
         {/* Interactive Feedback Box */}
         <section
           id="gop-y"
@@ -397,6 +303,100 @@ export default function CreditsPage() {
               </button>
             </div>
           </form>
+        </section>
+
+        {/* Credits Section */}
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-orange-500" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Những người đứng sau FSwapper
+            </h2>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Quân
+                  </p>
+                  <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
+                    AI21A01 • Campus Đà Nẵng
+                  </p>
+                </div>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  Người xây sản phẩm
+                </span>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Người biến những ý tưởng còn nằm trên giấy thành tính năng chạy được - từ kiến trúc sản phẩm, xử lý bug đến chăm chút trải nghiệm trên cả điện thoại và máy tính.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Hoàng
+                  </p>
+                  <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
+                    AI21A01 • Campus Đà Nẵng
+                  </p>
+                </div>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  Người xây sản phẩm
+                </span>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Người cùng lên ý tưởng, góp tay thiết kế quy trình đổi lớp sát với nhu cầu sinh viên và biến bản phác thảo ban đầu thành FSwapper có thể sử dụng tại 5 cơ sở.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Special Thanks To */}
+        <section className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Heart className="h-4 w-4 text-rose-500" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Gửi lời cảm ơn đến
+            </h2>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {SPECIAL_THANKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                          {item.title}
+                        </h3>
+                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </section>
       </div>
     </AppShell>
