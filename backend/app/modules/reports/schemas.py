@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,3 +26,14 @@ class ReportResponse(BaseModel):
     resolution_note: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class FeedbackCreateRequest(BaseModel):
+    category: Literal["MISSING_COURSE", "BUG", "IDEA", "CHEER"] = "IDEA"
+    message: str = Field(min_length=5, max_length=1000)
+    nickname: str | None = Field(default=None, max_length=80)
+
+
+class FeedbackResponse(BaseModel):
+    id: uuid.UUID
+    message: str
