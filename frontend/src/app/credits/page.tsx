@@ -64,9 +64,9 @@ const SPECIAL_THANKS = [
     badge: "Hội anh em AI",
   },
   {
-    title: "Và không thể thiếu bạn!",
+    title: "Chính bạn!",
     subtitle: "Người đã kiên nhẫn đọc đến tận đây",
-    desc: "Cảm ơn bạn đã tin dùng FSwapper! Chúc bạn kỳ này đổi được đúng slot ưng ý, lịch học thật đẹp và qua môn nhẹ tênh.",
+    desc: "Cảm ơn bạn đã ghé thăm cái trang này! Chúc bạn đổi được đúng slot mong muốn, gặp giảng viên dễ thương và pass môn dễ dàng nhé.",
     icon: MessageSquareHeart,
     badge: "Bạn ★",
   },
