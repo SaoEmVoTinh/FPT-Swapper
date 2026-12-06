@@ -220,7 +220,7 @@ export default function CreditsPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Tên hoặc biệt danh (không bắt buộc)
               </label>
               <input
@@ -233,14 +233,19 @@ export default function CreditsPage() {
                     ? `Mặc định: ${student.fullName}`
                     : "Ví dụ: Sói cô độc..."
                 }
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-orange-400 dark:focus:bg-slate-900"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Bạn muốn nhắn tụi mình điều gì? *
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Bạn muốn nhắn tụi mình điều gì? *
+                </label>
+                <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
+                  {message.length}/1000
+                </span>
+              </div>
               <textarea
                 rows={4}
                 required
@@ -249,11 +254,8 @@ export default function CreditsPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={activeOption.placeholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="min-h-[112px] w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-orange-400 dark:focus:bg-slate-900"
               />
-              <p className="mt-1 text-right text-[11px] text-slate-400">
-                {message.length}/1000
-              </p>
             </div>
 
             {errorMsg && (
