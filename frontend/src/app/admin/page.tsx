@@ -844,18 +844,18 @@ export default function AdminPage() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-6 shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
-              <ShieldCheck className="h-6 w-6" />
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-white dark:bg-orange-500 sm:h-12 sm:w-12">
+              <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 sm:text-xl">
                 Quản trị FSwapper
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
                 Vai trò:{" "}
                 <span className="font-semibold text-orange-600 dark:text-orange-400">
                   {student.role}
@@ -869,7 +869,7 @@ export default function AdminPage() {
             type="button"
             onClick={() => refreshAll()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:w-auto"
           >
             <RefreshCw
               className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
@@ -893,49 +893,49 @@ export default function AdminPage() {
         {/* Overview KPIs */}
         {overview && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tài khoản</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                <p className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
                   {overview.total_students}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 sm:text-xs">
                   {overview.active_students} hoạt động ·{" "}
                   {overview.suspended_students} đang khóa
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Tin đăng đổi lớp
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                <p className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
                   {overview.total_requests}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 sm:text-xs">
                   {overview.active_requests} đang tìm · {overview.matched_requests}{" "}
                   đã ghép
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Cặp ghép (Matches)
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                <p className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
                   {overview.total_matches}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 sm:text-xs">
                   {overview.confirmed_matches} xác nhận ·{" "}
                   {overview.completed_matches} hoàn tất
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Tin nhắn & Học vụ
                 </p>
-                <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                <p className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100 sm:text-2xl">
                   {overview.total_messages}
                 </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 sm:text-xs">
                   {overview.total_courses} môn · {overview.total_campuses} cơ sở ·{" "}
                   {overview.open_reports ?? 0} báo cáo chờ
                 </p>
@@ -945,16 +945,17 @@ export default function AdminPage() {
             {analytics && analytics.series.length > 0 && (
               <div className="grid gap-4 lg:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
-                  <div className="mb-3 flex items-center justify-between">
+                  <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <h2 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                      <BarChart3 className="h-4 w-4 text-orange-500" />
-                      Xu hướng 14 ngày gần nhất (Tin đăng / Matches / Tin nhắn)
+                      <BarChart3 className="h-4 w-4 shrink-0 text-orange-500" />
+                      Xu hướng 14 ngày gần nhất
                     </h2>
                     <span className="text-[11px] text-slate-400">
                       Cam: Yêu cầu • Xanh: Match • Tím: Tin nhắn
                     </span>
                   </div>
-                  <div className="flex h-32 items-end gap-1.5">
+                  <div className="overflow-x-auto pb-1">
+                  <div className="flex h-32 min-w-[300px] items-end gap-1.5">
                     {(() => {
                       const maxVal = Math.max(
                         1,
@@ -989,6 +990,7 @@ export default function AdminPage() {
                       ));
                     })()}
                   </div>
+                  </div>
                 </div>
 
                 {isAdminOrAbove && (
@@ -1016,12 +1018,12 @@ export default function AdminPage() {
                       placeholder="Nội dung gửi tới sinh viên..."
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs outline-none focus:border-orange-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <select
                         value={broadcastCampusId}
                         onChange={(e) => setBroadcastCampusId(e.target.value)}
                         aria-label="Chọn cơ sở nhận thông báo"
-                        className="flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:flex-1 sm:py-1.5"
                       >
                         <option value="">Tất cả cơ sở</option>
                         {campuses.map((c) => (
@@ -1033,7 +1035,7 @@ export default function AdminPage() {
                       <button
                         type="submit"
                         disabled={sendingBroadcast}
-                        className="rounded-xl bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                        className="w-full rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50 sm:w-auto sm:py-1.5"
                       >
                         {sendingBroadcast ? "Đang gửi..." : "Phát tin"}
                       </button>
@@ -1046,7 +1048,7 @@ export default function AdminPage() {
         )}
 
         {/* Main Tabs */}
-        <div className="flex flex-wrap gap-2">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {mainTabs.map((item) => {
             const Icon = item.icon;
             const active = tab === item.key;
@@ -1055,13 +1057,13 @@ export default function AdminPage() {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
                   active
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50"
+                    ? "bg-slate-900 text-white dark:bg-orange-500"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 {item.label}
               </button>
             );
@@ -1071,37 +1073,37 @@ export default function AdminPage() {
         {/* ═════════ TAB 1: USERS ═════════ */}
         {tab === "users" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-4">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   refreshAll(userSearch);
                 }}
-                className="flex flex-1 items-center gap-2"
+                className="flex w-full items-center gap-2 sm:flex-1"
               >
-                <div className="relative flex-1 max-w-md">
+                <div className="relative min-w-0 flex-1 sm:max-w-md">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    placeholder="Tìm theo tên đăng nhập, họ tên, ngành..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-800 dark:bg-slate-900"
+                    placeholder="Tìm tên đăng nhập, họ tên, ngành..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:px-4"
                 >
                   Tìm
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                 <button
                   type="button"
                   onClick={() => handleExportCsv("users")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Xuất CSV
@@ -1109,7 +1111,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateUser((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 sm:gap-2 sm:px-4 sm:text-sm"
                 >
                   <UserPlus className="h-4 w-4" />
                   {showCreateUser ? "Đóng form" : "Thêm tài khoản"}
@@ -1267,17 +1269,17 @@ export default function AdminPage() {
             {resetUserTarget && (
               <form
                 onSubmit={handleResetPassword}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4"
+                className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/35 dark:bg-amber-500/10 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="text-sm text-amber-950">
+                <div className="text-sm text-amber-950 dark:text-amber-200">
                   Đặt lại mật khẩu mới cho{" "}
-                  <span className="font-bold">
+                  <span className="break-all font-bold">
                     {resetUserTarget.email.includes("@")
                       ? resetUserTarget.email
                       : `@${resetUserTarget.email}`}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   <input
                     type="password"
                     required
@@ -1285,32 +1287,34 @@ export default function AdminPage() {
                     value={resetPasswordValue}
                     onChange={(e) => setResetPasswordValue(e.target.value)}
                     placeholder="Mật khẩu mới (>= 8 ký tự)"
-                    className="rounded-xl border border-amber-300 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-1.5 text-sm outline-none"
+                    className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-auto sm:py-1.5"
                   />
-                  <button
-                    type="submit"
-                    disabled={busyUserId === resetUserTarget.id}
-                    className="rounded-xl bg-amber-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-700"
-                  >
-                    Lưu mật khẩu
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetUserTarget(null);
-                      setResetPasswordValue("");
-                    }}
-                    className="rounded-xl border border-amber-300 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-1.5 text-sm font-semibold text-amber-900"
-                  >
-                    Hủy
-                  </button>
+                  <div className="grid grid-cols-2 gap-2 sm:flex">
+                    <button
+                      type="submit"
+                      disabled={busyUserId === resetUserTarget.id}
+                      className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 sm:py-1.5"
+                    >
+                      Lưu mật khẩu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetUserTarget(null);
+                        setResetPasswordValue("");
+                      }}
+                      className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:py-1.5"
+                    >
+                      Hủy
+                    </button>
+                  </div>
                 </div>
               </form>
             )}
 
             {/* User List */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
-              <div className="divide-y divide-slate-100">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {users.length === 0 ? (
                   <p className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                     Chưa có tài khoản phù hợp.
@@ -1323,9 +1327,9 @@ export default function AdminPage() {
                     return (
                       <div
                         key={u.id}
-                        className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4"
                       >
-                        <div className="flex items-start gap-3">
+                        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                           {!isSelfSuperAdmin && (
                             <input
                               type="checkbox"
@@ -1338,22 +1342,22 @@ export default function AdminPage() {
                                     : prev.filter((id) => id !== u.id),
                                 )
                               }
-                              className="mt-1 h-4 w-4 rounded border-slate-300 text-orange-500"
+                              className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-orange-500"
                             />
                           )}
-                          <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <span className="font-bold text-slate-900 dark:text-slate-100">
                               {u.full_name || "Chưa cập nhật tên"}
                             </span>
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            <span className="max-w-full truncate rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                               {u.email.includes("@") ? u.email : `@${u.email}`}
                             </span>
                             <span
                               className={`rounded-lg px-2 py-0.5 text-xs font-semibold ${
                                 u.status === "ACTIVE"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-rose-50 text-rose-700"
+                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                  : "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
                               }`}
                             >
                               {u.status === "ACTIVE"
@@ -1361,18 +1365,18 @@ export default function AdminPage() {
                                 : "Đang khóa"}
                             </span>
                             {u.role !== "STUDENT" && (
-                              <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
+                              <span className="rounded-lg bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
                                 {u.role}
                               </span>
                             )}
                             {isSelfSuperAdmin && (
-                              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white dark:bg-orange-500">
                                 <LockKeyhole className="h-3 w-3" />
                                 Super Admin
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                             {u.campus_name || u.campus_code || "Campus"} ·{" "}
                             {u.major || "Chưa chọn ngành"} · {u.request_count}{" "}
                             tin đăng · Tạo lúc {formatDateTime(u.created_at)}
@@ -1381,7 +1385,7 @@ export default function AdminPage() {
                         </div>
 
                         {!isSelfSuperAdmin && (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800 sm:shrink-0 sm:gap-2 sm:border-t-0 sm:pt-0">
                             {isSuperAdmin && (
                               <select
                                 value={u.role}
@@ -1404,8 +1408,8 @@ export default function AdminPage() {
                               onClick={() => handleToggleStatus(u)}
                               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                                 u.status === "ACTIVE"
-                                  ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                                  : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                  ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200"
+                                  : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
                               }`}
                             >
                               {u.status === "ACTIVE" ? (
@@ -1428,7 +1432,7 @@ export default function AdminPage() {
                                 setResetUserTarget(u);
                                 setResetPasswordValue("");
                               }}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                             >
                               <KeyRound className="h-3.5 w-3.5" />
                               Đổi MK
@@ -1447,7 +1451,7 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteUserId(null)}
-                                  className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                                  className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
                                 >
                                   Hủy
                                 </button>
@@ -1457,7 +1461,7 @@ export default function AdminPage() {
                                 type="button"
                                 disabled={busy}
                                 onClick={() => setConfirmDeleteUserId(u.id)}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 Xóa
@@ -1477,21 +1481,21 @@ export default function AdminPage() {
         {/* ═════════ TAB 2: SWAP REQUESTS ═════════ */}
         {tab === "requests" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
-              <div className="relative flex-1 max-w-md">
+            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+              <div className="relative w-full sm:max-w-md sm:flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={requestSearch}
                   onChange={(e) => setRequestSearch(e.target.value)}
                   placeholder="Lọc theo mã SV, môn học, mã lớp..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-800 dark:bg-slate-900"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => handleExportCsv("requests")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-auto"
               >
                 <Download className="h-3.5 w-3.5" />
                 Xuất CSV
@@ -1522,8 +1526,8 @@ export default function AdminPage() {
               </div>
             )}
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
-              <div className="divide-y divide-slate-100">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredRequests.length === 0 ? (
                   <p className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                     Không có tin đăng nào.
@@ -1595,7 +1599,7 @@ export default function AdminPage() {
         {/* ═════════ TAB 3: ACADEMIC CATALOG ═════════ */}
         {tab === "academic" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {academicTabs.map((item) => {
                 const Icon = item.icon;
                 const active = academicTab === item.key;
@@ -1604,13 +1608,13 @@ export default function AdminPage() {
                     key={item.key}
                     type="button"
                     onClick={() => setAcademicTab(item.key)}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:gap-2 sm:px-4 sm:text-sm ${
                       active
                         ? "bg-orange-500 text-white"
-                        : "border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50"
+                        : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     {item.label}
                   </button>
                 );
@@ -1680,12 +1684,12 @@ export default function AdminPage() {
                         Tải file mẫu CSV
                       </button>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
                       <select
                         value={importCampusId || campuses[0]?.id || ""}
                         onChange={(e) => setImportCampusId(e.target.value)}
                         aria-label="Cơ sở mặc định khi import TKB"
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-auto"
                       >
                         {campuses.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -1697,7 +1701,7 @@ export default function AdminPage() {
                         value={importSemesterId || semesters.find((s) => s.isActive)?.id || semesters[0]?.id || ""}
                         onChange={(e) => setImportSemesterId(e.target.value)}
                         aria-label="Học kỳ mặc định khi import TKB"
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-auto"
                       >
                         {semesters.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -1705,7 +1709,7 @@ export default function AdminPage() {
                           </option>
                         ))}
                       </select>
-                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600">
+                      <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600 sm:w-auto">
                         <Upload className="h-3.5 w-3.5" />
                         {importingTkb ? "Đang import..." : "Chọn file .xlsx / .csv"}
                         <input
@@ -1887,15 +1891,15 @@ export default function AdminPage() {
         {/* ═════════ TAB: REPORTS MODERATION QUEUE ═════════ */}
         {tab === "reports" && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               {(["ALL", "OPEN", "UNDER_REVIEW", "RESOLVED", "DISMISSED"] as const).map(
                 (st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setReportFilter(st)}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                    className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                       reportFilter === st
                         ? "bg-slate-900 text-white dark:bg-orange-500"
                         : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -1909,7 +1913,7 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={() => handleExportCsv("reports")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-auto"
               >
                 <Download className="h-3.5 w-3.5" />
                 Xuất CSV
@@ -1995,7 +1999,7 @@ export default function AdminPage() {
                             placeholder="Ghi chú lý do xử lý (sẽ gửi tới người báo cáo)..."
                             className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                           />
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
                             <button
                               type="button"
                               disabled={busy}
@@ -2059,36 +2063,36 @@ export default function AdminPage() {
                 Xuất CSV Nhật ký
               </button>
             </div>
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
-            <div className="divide-y divide-slate-100">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {auditLogs.length === 0 ? (
                 <p className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                   Chưa có nhật ký quản trị nào.
                 </p>
               ) : (
                 auditLogs.map((log) => (
-                  <div key={log.id} className="space-y-1 p-4">
+                  <div key={log.id} className="space-y-1.5 p-3.5 sm:p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="rounded-lg bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white dark:bg-slate-700 sm:text-xs">
                           {log.action}
                         </span>
                         <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                           {log.entity_type}
                         </span>
                       </div>
-                      <span className="text-xs text-slate-400">
+                      <span className="text-[11px] text-slate-400 sm:text-xs">
                         {formatDateTime(log.created_at)}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="break-all text-xs text-slate-600 dark:text-slate-300">
                       Thực hiện bởi:{" "}
                       <span className="font-semibold">
                         {log.actor_email || "System"}
                       </span>
                     </p>
                     {log.details && (
-                      <pre className="overflow-x-auto rounded-lg bg-slate-50 p-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <pre className="whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300 sm:text-xs">
                         {JSON.stringify(log.details)}
                       </pre>
                     )}
@@ -2102,7 +2106,7 @@ export default function AdminPage() {
 
         {/* ═════════ TAB 5: ADMIN 2FA SECURITY ═════════ */}
         {tab === "security" && (
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -2225,14 +2229,14 @@ export default function AdminPage() {
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Tắt 2FA (yêu cầu mật khẩu hiện tại + mã OTP 6 số):
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <input
                     type="password"
                     required
                     value={disablePassword}
                     onChange={(e) => setDisablePassword(e.target.value)}
                     placeholder="Mật khẩu hiện tại"
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-auto"
                   />
                   <input
                     type="text"
@@ -2242,12 +2246,12 @@ export default function AdminPage() {
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value)}
                     placeholder="Mã OTP 6 số"
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tracking-widest outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm tracking-widest outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:w-auto"
                   />
                   <button
                     type="submit"
                     disabled={busy2FA}
-                    className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+                    className="w-full rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 sm:w-auto"
                   >
                     Tắt 2FA
                   </button>
