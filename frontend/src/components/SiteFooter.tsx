@@ -140,14 +140,12 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
         <div className="mt-7 flex flex-col items-center justify-between gap-2 border-t border-slate-200/80 pt-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 sm:flex-row sm:text-left">
           <p>© 2026 FSwapper — Student Connection Platform</p>
           <p className="font-medium text-slate-600 dark:text-slate-300">
-            Phát triển bởi{" "}
             <Link
               href="/credits"
               className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
             >
-              Quân, Hoàng
-            </Link>{" "}
-            • Lớp <span className="font-semibold">AI21A01</span> — Campus Đà Nẵng
+              Thấy gì lạ ư? Không phải bug đâu, đó là tính năng ẩn →
+            </Link>
           </p>
         </div>
       </div>
