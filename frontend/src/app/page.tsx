@@ -7,7 +7,6 @@ import {
   Flame,
   MessageSquare,
   ShieldAlert,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { DisclaimerBanner } from "@/components/DisclaimerBanner";
@@ -42,10 +41,6 @@ export default function LandingPage() {
         <div className="pointer-events-none absolute -top-24 left-1/2 h-80 w-[42rem] -translate-x-1/2 rounded-full bg-orange-200/30 blur-3xl" />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-orange-700 shadow-xs dark:border-orange-500/35 dark:bg-slate-900/90 dark:text-orange-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Web đổi lớp cho sinh viên — 5 cơ sở toàn quốc
-            </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-5xl lg:text-6xl">
               Tìm người đổi lớp{" "}
               <span className="bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
