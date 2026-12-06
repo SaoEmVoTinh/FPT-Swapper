@@ -164,7 +164,7 @@ export const DEMO_REQUESTS: SwapRequest[] = [
 export const DEMO_DISCOVER_CARDS: DiscoverCard[] = [
   {
     requestId: "req-cand-1",
-    studentDisplayName: "Trần Bảo Ngọc",
+    studentDisplayName: "Nguyễn Bảo K",
     studentCodeMasked: "HE18****",
     studentClassName: "AI21A02",
     campusName: "Hà Nội",
