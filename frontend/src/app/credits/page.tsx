@@ -84,6 +84,10 @@ export default function CreditsPage() {
 
   async function handleSubmitFeedback(e: React.FormEvent) {
     e.preventDefault();
+    if (!isAuthenticated) {
+      setErrorMsg("Vui lòng đăng nhập tài khoản để gửi góp ý nhé.");
+      return;
+    }
     if (message.trim().length < 5) {
       setErrorMsg("Cho tụi mình thêm chút thông tin nhé (ít nhất 5 ký tự) để có thể hiểu rõ hơn về góp ý của bạn.");
       return;
@@ -150,7 +154,7 @@ export default function CreditsPage() {
                 Ai đã bày ra FSwapper vậy?
               </h1>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                FSwapper bắt đầu từ một nỗi đau chung của sinh viên đầu kỳ: lướt mỏi tay trong group để tìm người đổi lớp. Rảnh rỗi sinh nông nổi, thế là ae tui làm một nơi để việc tìm người đổi lớp dễ dàng hơn.
+                FSwapper bắt đầu từ một nỗi đau chung của sinh viên đầu kỳ: lướt mỏi tay trong group để tìm người đổi lớp. Vậy là ae mình làm ra web này để tìm người đổi lớp dễ dàng hơn.
               </p>
             </div>
           </div>
@@ -167,10 +171,28 @@ export default function CreditsPage() {
               Góp ý, báo lỗi &amp; báo thiếu môn
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Thiếu mã môn, gặp bug khó hiểu hay vừa nảy ra ý tưởng hay ho? Cứ nhắn tụi mình ở đây. Góp ý của bạn có thể trở thành bản cập nhật tiếp theo đó!
+              Thiếu mã môn, gặp bug hay vừa nảy ra ý tưởng hay ho? Cứ nhắn tụi mình ở đây. Góp ý của bạn có thể trở thành bản cập nhật tiếp theo đó!
             </p>
           </div>
 
+          {!isAuthenticated ? (
+            <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-orange-200/80 bg-orange-50/70 p-4 dark:border-orange-500/30 dark:bg-orange-500/10 sm:flex-row sm:items-center">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Đăng nhập để gửi góp ý
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Để tránh spam, chỉ tài khoản đã đăng nhập mới có thể gửi góp ý hoặc báo lỗi.
+                </p>
+              </div>
+              <Link
+                href="/login"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-orange-500 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+              >
+                Đăng nhập ngay
+              </Link>
+            </div>
+          ) : (
           <form onSubmit={handleSubmitFeedback} className="space-y-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {FEEDBACK_OPTIONS.map((opt) => {
@@ -264,6 +286,7 @@ export default function CreditsPage() {
               </button>
             </div>
           </form>
+          )}
         </section>
 
         {/* Credits Section */}

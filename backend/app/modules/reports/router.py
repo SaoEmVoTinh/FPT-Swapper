@@ -1,12 +1,9 @@
-import uuid
-
-from fastapi import APIRouter, Cookie, Depends, Request, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.common.enums import AccountStatus, NotificationType, UserRole
 from app.core.dependencies import get_current_student
-from app.core.rate_limit import check_rate_limit, get_client_ip
-from app.core.security import decode_token
+from app.core.rate_limit import check_rate_limit
 from app.database.models.identity import Student
 from app.database.models.operations import AuditLog, Notification
 from app.database.session import get_db
@@ -46,37 +43,29 @@ def submit_report(
 @router.post("/feedback", response_model=FeedbackResponse, status_code=status.HTTP_201_CREATED)
 def submit_feedback(
     data: FeedbackCreateRequest,
-    request: Request,
-    access_token: str | None = Cookie(default=None, alias="access_token"),
+    current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ) -> FeedbackResponse:
-    client_ip = get_client_ip(request)
     check_rate_limit(
-        f"feedback:{client_ip}",
+        f"feedback:{current_student.id}",
         max_requests=5,
         window_seconds=600,
         detail="Bạn đã gửi góp ý hơi nhanh rồi, thử lại sau vài phút nhé!",
     )
 
-    actor_id: uuid.UUID | None = None
-    actor_label = (data.nickname or "").strip() or "Sinh viên ẩn danh"
-    if access_token:
-        try:
-            payload = decode_token(access_token)
-            if payload.get("type") == "access" and payload.get("sub"):
-                stu = db.get(Student, uuid.UUID(payload["sub"]))
-                if stu is not None and stu.status == AccountStatus.ACTIVE:
-                    actor_id = stu.id
-                    if not (data.nickname or "").strip():
-                        actor_label = (stu.profile.full_name if stu.profile and stu.profile.full_name else stu.email)
-        except Exception:
-            pass
-
+    actor_label = (
+        (data.nickname or "").strip()
+        or (
+            current_student.profile.full_name
+            if current_student.profile and current_student.profile.full_name
+            else current_student.email
+        )
+    )
     cleaned_msg = data.message.strip()
     label = _FEEDBACK_LABELS.get(data.category, data.category)
 
     log = AuditLog(
-        actor_id=actor_id,
+        actor_id=current_student.id,
         action="USER_FEEDBACK",
         entity_type="feedback",
         details={
@@ -112,5 +101,5 @@ def submit_feedback(
     db.commit()
     return FeedbackResponse(
         id=log.id,
-        message="Đã nhận góp ý của bạn! Cảm ơn bạn đã giúp FSwapper xịn hơn mỗi ngày.",
+        message="Đã nhận tín hiệu! Cảm ơn bạn đã góp ý, tụi mình sẽ xem ngay nhé.",
     )
