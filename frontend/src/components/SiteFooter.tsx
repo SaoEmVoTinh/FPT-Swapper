@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Flame, HeartHandshake, MapPin, ShieldCheck } from "lucide-react";
+import { Flame, ShieldCheck } from "lucide-react";
 
 import { LegalDocType, LegalModal } from "@/components/LegalModal";
 
@@ -46,15 +46,6 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               trong từng Campus, chat trực tiếp sau khi Match và tự làm thủ
               tục chuyển lớp trên FAP.
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 dark:border-slate-700 dark:bg-slate-800">
-                <MapPin className="h-3 w-3 text-orange-500" />5 Campus: HN • ĐN • HCM • QN • CT
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 dark:border-slate-700 dark:bg-slate-800">
-                <HeartHandshake className="h-3 w-3 text-emerald-500" />
-                Không phải FAP chính thức
-              </span>
-            </div>
           </div>
 
           {/* Quick Navigation */}
