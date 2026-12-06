@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Bug,
   CheckCircle2,
-  Coffee,
   Flame,
   Heart,
   Lightbulb,
@@ -16,7 +15,6 @@ import {
   PlusCircle,
   Send,
   Sparkles,
-  Users,
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
@@ -52,7 +50,7 @@ const FEEDBACK_OPTIONS: Array<{
   {
     key: "CHEER",
     label: "Tiếp thêm động lực",
-    placeholder: "Để lại một feedback, tụi mình sẽ cố gắng đọc hết",
+    placeholder: "Để lại một lời động viên, tụi mình sẽ cố gắng đọc hết",
     icon: Heart,
   },
 ];
@@ -61,23 +59,9 @@ const SPECIAL_THANKS = [
   {
     title: "Hội anh em AI Agents",
     subtitle: "Gemini 4 • Claude 5.5 • ChatGPT",
-    desc: "Các anh em đã cống hiến hết mình, chỉ có đồng chí Claude là nhanh hết token.",
+    desc: "Cảm ơn các anh em đã thức cùng tôi",
     icon: Sparkles,
     badge: "Hội anh em AI",
-  },
-  {
-    title: "Những người bạn ở 5 cơ sở",
-    subtitle: "HN • ĐN • HCM • QN • CT",
-    desc: "Cảm hứng đến từ những lần vào group Facebook đọc post của các bạn tìm người đổi lớp",
-    icon: Users,
-    badge: "5 cơ sở",
-  },
-  {
-    title: "Cà phê sữa đá & trà sữa",
-    subtitle: "Nhà tài trợ năng lượng danh dự",
-    desc: "Tiếp sức qua những buổi săn bug lúc 2 giờ sáng, những lần căn từng pixel trên iOS Safari và cả mùa đăng ký lớp căng như dây đàn.",
-    icon: Coffee,
-    badge: "Nhiên liệu",
   },
   {
     title: "Và không thể thiếu bạn!",
