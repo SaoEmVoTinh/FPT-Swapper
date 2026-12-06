@@ -70,13 +70,6 @@ const SPECIAL_THANKS = [
   },
 ];
 
-const FUN_FACTS = [
-  { value: "0%", label: "Quảng cáo làm phiền" },
-  { value: "100%", label: "Sinh viên tự tay làm" },
-  { value: "5 cơ sở", label: "Chung một mái nhà" },
-  { value: "∞", label: "Ly cà phê đã cạn" },
-];
-
 export default function CreditsPage() {
   const { student, isAuthenticated } = useAppState();
   const [category, setCategory] = useState<FeedbackCategory>("MISSING_COURSE");
@@ -160,22 +153,6 @@ export default function CreditsPage() {
                 FSwapper bắt đầu từ một nỗi đau chung của sinh viên đầu kỳ: lướt mỏi tay trong group để tìm người đổi lớp. Rảnh rỗi sinh nông nổi, thế là ae tui làm một nơi để việc tìm người đổi lớp dễ dàng hơn.
               </p>
             </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {FUN_FACTS.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-2xl border border-orange-200/60 bg-white/85 p-3 text-center dark:border-slate-800 dark:bg-slate-900/80"
-              >
-                <p className="text-lg font-extrabold text-orange-600 dark:text-orange-400">
-                  {item.value}
-                </p>
-                <p className="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                  {item.label}
-                </p>
-              </div>
-            ))}
           </div>
         </section>
 
