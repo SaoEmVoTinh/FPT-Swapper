@@ -59,16 +59,14 @@ const SPECIAL_THANKS = [
   {
     title: "Hội anh em AI Agents",
     subtitle: "Gemini 4 • Claude 5.5 • ChatGPT",
-    desc: "Cảm ơn các anh em đã thức cùng tôi",
+    desc: "Cảm ơn các anh em đã thức cùng tui. Các anh em làm hết tui không cần làm gì cả hihi",
     icon: Sparkles,
-    badge: "Hội anh em AI",
   },
   {
-    title: "Chính bạn!",
-    subtitle: "Người đã kiên nhẫn đọc đến tận đây",
-    desc: "Cảm ơn bạn đã ghé thăm cái trang này! Chúc bạn đổi được đúng slot mong muốn, gặp giảng viên dễ thương và pass môn dễ dàng nhé.",
+    title: "Bạn ★",
+    subtitle: "Người đã tìm đến tận đây",
+    desc: "Cảm ơn bạn đã ghé thăm FSwapper! Chúc bạn đổi được đúng slot mong muốn, gặp giảng viên dễ thương và pass môn dễ dàng nhé.",
     icon: MessageSquareHeart,
-    badge: "Bạn ★",
   },
 ];
 
@@ -358,23 +356,18 @@ export default function CreditsPage() {
                   key={item.title}
                   className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {item.title}
-                        </h3>
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          {item.subtitle}
-                        </p>
-                      </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
+                      <Icon className="h-4 w-4" />
                     </div>
-                    <span className="shrink-0 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-                      {item.badge}
-                    </span>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {item.subtitle}
+                      </p>
+                    </div>
                   </div>
                   <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                     {item.desc}
