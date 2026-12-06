@@ -66,7 +66,7 @@ const SPECIAL_THANKS = [
   {
     title: "Và không thể thiếu bạn!",
     subtitle: "Người đã kiên nhẫn đọc đến tận đây",
-    desc: "Cảm ơn bạn đã ghé thăm cái trang này! Chúc bạn đổi được đúng slot mong muốn, gặp giảng viên dễ thương và pass môn dễ dàng nhé.",
+    desc: "Cảm ơn bạn đã tin dùng FSwapper! Chúc bạn kỳ này đổi được đúng slot ưng ý, lịch học thật đẹp và qua môn nhẹ tênh.",
     icon: MessageSquareHeart,
     badge: "Bạn ★",
   },
@@ -346,7 +346,7 @@ export default function CreditsPage() {
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 text-rose-500" />
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Gửi lời cảm ơn đến
+              Special Thanks To
             </h2>
           </div>
 
