@@ -203,7 +203,7 @@ export const DEMO_MATCHES: MatchItem[] = [
     id: "match-1",
     myRequestId: "req-1",
     partnerRequestId: "req-cand-99",
-    partnerName: "Đỗ Minh Quân",
+    partnerName: "Trịnh Trần Phương T",
     partnerCampus: "Hà Nội",
     courseCode: "MAI391",
     courseName: "Mathematics for Machine Learning",
@@ -222,7 +222,7 @@ export const DEMO_CONVERSATIONS: ConversationItem[] = [
   {
     id: "conv-1",
     matchId: "match-1",
-    partnerName: "Đỗ Minh Quân",
+    partnerName: "Trịnh Trần Phương T",
     courseCode: "MAI391",
     myClassCode: "AI21A01",
     partnerClassCode: "AI21A02",
@@ -256,7 +256,7 @@ export const DEMO_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "notif-1",
     title: "Match mới cho môn MAI391!",
-    body: "Bạn và Đỗ Minh Quân đã cùng Like yêu cầu đổi lớp MAI391 - AI21A01 ⇄ MAI391 - AI21A02.",
+    body: "Bạn và Trịnh Trần Phương T đã cùng Like yêu cầu đổi lớp MAI391 - AI21A01 ⇄ MAI391 - AI21A02.",
     type: "MATCH",
     isRead: false,
     createdAt: "2 giờ trước",
@@ -264,7 +264,7 @@ export const DEMO_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "notif-2",
-    title: "Tin nhắn mới từ Đỗ Minh Quân",
+    title: "Tin nhắn mới từ Trịnh Trần Phương T",
     body: "Chào bạn, mình cũng đang cần đổi sang MAI391 - AI21A01 trong tuần này!",
     type: "MESSAGE",
     isRead: false,
