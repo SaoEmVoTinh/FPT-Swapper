@@ -16,6 +16,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -163,6 +164,23 @@ function QuickSettingsMenu({
                 : locale === "en"
                   ? "Off"
                   : "Tắt"}
+            </span>
+          </button>
+
+          <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              window.location.reload();
+            }}
+            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <span className="flex items-center gap-2.5">
+              <RefreshCw className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+              {locale === "en" ? "Reload page" : "Làm mới trang"}
             </span>
           </button>
         </div>
