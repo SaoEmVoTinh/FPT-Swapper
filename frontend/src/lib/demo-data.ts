@@ -38,7 +38,6 @@ export const DEMO_CAMPUSES: Campus[] = [
 
 export const DEMO_SEMESTERS: Semester[] = [
   { id: "sem-sp27", code: "SP2027", name: "Spring 2027", isActive: true },
-  { id: "sem-su27", code: "SU2027", name: "Summer 2027", isActive: false },
 ];
 
 export const DEMO_COURSES: Course[] = FPT_COURSES;

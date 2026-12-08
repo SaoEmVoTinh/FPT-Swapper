@@ -1,0 +1,20 @@
+# Documentation & planning files
+docs/
+*.md
+credits-copy.json
+ui-copy-review.json
+
+# Raw course data & local scripts
+fap_courses*.csv
+docker-compose.yml
+start-dev.ps1
+cleanup-vercel-deployments.ps1
+
+# Backend dev/test & local-only files
+backend/app/tests/
+backend/requirements-dev.txt
+backend/seed.py
+backend/Dockerfile
+backend/uploads/
+backend/.pytest_cache/
+backend/**/__pycache__/

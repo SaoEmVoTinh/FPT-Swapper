@@ -28,18 +28,6 @@ CAMPUSES = [
 from datetime import date
 
 SEMESTERS = [
-    {"code": "SP2025", "name": "Spring 2025",
-     "start_date": date(2025, 1, 6), "end_date": date(2025, 5, 16), "is_active": False},
-    {"code": "SU2025", "name": "Summer 2025",
-     "start_date": date(2025, 5, 19), "end_date": date(2025, 9, 5), "is_active": False},
-    {"code": "FA2025", "name": "Fall 2025",
-     "start_date": date(2025, 9, 8), "end_date": date(2026, 1, 9), "is_active": False},
-    {"code": "SP2026", "name": "Spring 2026",
-     "start_date": date(2026, 1, 12), "end_date": date(2026, 5, 15), "is_active": False},
-    {"code": "SU2026", "name": "Summer 2026",
-     "start_date": date(2026, 5, 18), "end_date": date(2026, 9, 4), "is_active": False},
-    {"code": "FA2026", "name": "Fall 2026",
-     "start_date": date(2026, 9, 7), "end_date": date(2027, 1, 2), "is_active": False},
     {"code": "SP2027", "name": "Spring 2027",
      "start_date": date(2027, 1, 4), "end_date": date(2027, 5, 15), "is_active": True},
 ]
