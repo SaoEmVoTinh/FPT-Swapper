@@ -252,7 +252,7 @@ export default function RegisterPage() {
                 />
                 <span>
                   Tôi đồng ý cho FSwapper xử lý và lưu trữ thông tin tài khoản tối
-                  thiểu trên hạ tầng cloud (Singapore) để kết nối đổi lớp theo{" "}
+                  thiểu trên Supabase để kết nối đổi lớp theo{" "}
                   <button
                     type="button"
                     onClick={(e) => {
