@@ -17,7 +17,7 @@ export function PrivacyPolicyContent() {
             Chính sách Bảo vệ Dữ liệu Cá nhân
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Phiên bản 2026-L91-ND356-v2 • Tuân thủ Luật Bảo vệ Dữ liệu Cá nhân 91/2025/QH15 &amp; Nghị định 356/2025/NĐ-CP
+            Phiên bản 2026-L91-ND356-ND330-v3 • Tuân thủ Luật BVDLCN 91/2025/QH15, Nghị định 356/2025/NĐ-CP &amp; Nghị định 330/2026/NĐ-CP
           </p>
         </div>
       </div>
@@ -27,12 +27,14 @@ export function PrivacyPolicyContent() {
           1. Phạm vi, Sự đồng ý &amp; Dữ liệu thu thập
         </h3>
         <p>
-          FSwapper <strong>không thu thập Email hay Mã số sinh viên (MSSV)</strong>.
-          Hệ thống chỉ ghi nhận thông tin tối thiểu để kết nối đổi lớp giữa sinh viên
+          FSwapper <strong>không thu thập Email, Số điện thoại, MSSV hay số giấy tờ định danh</strong>.
+          Hệ thống chỉ lưu trữ thông tin tối thiểu để kết nối đổi lớp giữa sinh viên
           (tên đăng nhập tự chọn, tên hiển thị, cơ sở học tập Campus, ngành học, lớp,
           yêu cầu đổi lớp, lịch sử ghép đôi Match, tin nhắn Chat 1-1 và nhật ký bảo mật).
-          Việc xử lý chỉ bắt đầu khi bạn chủ động đánh dấu đồng ý lúc đăng ký (hệ thống
-          không tự chọn sẵn).
+          Mọi hoạt động xử lý (bao gồm lưu trữ) chỉ bắt đầu khi bạn{" "}
+          <strong>chủ động đánh dấu đồng ý riêng biệt</strong> lúc đăng ký (không đặt
+          sẵn ô đồng ý); hệ thống lưu thời điểm và phiên bản chính sách để chứng minh
+          sự đồng ý theo quy định pháp luật.
         </p>
       </section>
 
@@ -119,21 +121,46 @@ export function PrivacyPolicyContent() {
 
       <section className="space-y-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-          5. Quyền chủ thể dữ liệu &amp; Xử lý báo cáo vi phạm
+          5. Lưu trữ Cloud &amp; Chuyển dữ liệu xuyên biên giới
+        </h3>
+        <p>
+          Nền tảng FSwapper vận hành trên hạ tầng đám mây quốc tế tại khu vực
+          Singapore (ứng dụng trên Vercel <code>sin1</code> và cơ sở dữ liệu
+          PostgreSQL trên Supabase <code>ap-southeast-1</code>). Theo Luật
+          91/2025/QH15 &amp; Nghị định 356/2025/NĐ-CP, việc lưu trữ dữ liệu trên hạ
+          tầng cloud đặt ngoài lãnh thổ Việt Nam được xem là chuyển dữ liệu xuyên biên
+          giới. Dữ liệu chỉ được lưu trữ theo nguyên tắc tối giản, mã hóa trên đường
+          truyền (HTTPS/TLS), và chỉ thực hiện khi bạn chủ động đánh dấu đồng ý tại
+          bước đăng ký.
+        </p>
+      </section>
+
+      <section className="space-y-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          6. Quyền chủ thể dữ liệu, Thời hạn phản hồi &amp; Ứng phó sự cố
         </h3>
         <ul className="list-inside list-disc space-y-1">
           <li>
-            <strong>Quyền truy cập, chỉnh sửa &amp; cập nhật tài khoản:</strong>{" "}
-            Tải dữ liệu <code>.json</code> tại{" "}
-            <em>Hồ sơ → Hoạt động &amp; Dữ liệu</em>. Bạn tự cập nhật được tên
-            hiển thị, lớp học, giới thiệu và đổi tên đăng nhập tại{" "}
-            <em>Hồ sơ → Tài khoản &amp; Bảo mật</em> (hệ thống kiểm tra không
-            trùng với tài khoản khác).
+            <strong>Quyền xem, chỉnh sửa &amp; xóa dữ liệu (phản hồi trong 02 ngày làm việc):</strong>{" "}
+            Bạn có thể tự tải dữ liệu <code>.json</code> tại{" "}
+            <em>Hồ sơ → Hoạt động &amp; Dữ liệu</em>, tự chỉnh sửa tên hiển thị, lớp
+            học, tên đăng nhập hoặc yêu cầu xóa tài khoản trực tiếp tại{" "}
+            <em>Hồ sơ → Tài khoản &amp; Bảo mật</em>. Mọi yêu cầu hỗ trợ thủ công liên
+            quan đến xem, sửa, xóa dữ liệu sẽ được phản hồi và xử lý trong vòng{" "}
+            <strong>02 ngày làm việc</strong>.
           </li>
           <li>
             <strong>Quyền rút lại sự đồng ý:</strong> Bạn có thể tạm dừng toàn bộ
             tin đăng hoặc yêu cầu xóa tài khoản bất kỳ lúc nào trong phạm vi pháp
             luật cho phép.
+          </li>
+          <li>
+            <strong>Thông báo sự cố lộ lọt dữ liệu (trong 72 giờ):</strong> Khi phát
+            hiện sự cố vi phạm quy định bảo vệ dữ liệu cá nhân, FSwapper sẽ áp dụng
+            biện pháp khắc phục khẩn cấp, thông báo tới cơ quan chuyên trách thuộc{" "}
+            <strong>Bộ Công an trong vòng 72 giờ</strong> và thông tin kịp thời tới
+            người dùng bị ảnh hưởng theo Luật 91/2025/QH15, NĐ 356/2025/NĐ-CP và NĐ
+            330/2026/NĐ-CP.
           </li>
           <li>
             <strong>Ẩn danh hóa báo cáo vs. nghĩa vụ pháp lý:</strong> Khi tài
@@ -163,7 +190,7 @@ export function TermsOfUseContent() {
             Điều khoản Sử dụng
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Áp dụng cho toàn bộ người dùng nền tảng FSwapper (Cập nhật 02/11/2026)
+            Áp dụng cho toàn bộ người dùng nền tảng FSwapper (Cập nhật 09/12/2026)
           </p>
         </div>
       </div>

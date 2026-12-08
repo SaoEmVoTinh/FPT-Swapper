@@ -20,7 +20,8 @@ export default function RegisterPage() {
   const [major, setMajor] = useState("Kỹ thuật phần mềm");
   const [className, setClassName] = useState("");
   const [password, setPassword] = useState("");
-  const [agreePrivacyTerms, setAgreePrivacyTerms] = useState(false);
+  const [agreeDataProcessing, setAgreeDataProcessing] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(false);
   const [confirmStep, setConfirmStep] = useState(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
   const [error, setError] = useState("");
@@ -62,8 +63,11 @@ export default function RegisterPage() {
     } else if (password.length < 8) {
       missingOrInvalid.push("Mật khẩu (tối thiểu 8 ký tự)");
     }
-    if (!agreePrivacyTerms) {
-      missingOrInvalid.push("Đồng ý Chính sách & Điều khoản");
+    if (!agreeDataProcessing) {
+      missingOrInvalid.push("Đồng ý xử lý & lưu trữ dữ liệu cá nhân");
+    }
+    if (!agreeTerms) {
+      missingOrInvalid.push("Đồng ý Điều khoản sử dụng");
     }
 
     if (missingOrInvalid.length > 0) {
@@ -88,7 +92,7 @@ export default function RegisterPage() {
           major: major.trim(),
           class_name: className.trim().toUpperCase(),
           password,
-          agree_privacy_terms: agreePrivacyTerms,
+          agree_privacy_terms: agreeDataProcessing && agreeTerms,
         }),
       });
       setAuthenticatedUser(createdUser);
@@ -237,42 +241,58 @@ export default function RegisterPage() {
               />
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
-              <input
-                type="checkbox"
-                checked={agreePrivacyTerms}
-                onChange={(e) => setAgreePrivacyTerms(e.target.checked)}
-                disabled={submitting}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500"
-              />
-              <span>
-                Tôi đã đọc và đồng ý với{" "}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setLegalDoc("privacy");
-                  }}
-                  className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
-                >
-                  Chính sách Bảo vệ Dữ liệu Cá nhân
-                </button>{" "}
-                và{" "}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setLegalDoc("terms");
-                  }}
-                  className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
-                >
-                  Điều khoản sử dụng
-                </button>
-                .
-              </span>
-            </label>
+            <div className="space-y-2">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={agreeDataProcessing}
+                  onChange={(e) => setAgreeDataProcessing(e.target.checked)}
+                  disabled={submitting}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                />
+                <span>
+                  Tôi đồng ý cho FSwapper xử lý và lưu trữ thông tin tài khoản tối
+                  thiểu trên hạ tầng cloud (Singapore) để kết nối đổi lớp theo{" "}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setLegalDoc("privacy");
+                    }}
+                    className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                  >
+                    Chính sách Bảo vệ Dữ liệu Cá nhân
+                  </button>
+                  .
+                </span>
+              </label>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  disabled={submitting}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                />
+                <span>
+                  Tôi đã đọc và đồng ý với{" "}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setLegalDoc("terms");
+                    }}
+                    className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
+                  >
+                    Điều khoản sử dụng
+                  </button>{" "}
+                  của nền tảng.
+                </span>
+              </label>
+            </div>
 
             <button
               type="submit"
