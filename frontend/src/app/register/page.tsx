@@ -382,9 +382,6 @@ export default function RegisterPage() {
             Đăng nhập
           </Link>
         </div>
-        <p className="mt-3 text-center text-[11px] text-slate-400 dark:text-slate-500">
-          Quân, Hoàng — AI21A01 • Campus Đà Nẵng
-        </p>
       </div>
 
       <LegalModal
