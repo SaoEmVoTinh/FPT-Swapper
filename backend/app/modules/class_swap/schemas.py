@@ -14,7 +14,7 @@ class ScheduleEntrySchema(BaseModel):
 class CreateRequestSchema(BaseModel):
     semester_id: uuid.UUID
     course_id: uuid.UUID
-    current_class_id: uuid.UUID | None = None | None = None
+    current_class_id: uuid.UUID | None = None
     target_class_id: uuid.UUID | None = None
     current_class_code: str | None = Field(default=None, max_length=64)
     target_class_code: str | None = Field(default=None, max_length=64)
