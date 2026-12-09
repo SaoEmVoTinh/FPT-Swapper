@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 
@@ -50,6 +51,14 @@ app.add_middleware(
 
 _STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 _ALLOWED_ORIGINS = {o.rstrip("/").lower() for o in settings.CORS_ORIGINS}
+for _vercel_host_var in (
+    "VERCEL_URL",
+    "VERCEL_BRANCH_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+):
+    _vercel_host = (os.getenv(_vercel_host_var) or "").strip().lower()
+    if _vercel_host:
+        _ALLOWED_ORIGINS.add(f"https://{_vercel_host.removeprefix('https://').removeprefix('http://').rstrip('/')}")
 
 
 @app.middleware("http")
@@ -61,9 +70,16 @@ async def csrf_origin_check(request: Request, call_next):
         origin = request.headers.get("origin")
         if has_auth_cookie and origin:
             normalized = origin.rstrip("/").lower()
-            req_host = (request.headers.get("host") or "").lower()
+            req_hosts = {
+                h.split(",")[0].strip().lower()
+                for h in (
+                    request.headers.get("host"),
+                    request.headers.get("x-forwarded-host"),
+                )
+                if h and h.strip()
+            }
             origin_netloc = urlparse(normalized).netloc.lower()
-            if normalized not in _ALLOWED_ORIGINS and (not req_host or origin_netloc != req_host):
+            if normalized not in _ALLOWED_ORIGINS and (not origin_netloc or origin_netloc not in req_hosts):
                 return JSONResponse(
                     status_code=403,
                     content={"detail": "CSRF origin validation failed."},

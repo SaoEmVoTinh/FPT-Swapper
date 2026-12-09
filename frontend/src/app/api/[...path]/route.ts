@@ -50,8 +50,35 @@ function resolveBackendBaseUrl(): { url?: string; configError?: string } {
   return { url: "http://localhost:8001" };
 }
 
+const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function getRequestHost(req: NextRequest): string {
+  const forwarded = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  return (forwarded || req.headers.get("host") || req.nextUrl.host || "").toLowerCase();
+}
+
 async function proxyToBackend(req: NextRequest) {
   await connection();
+
+  const origin = req.headers.get("origin");
+  if (STATE_CHANGING_METHODS.has(req.method) && origin) {
+    let originHost = "";
+    try {
+      originHost = new URL(origin).host.toLowerCase();
+    } catch {
+      return NextResponse.json(
+        { detail: "CSRF origin validation failed." },
+        { status: 403 }
+      );
+    }
+    const reqHost = getRequestHost(req);
+    if (!reqHost || originHost !== reqHost) {
+      return NextResponse.json(
+        { detail: "CSRF origin validation failed." },
+        { status: 403 }
+      );
+    }
+  }
 
   const { url: backendBase, configError } = resolveBackendBaseUrl();
   if (!backendBase) {
@@ -69,6 +96,16 @@ async function proxyToBackend(req: NextRequest) {
       headers.set(key, value);
     }
   });
+  if (STATE_CHANGING_METHODS.has(req.method) && origin) {
+    // Same-origin was verified against the frontend host above; align Origin
+    // with the internal backend target so backend CSRF checks succeed across
+    // Vercel Services / reverse proxies.
+    headers.set("origin", targetUrl.origin);
+  }
+  const frontendHost = getRequestHost(req);
+  if (frontendHost && !headers.has("x-forwarded-host")) {
+    headers.set("x-forwarded-host", frontendHost);
+  }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const body = hasBody ? await req.arrayBuffer() : undefined;
