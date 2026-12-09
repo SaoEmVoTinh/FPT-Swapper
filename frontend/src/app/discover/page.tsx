@@ -99,7 +99,7 @@ export default function DiscoverPage() {
       return (
         c.courseCode.toLowerCase().includes(q) ||
         c.courseName.toLowerCase().includes(q) ||
-        c.currentClassCode.toLowerCase().includes(q) ||
+        (c.currentClassCode || "").toLowerCase().includes(q) ||
         (c.targetClassCode || "").toLowerCase().includes(q) ||
         c.major.toLowerCase().includes(q) ||
         c.studentDisplayName.toLowerCase().includes(q)
@@ -137,8 +137,9 @@ export default function DiscoverPage() {
         const recipientName = result.targetDisplayName || targetCard.studentDisplayName;
         const courseLabel = result.targetCourseCode || targetCard.courseCode;
         const classLabel = result.targetClassCode || targetCard.currentClassCode;
+        const classSuffix = classLabel ? ` - ${classLabel}` : "";
         setLikeFeedback(
-          `Đã Like ${recipientName} (${courseLabel} - ${classLabel}). Họ Like lại là hai bạn Match!`,
+          `Đã Like ${recipientName} (${courseLabel}${classSuffix}). Họ Like lại là hai bạn Match!`,
         );
       }
     } finally {
@@ -766,7 +767,10 @@ export default function DiscoverPage() {
                                 Hợp {rec.score}%
                               </span>
                               <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                                {rec.course_code} - {rec.current_class_code} →{" "}
+                                {rec.current_class_code
+                                  ? `${rec.course_code} - ${rec.current_class_code}`
+                                  : `${rec.course_code} (Chưa ghi lớp)`}{" "}
+                                →{" "}
                                 {rec.target_class_code
                                   ? `${rec.course_code} - ${rec.target_class_code}`
                                   : "Lớp khác bất kỳ"}
@@ -963,7 +967,9 @@ export default function DiscoverPage() {
                   )}
                 </div>
                 <h2 className="mt-3 text-2xl font-extrabold tracking-tight">
-                  {currentCard.courseCode} - {currentCard.currentClassCode}
+                  {currentCard.currentClassCode
+                    ? `${currentCard.courseCode} - ${currentCard.currentClassCode}`
+                    : currentCard.courseCode}
                 </h2>
                 <p className="text-sm text-white/90">
                   {currentCard.courseName}
@@ -978,11 +984,14 @@ export default function DiscoverPage() {
                       Lớp họ đang học
                     </span>
                     <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">
-                      {currentCard.courseCode} - {currentCard.currentClassCode}
+                      {currentCard.currentClassCode
+                        ? `${currentCard.courseCode} - ${currentCard.currentClassCode}`
+                        : "Chưa ghi lớp"}
                     </p>
                     <p className="mt-1.5 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                       <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      {currentCard.currentScheduleText}
+                      {currentCard.currentScheduleText ||
+                        "Chưa cập nhật lịch — nhắn để hỏi thêm"}
                     </p>
                   </div>
 

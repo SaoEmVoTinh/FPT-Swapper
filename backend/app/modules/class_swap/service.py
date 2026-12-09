@@ -114,7 +114,7 @@ class ClassSwapService:
         db: Session,
         student: Student,
         data: CreateRequestSchema,
-    ) -> tuple[AcademicClass, AcademicClass | None]:
+    ) -> tuple[AcademicClass | None, AcademicClass | None]:
         course = db.get(Course, data.course_id)
         semester = db.get(Semester, data.semester_id)
         if course is None or semester is None:
@@ -123,15 +123,21 @@ class ClassSwapService:
                 detail="Môn học hoặc học kỳ không tồn tại.",
             )
 
+        current: AcademicClass | None = None
         if data.current_class_id is not None:
             current = db.get(AcademicClass, data.current_class_id)
-        else:
+            if current is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Lớp hiện tại không tồn tại trong danh mục.",
+                )
+        elif data.current_class_code:
             current = ClassSwapService._resolve_or_create_class(
                 db,
                 course_id=data.course_id,
                 semester_id=data.semester_id,
                 campus_id=student.campus_id,
-                code=data.current_class_code or "",
+                code=data.current_class_code,
                 day_of_week=data.current_day_of_week,
                 slot=data.current_slot,
                 schedules=data.current_schedules,
@@ -157,30 +163,25 @@ class ClassSwapService:
                 schedules=data.target_schedules,
             )
 
-        if current is None:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Lớp hiện tại không tồn tại trong danh mục.",
-            )
-
-        if current.course_id != data.course_id or current.semester_id != data.semester_id:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Lớp học phải thuộc đúng môn học và học kỳ đã chọn.",
-            )
-        if not current.is_swappable:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"Lớp {current.code} hiện không cho phép đổi.",
-            )
-        if current.campus_id != student.campus_id:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Chỉ có thể tạo yêu cầu đổi lớp trong cơ sở (campus) của bạn.",
-            )
+        if current is not None:
+            if current.course_id != data.course_id or current.semester_id != data.semester_id:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Lớp học phải thuộc đúng môn học và học kỳ đã chọn.",
+                )
+            if not current.is_swappable:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Lớp {current.code} hiện không cho phép đổi.",
+                )
+            if current.campus_id != student.campus_id:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Chỉ có thể tạo yêu cầu đổi lớp trong cơ sở (campus) của bạn.",
+                )
 
         if target is not None:
-            if current.id == target.id:
+            if current is not None and current.id == target.id:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="Lớp hiện tại và lớp mong muốn không được trùng nhau.",
@@ -195,10 +196,10 @@ class ClassSwapService:
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=f"Lớp {target.code} hiện không cho phép đổi.",
                 )
-            if current.campus_id != target.campus_id:
+            if target.campus_id != student.campus_id:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="Hai lớp phải cùng một cơ sở.",
+                    detail="Lớp mong muốn phải thuộc cơ sở (campus) của bạn.",
                 )
 
         return current, target
@@ -216,7 +217,7 @@ class ClassSwapService:
             student_id=student_id,
             semester_id=data.semester_id,
             course_id=data.course_id,
-            current_class_id=current.id,
+            current_class_id=current.id if current is not None else None,
             target_class_id=target.id if target is not None else None,
             note=data.note,
             expires_at=data.expires_at,

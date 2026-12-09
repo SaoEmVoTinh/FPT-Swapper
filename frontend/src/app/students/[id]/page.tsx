@@ -599,10 +599,14 @@ function StudentPublicProfileContent() {
                               {isEn ? "Offering class" : "Lớp đang có"}
                             </p>
                             <p className="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
-                              {req.current_class_code}
+                              {req.current_class_code ||
+                                (isEn ? "Not specified" : "Chưa ghi lớp")}
                             </p>
                             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                              {req.current_schedule_text}
+                              {req.current_schedule_text ||
+                                (isEn
+                                  ? "Schedule not provided"
+                                  : "Chưa cập nhật lịch học")}
                             </p>
                           </div>
 

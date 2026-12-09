@@ -153,7 +153,7 @@ def _cycle_view(
 
     participants = []
     for req, acc in zip(ordered_reqs, ordered_flags):
-        cur_cls = db.get(AcademicClass, req.current_class_id)
+        cur_cls = db.get(AcademicClass, req.current_class_id) if req.current_class_id else None
         tgt_cls = db.get(AcademicClass, req.target_class_id) if req.target_class_id else None
         stu = db.get(Student, req.student_id)
         code = stu.student_code if stu else ""
@@ -209,6 +209,7 @@ def list_three_way_cycles(
         .join(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
         .filter(
             MatchingRequest.status == SwapRequestStatus.ACTIVE,
+            MatchingRequest.current_class_id.isnot(None),
             MatchingRequest.target_class_id.isnot(None),
             Student.campus_id == campus_id,
             AcademicClass.campus_id == campus_id,
@@ -320,6 +321,9 @@ def accept_three_way_cycle(
     if not (
         ra.course_id == rb.course_id == rc.course_id
         and ra.semester_id == rb.semester_id == rc.semester_id
+        and ra.current_class_id is not None
+        and rb.current_class_id is not None
+        and rc.current_class_id is not None
         and ra.target_class_id is not None
         and rb.target_class_id is not None
         and rc.target_class_id is not None
@@ -333,7 +337,9 @@ def accept_three_way_cycle(
         raise HTTPException(403, "Bạn không nằm trong chu trình đổi lớp này.")
 
     cycle_students = [db.get(Student, r.student_id) for r in (ra, rb, rc)]
-    cycle_classes = [db.get(AcademicClass, r.current_class_id) for r in (ra, rb, rc)]
+    cycle_classes = [
+        db.get(AcademicClass, r.current_class_id) for r in (ra, rb, rc) if r.current_class_id
+    ]
     campus_ids = {s.campus_id for s in cycle_students if s is not None} | {
         c.campus_id for c in cycle_classes if c is not None
     }

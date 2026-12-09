@@ -161,6 +161,8 @@ def preload_held_classes(
             and req.target_class_id is not None
             else req.current_class_id
         )
+        if cls_id is None:
+            continue
         req_cls_pairs.append((cls_id, req.id, req.status.value))
         class_ids.add(cls_id)
 

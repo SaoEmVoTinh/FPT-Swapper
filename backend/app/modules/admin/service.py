@@ -406,9 +406,14 @@ class AdminService:
             student = db.get(Student, r.student_id)
             course = db.get(Course, r.course_id)
             sem = db.get(Semester, r.semester_id)
-            cur = db.get(AcademicClass, r.current_class_id)
+            cur = db.get(AcademicClass, r.current_class_id) if r.current_class_id else None
             tgt = db.get(AcademicClass, r.target_class_id) if r.target_class_id else None
-            campus = db.get(Campus, cur.campus_id) if cur else None
+            req_campus_id = (
+                cur.campus_id
+                if cur
+                else (tgt.campus_id if tgt else (student.campus_id if student else None))
+            )
+            campus = db.get(Campus, req_campus_id) if req_campus_id else None
             items.append(
                 AdminRequestItem(
                     id=r.id,

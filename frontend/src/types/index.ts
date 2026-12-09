@@ -90,9 +90,9 @@ export interface SwapRequest {
   courseId: string;
   courseCode: string;
   courseName: string;
-  currentClassId: string;
-  currentClassCode: string;
-  currentScheduleText: string;
+  currentClassId?: string;
+  currentClassCode?: string;
+  currentScheduleText?: string;
   currentDayOfWeek?: string;
   currentSlot?: string;
   /** One entry per study day; days may have different slots. */
@@ -132,8 +132,8 @@ export interface DiscoverCard {
   semesterName: string;
   courseCode: string;
   courseName: string;
-  currentClassCode: string;
-  currentScheduleText: string;
+  currentClassCode?: string;
+  currentScheduleText?: string;
   targetClassCode?: string;
   targetScheduleText?: string;
   lecturerCurrent?: string;
@@ -309,8 +309,8 @@ export interface PublicSwapRequestItem {
   course_code: string;
   course_name: string;
   semester_name: string;
-  current_class_code: string;
-  current_schedule_text: string;
+  current_class_code?: string | null;
+  current_schedule_text?: string | null;
   target_class_code?: string | null;
   target_schedule_text?: string | null;
   note?: string | null;

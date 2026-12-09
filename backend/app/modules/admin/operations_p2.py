@@ -144,7 +144,7 @@ def export_admin_csv(db: Session, resource: str) -> tuple[str, str]:
         for r in db.query(MatchingRequest).order_by(MatchingRequest.created_at.desc()).limit(2000).all():
             stu = db.get(Student, r.student_id)
             crs = db.get(Course, r.course_id)
-            c1 = db.get(AcademicClass, r.current_class_id)
+            c1 = db.get(AcademicClass, r.current_class_id) if r.current_class_id else None
             c2 = db.get(AcademicClass, r.target_class_id) if r.target_class_id else None
             writer.writerow([
                 r.id,

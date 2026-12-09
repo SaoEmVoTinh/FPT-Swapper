@@ -322,7 +322,9 @@ export default function DashboardPage() {
                       </div>
                       <p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-300">
                         <span className="font-medium">
-                          {req.courseCode} - {req.currentClassCode}
+                          {req.currentClassCode
+                            ? `${req.courseCode} - ${req.currentClassCode}`
+                            : `${req.courseCode} (Chưa ghi lớp)`}
                         </span>{" "}
                         →{" "}
                         <span className="font-semibold text-orange-600 dark:text-orange-400">

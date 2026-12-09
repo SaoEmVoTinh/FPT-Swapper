@@ -53,9 +53,7 @@ export default function RegisterPage() {
     if (!major.trim()) {
       missingOrInvalid.push("Ngành & Chuyên ngành");
     }
-    if (!className.trim()) {
-      missingOrInvalid.push("Lớp");
-    } else if (className.trim().length < 2) {
+    if (className.trim() && className.trim().length < 2) {
       missingOrInvalid.push("Lớp (tối thiểu 2 ký tự)");
     }
     if (!password) {
@@ -90,7 +88,7 @@ export default function RegisterPage() {
           username: username.trim().toLowerCase(),
           campus_id: selectedCampusId,
           major: major.trim(),
-          class_name: className.trim().toUpperCase(),
+          class_name: className.trim().toUpperCase() || null,
           password,
           agree_privacy_terms: agreeDataProcessing && agreeTerms,
         }),
@@ -211,15 +209,20 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Lớp (VD: AI21A01, SE1801)
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Lớp (VD: AI21A01, SE1801)
+                </label>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  Không bắt buộc
+                </span>
+              </div>
               <input
                 type="text"
                 value={className}
                 autoCapitalize="characters"
                 onChange={(e) => setClassName(e.target.value.toUpperCase())}
-                placeholder="AI21A01"
+                placeholder="Bỏ trống nếu chưa có (VD: AI21A01)"
                 disabled={submitting}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
               />
@@ -337,8 +340,14 @@ export default function RegisterPage() {
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500 dark:text-slate-400">Lớp</span>
-                <span className="font-bold uppercase text-slate-900 dark:text-slate-100">
-                  {className.trim().toUpperCase()}
+                <span
+                  className={
+                    className.trim()
+                      ? "font-bold uppercase text-slate-900 dark:text-slate-100"
+                      : "italic text-slate-400 dark:text-slate-500"
+                  }
+                >
+                  {className.trim() ? className.trim().toUpperCase() : "Chưa nhập"}
                 </span>
               </div>
             </div>

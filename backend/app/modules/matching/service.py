@@ -196,26 +196,40 @@ class MatchingService:
         q = (
             db.query(MatchingRequest)
             .join(Student, Student.id == MatchingRequest.student_id)
-            .join(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
+            .outerjoin(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
             .filter(
                 MatchingRequest.status == SwapRequestStatus.ACTIVE,
                 MatchingRequest.student_id != student_id,
                 MatchingRequest.course_id == active_request.course_id,
                 MatchingRequest.semester_id == active_request.semester_id,
-                MatchingRequest.current_class_id != active_request.current_class_id,
+                or_(MatchingRequest.expires_at.is_(None), MatchingRequest.expires_at > now),
+            )
+        )
+        if active_request.current_class_id is not None:
+            q = q.filter(
+                or_(
+                    MatchingRequest.current_class_id.is_(None),
+                    MatchingRequest.current_class_id != active_request.current_class_id,
+                ),
                 or_(
                     MatchingRequest.target_class_id.is_(None),
                     MatchingRequest.target_class_id == active_request.current_class_id,
                 ),
-                or_(MatchingRequest.expires_at.is_(None), MatchingRequest.expires_at > now),
             )
-        )
         if active_request.target_class_id is not None:
-            q = q.filter(MatchingRequest.current_class_id == active_request.target_class_id)
+            q = q.filter(
+                or_(
+                    MatchingRequest.current_class_id.is_(None),
+                    MatchingRequest.current_class_id == active_request.target_class_id,
+                )
+            )
         if viewer is not None:
             q = q.filter(
                 Student.campus_id == viewer.campus_id,
-                AcademicClass.campus_id == viewer.campus_id,
+                or_(
+                    MatchingRequest.current_class_id.is_(None),
+                    AcademicClass.campus_id == viewer.campus_id,
+                ),
             )
         if swiped_ids:
             q = q.filter(MatchingRequest.id.notin_(swiped_ids))
@@ -244,17 +258,25 @@ class MatchingService:
         q = (
             db.query(MatchingRequest)
             .join(Student, Student.id == MatchingRequest.student_id)
-            .join(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
+            .outerjoin(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
             .filter(
                 MatchingRequest.status == SwapRequestStatus.ACTIVE,
                 MatchingRequest.student_id != student_id,
                 Student.campus_id == campus_id,
-                AcademicClass.campus_id == campus_id,
+                or_(
+                    MatchingRequest.current_class_id.is_(None),
+                    AcademicClass.campus_id == campus_id,
+                ),
                 or_(MatchingRequest.expires_at.is_(None), MatchingRequest.expires_at > now),
             )
         )
         if exclude_current_class_ids:
-            q = q.filter(MatchingRequest.current_class_id.notin_(exclude_current_class_ids))
+            q = q.filter(
+                or_(
+                    MatchingRequest.current_class_id.is_(None),
+                    MatchingRequest.current_class_id.notin_(exclude_current_class_ids),
+                )
+            )
         if swiped_ids:
             q = q.filter(MatchingRequest.id.notin_(swiped_ids))
         if blocked_ids:
@@ -348,7 +370,10 @@ class MatchingService:
             raise HTTPException(403, "Không thể tương tác vì người dùng đã bị chặn.")
         if target_req.status != SwapRequestStatus.ACTIVE:
             raise HTTPException(422, "Target request is no longer available")
-        if swiper_req.current_class_id == target_req.current_class_id:
+        if (
+            swiper_req.current_class_id is not None
+            and swiper_req.current_class_id == target_req.current_class_id
+        ):
             raise HTTPException(
                 422,
                 "Không thể đổi lớp với sinh viên đang học cùng lớp hiện tại với bạn.",

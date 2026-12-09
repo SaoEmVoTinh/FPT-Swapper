@@ -27,10 +27,18 @@ def is_compatible(req_a: MatchingRequest, req_b: MatchingRequest) -> bool:
         return False
     if req_a.semester_id != req_b.semester_id:
         return False
-    if req_a.current_class_id == req_b.current_class_id:
+    if (
+        req_a.current_class_id is not None
+        and req_b.current_class_id is not None
+        and req_a.current_class_id == req_b.current_class_id
+    ):
         return False
     return (
-        req_a.target_class_id is None or req_a.target_class_id == req_b.current_class_id
+        req_a.target_class_id is None
+        or req_b.current_class_id is None
+        or req_a.target_class_id == req_b.current_class_id
     ) and (
-        req_b.target_class_id is None or req_b.target_class_id == req_a.current_class_id
+        req_b.target_class_id is None
+        or req_a.current_class_id is None
+        or req_b.target_class_id == req_a.current_class_id
     )

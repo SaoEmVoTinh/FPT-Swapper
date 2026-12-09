@@ -459,8 +459,8 @@ class StudentService:
         for req in reqs:
             course = self.db.get(Course, req.course_id)
             sem = self.db.get(Semester, req.semester_id)
-            cur = self.db.get(AcademicClass, req.current_class_id)
-            tgt = self.db.get(AcademicClass, req.target_class_id)
+            cur = self.db.get(AcademicClass, req.current_class_id) if req.current_class_id else None
+            tgt = self.db.get(AcademicClass, req.target_class_id) if req.target_class_id else None
             req_items.append(
                 {
                     "id": str(req.id),
@@ -748,7 +748,7 @@ class StudentService:
         for req in active_reqs:
             course = self.db.get(Course, req.course_id)
             semester = self.db.get(Semester, req.semester_id)
-            curr = self.db.get(AcademicClass, req.current_class_id)
+            curr = self.db.get(AcademicClass, req.current_class_id) if req.current_class_id else None
             targ = self.db.get(AcademicClass, req.target_class_id) if req.target_class_id else None
             req_items.append(
                 PublicSwapRequestItem(
@@ -756,8 +756,8 @@ class StudentService:
                     course_code=course.code if course else "—",
                     course_name=course.name if course else "",
                     semester_name=semester.name if semester else "—",
-                    current_class_code=curr.code if curr else "—",
-                    current_schedule_text=schedule_text(curr),
+                    current_class_code=curr.code if curr else None,
+                    current_schedule_text=schedule_text(curr) if curr else None,
                     target_class_code=targ.code if targ else None,
                     target_schedule_text=schedule_text(targ) if targ else None,
                     note=req.note,

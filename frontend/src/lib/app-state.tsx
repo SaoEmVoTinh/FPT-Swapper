@@ -74,7 +74,7 @@ interface ApiRequest {
   student_id: string;
   semester_id: string;
   course_id: string;
-  current_class_id: string;
+  current_class_id?: string | null;
   target_class_id?: string | null;
   note?: string | null;
   expires_at?: string | null;
@@ -96,7 +96,7 @@ interface ApiDiscover {
   student_id?: string;
   semester_id?: string;
   course_id?: string;
-  current_class_id?: string;
+  current_class_id?: string | null;
   target_class_id?: string | null;
   for_request_id?: string | null;
   is_compatible?: boolean;
@@ -217,9 +217,11 @@ function mapRequest(r: ApiRequest): SwapRequest {
     courseId: r.course_id,
     courseCode: r.course_code || "—",
     courseName: r.course_name || "",
-    currentClassId: r.current_class_id,
-    currentClassCode: r.current_class_code || r.current_class_id.slice(0, 8).toUpperCase(),
-    currentScheduleText: r.current_schedule_text || "Chưa cập nhật lịch",
+    currentClassId: r.current_class_id || undefined,
+    currentClassCode:
+      r.current_class_code ||
+      (r.current_class_id ? r.current_class_id.slice(0, 8).toUpperCase() : undefined),
+    currentScheduleText: r.current_schedule_text || undefined,
     targetClassId: r.target_class_id || undefined,
     targetClassCode:
       r.target_class_code ||
@@ -244,7 +246,7 @@ function mapDiscover(d: ApiDiscover): DiscoverCard {
     hasCourseConflict: Boolean(d.has_course_conflict),
     semesterId: d.semester_id,
     courseId: d.course_id,
-    currentClassId: d.current_class_id,
+    currentClassId: d.current_class_id || undefined,
     targetClassId: d.target_class_id || undefined,
     studentDisplayName: d.student_display_name || "Sinh viên",
     studentCodeMasked: d.student_code_masked || "****",
@@ -254,8 +256,8 @@ function mapDiscover(d: ApiDiscover): DiscoverCard {
     semesterName: d.semester_name || "—",
     courseCode: d.course_code || "—",
     courseName: d.course_name || "",
-    currentClassCode: d.current_class_code || "—",
-    currentScheduleText: d.current_schedule_text || "Chưa cập nhật lịch",
+    currentClassCode: d.current_class_code || undefined,
+    currentScheduleText: d.current_schedule_text || undefined,
     targetClassCode: d.target_class_code || undefined,
     targetScheduleText: d.target_schedule_text || undefined,
     lecturerCurrent: d.lecturer_current || "Đang cập nhật",
@@ -1119,17 +1121,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({
           semester_id: req.semesterId,
           course_id: req.courseId,
-          ...(uuidRe.test(req.currentClassId)
+          ...(req.currentClassId && uuidRe.test(req.currentClassId)
             ? { current_class_id: req.currentClassId }
-            : {
-                current_class_code: req.currentClassCode,
-                current_day_of_week: req.currentDayOfWeek ?? null,
-                current_slot: req.currentSlot ?? null,
-                current_schedules: (req.currentSchedules ?? []).map((e) => ({
-                  day_of_week: e.dayOfWeek,
-                  slot: e.slot,
-                })),
-              }),
+            : req.currentClassCode
+              ? {
+                  current_class_code: req.currentClassCode,
+                  current_day_of_week: req.currentDayOfWeek ?? null,
+                  current_slot: req.currentSlot ?? null,
+                  current_schedules: (req.currentSchedules ?? []).map((e) => ({
+                    day_of_week: e.dayOfWeek,
+                    slot: e.slot,
+                  })),
+                }
+              : {}),
           ...(req.targetClassId && uuidRe.test(req.targetClassId)
             ? { target_class_id: req.targetClassId }
             : req.targetClassCode
@@ -1389,7 +1393,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       courseName: card.courseName,
       semesterName: card.semesterName,
       myClassCode: myDemoClassCode,
-      partnerClassCode: card.currentClassCode,
+      partnerClassCode: card.currentClassCode || "Chưa ghi lớp",
       status: "PENDING_CONFIRMATION",
       myConfirmed: false,
       partnerConfirmed: false,
@@ -1403,7 +1407,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       partnerName: card.studentDisplayName,
       courseCode: card.courseCode,
       myClassCode: myDemoClassCode,
-      partnerClassCode: card.currentClassCode,
+      partnerClassCode: card.currentClassCode || "Chưa ghi lớp",
       matchStatus: "PENDING_CONFIRMATION",
       lastMessage: "Hai bạn đã Match! Nhắn nhau chốt lịch đổi lớp thôi.",
       lastMessageAt: "Vừa xong",
@@ -1413,7 +1417,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const newNotif: NotificationItem = {
       id: `notif-${Date.now()}`,
       title: `Match mới cho môn ${card.courseCode}!`,
-      body: `Bạn và ${card.studentDisplayName} đã cùng Like (${myDemoClassCode} ⇄ ${card.currentClassCode}).`,
+      body: `Bạn và ${card.studentDisplayName} đã cùng Like (${myDemoClassCode} ⇄ ${card.currentClassCode || "Chưa ghi lớp"}).`,
       type: "MATCH",
       isRead: false,
       createdAt: "Vừa xong",

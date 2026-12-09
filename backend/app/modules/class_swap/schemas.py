@@ -14,7 +14,7 @@ class ScheduleEntrySchema(BaseModel):
 class CreateRequestSchema(BaseModel):
     semester_id: uuid.UUID
     course_id: uuid.UUID
-    current_class_id: uuid.UUID | None = None
+    current_class_id: uuid.UUID | None = None | None = None
     target_class_id: uuid.UUID | None = None
     current_class_code: str | None = Field(default=None, max_length=64)
     target_class_code: str | None = Field(default=None, max_length=64)
@@ -35,8 +35,6 @@ class CreateRequestSchema(BaseModel):
         self.current_class_code = cur_code or None
         self.target_class_code = tgt_code or None
 
-        if self.current_class_id is None and not self.current_class_code:
-            raise ValueError("Vui lòng chọn hoặc nhập mã lớp hiện tại.")
         if (
             self.current_class_id is not None
             and self.target_class_id is not None
@@ -46,6 +44,7 @@ class CreateRequestSchema(BaseModel):
         if (
             self.current_class_id is None
             and self.target_class_id is None
+            and self.current_class_code
             and self.target_class_code
             and self.current_class_code == self.target_class_code
         ):
@@ -65,7 +64,7 @@ class RequestResponse(BaseModel):
     student_id: uuid.UUID
     semester_id: uuid.UUID
     course_id: uuid.UUID
-    current_class_id: uuid.UUID
+    current_class_id: uuid.UUID | None = None
     target_class_id: uuid.UUID | None = None
     note: str | None
     expires_at: datetime | None

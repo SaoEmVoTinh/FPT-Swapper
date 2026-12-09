@@ -30,11 +30,14 @@ def build_swap_insights(
     active_campus_reqs = (
         db.query(MatchingRequest)
         .join(Student, Student.id == MatchingRequest.student_id)
-        .join(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
+        .outerjoin(AcademicClass, AcademicClass.id == MatchingRequest.current_class_id)
         .filter(
             MatchingRequest.status == SwapRequestStatus.ACTIVE,
             Student.campus_id == campus_id,
-            AcademicClass.campus_id == campus_id,
+            or_(
+                MatchingRequest.current_class_id.is_(None),
+                AcademicClass.campus_id == campus_id,
+            ),
             or_(MatchingRequest.expires_at.is_(None), MatchingRequest.expires_at > now),
         )
         .order_by(MatchingRequest.created_at.desc())
@@ -66,7 +69,7 @@ def build_swap_insights(
             else False
         )
 
-        cur_cls = db.get(AcademicClass, cand.current_class_id)
+        cur_cls = db.get(AcademicClass, cand.current_class_id) if cand.current_class_id else None
         tgt_cls = db.get(AcademicClass, cand.target_class_id) if cand.target_class_id else None
         course = db.get(Course, cand.course_id)
         partner = db.get(Student, cand.student_id)
@@ -117,7 +120,7 @@ def build_swap_insights(
                 "course_name": course.name if course else "",
                 "current_class_code": cur_cls.code if cur_cls else "",
                 "target_class_code": tgt_cls.code if tgt_cls else "",
-                "current_schedule_text": schedule_text(cur_cls),
+                "current_schedule_text": schedule_text(cur_cls) if cur_cls else "",
                 "partner_name": profile.full_name if profile and profile.full_name else "Sinh viên",
                 "trust_score": trust,
                 "is_compatible": compatible_mine is not None,
@@ -136,10 +139,11 @@ def build_swap_insights(
     class_meta: dict[uuid.UUID, AcademicClass] = {}
 
     for req in active_campus_reqs:
-        leaving_counts[req.current_class_id] += 1
+        if req.current_class_id is not None:
+            leaving_counts[req.current_class_id] += 1
         if req.target_class_id is not None:
             entering_counts[req.target_class_id] += 1
-        if req.current_class_id not in class_meta:
+        if req.current_class_id is not None and req.current_class_id not in class_meta:
             c = db.get(AcademicClass, req.current_class_id)
             if c:
                 class_meta[req.current_class_id] = c

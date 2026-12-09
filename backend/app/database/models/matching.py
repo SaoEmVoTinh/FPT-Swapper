@@ -23,7 +23,7 @@ class MatchingRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "matching_requests"
     __table_args__ = (
         CheckConstraint(
-            "target_class_id IS NULL OR current_class_id <> target_class_id",
+            "current_class_id IS NULL OR target_class_id IS NULL OR current_class_id <> target_class_id",
             name="ck_matching_requests_diff_classes",
         ),
     )
@@ -46,10 +46,10 @@ class MatchingRequest(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
         index=True,
     )
-    current_class_id: Mapped[uuid.UUID] = mapped_column(
+    current_class_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("classes.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
     target_class_id: Mapped[uuid.UUID | None] = mapped_column(

@@ -182,8 +182,8 @@ class PublicSwapRequestItem(BaseModel):
     course_code: str
     course_name: str
     semester_name: str
-    current_class_code: str
-    current_schedule_text: str
+    current_class_code: str | None = None
+    current_schedule_text: str | None = None
     target_class_code: str | None = None
     target_schedule_text: str | None = None
     note: str | None = None

@@ -360,7 +360,7 @@ export function CreateRequestForm({
   initialNote?: string;
   isFirstRequest?: boolean;
 }) {
-  const { student, semesters, courses, addRequest } = useAppState();
+  const { student, semesters, courses, addRequest, updateStudent } = useAppState();
   const { locale } = useLocale();
   const isEn = locale === "en";
   const formUid = useId();
@@ -467,6 +467,7 @@ export function CreateRequestForm({
   const [currentClassCodeInput, setCurrentClassCodeInput] = useState(
     () => initialCurrentClassCode || student.className || "",
   );
+  const [saveClassToProfile, setSaveClassToProfile] = useState(false);
   const [targetClassCodeInput, setTargetClassCodeInput] = useState("");
   const [currentSchedule, setCurrentSchedule] =
     useState<ScheduleState>(EMPTY_SCHEDULE);
@@ -503,6 +504,16 @@ export function CreateRequestForm({
     setError("");
   };
 
+  const handleCurrentClassChange = (raw: string) => {
+    const upper = raw.toUpperCase();
+    setClassCodeTouched(true);
+    setCurrentClassCodeInput(upper);
+    if (!upper.trim()) {
+      setCurrentSchedule(EMPTY_SCHEDULE);
+      setSaveClassToProfile(false);
+    }
+  };
+
   const handleTargetClassChange = (raw: string) => {
     const upper = raw.toUpperCase();
     setTargetClassCodeInput(upper);
@@ -526,31 +537,19 @@ export function CreateRequestForm({
       );
       return;
     }
-    if (!currCode) {
+    if (
+      currCode &&
+      currentSchedule.days.length > 0 &&
+      !isScheduleComplete(currentSchedule)
+    ) {
       setError(
         isEn
-          ? "Please enter your current class code."
-          : "Nhập mã lớp hiện tại của bạn.",
+          ? "Please select a time slot for every study day of your current class, or remove those days."
+          : "Chọn slot cho từng ngày của lớp hiện tại, hoặc bỏ ngày đó đi.",
       );
       return;
     }
-    if (currentSchedule.days.length === 0) {
-      setError(
-        isEn
-          ? "Please pick at least one study day for your current class."
-          : "Chọn ngày học của lớp hiện tại.",
-      );
-      return;
-    }
-    if (!isScheduleComplete(currentSchedule)) {
-      setError(
-        isEn
-          ? "Please select a time slot for every study day of your current class."
-          : "Chọn slot cho từng ngày học của lớp hiện tại.",
-      );
-      return;
-    }
-    if (targCode && currCode === targCode) {
+    if (currCode && targCode && currCode === targCode) {
       setError(
         isEn
           ? "Current class and desired class cannot be the same."
@@ -581,7 +580,10 @@ export function CreateRequestForm({
       return;
     }
 
-    const currBuilt = buildSchedule(currentSchedule, slotTemplates);
+    const currBuilt =
+      currCode && isScheduleComplete(currentSchedule)
+        ? buildSchedule(currentSchedule, slotTemplates)
+        : undefined;
     const targBuilt =
       targCode && isScheduleComplete(targetSchedule)
         ? buildSchedule(targetSchedule, slotTemplates)
@@ -596,12 +598,12 @@ export function CreateRequestForm({
         courseId: course.id,
         courseCode: course.code,
         courseName: course.name,
-        currentClassId: `cls-custom-${currCode}`,
-        currentClassCode: currCode,
-        currentScheduleText: currBuilt.text,
-        currentDayOfWeek: currBuilt.firstDayOfWeek,
-        currentSlot: currBuilt.firstSlot,
-        currentSchedules: currBuilt.entries,
+        currentClassId: currCode ? `cls-custom-${currCode}` : undefined,
+        currentClassCode: currCode || undefined,
+        currentScheduleText: currBuilt?.text,
+        currentDayOfWeek: currBuilt?.firstDayOfWeek,
+        currentSlot: currBuilt?.firstSlot,
+        currentSchedules: currBuilt?.entries,
         targetClassId: targCode ? `cls-custom-${targCode}` : undefined,
         targetClassCode: targCode || undefined,
         targetScheduleText: targBuilt?.text,
@@ -611,10 +613,20 @@ export function CreateRequestForm({
         note: note.trim() || undefined,
         expiresAt,
       });
+      if (
+        saveClassToProfile &&
+        currCode.length >= 2 &&
+        currCode !== (student.className || "").trim().toUpperCase()
+      ) {
+        await updateStudent({ className: currCode }).catch(() => {
+          // Request already created; ignore profile save error.
+        });
+      }
       setNote("");
       setTargetClassCodeInput("");
       setTargetSchedule(EMPTY_SCHEDULE);
       setCurrentSchedule(EMPTY_SCHEDULE);
+      setSaveClassToProfile(false);
       onCreated?.({ courseCode: course.code, courseName: course.name });
     } catch (err) {
       setError(
@@ -629,6 +641,7 @@ export function CreateRequestForm({
     }
   };
 
+  const hasCurrentClass = currentClassCodeInput.trim().length > 0;
   const hasTargetClass = targetClassCodeInput.trim().length > 0;
 
   return (
@@ -914,47 +927,87 @@ export function CreateRequestForm({
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2.5">
           <div>
-            <label
-              htmlFor={`${formUid}-current-class`}
-              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
-            >
-              {isEn ? "Your current class" : "Lớp hiện tại của bạn"}{" "}
-              <span className="text-rose-500">*</span>
-            </label>
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+              <label
+                htmlFor={`${formUid}-current-class`}
+                className="text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                {isEn ? "Your current class" : "Lớp hiện tại của bạn"}
+              </label>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {isEn ? "Optional" : "Không bắt buộc"}
+              </span>
+            </div>
             <input
               id={`${formUid}-current-class`}
               type="text"
               value={currentClassCodeInput}
               autoCapitalize="characters"
-              onChange={(e) => {
-                setClassCodeTouched(true);
-                setCurrentClassCodeInput(e.target.value.toUpperCase());
-              }}
-              placeholder="VD: AI21A01, SE1801..."
+              onChange={(e) => handleCurrentClassChange(e.target.value)}
+              placeholder={
+                isEn
+                  ? "Leave blank if not yet assigned (e.g. AI21A01)"
+                  : "Bỏ trống nếu chưa có mã lớp (VD: AI21A01)"
+              }
               disabled={submitting}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm uppercase placeholder:normal-case outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
+            {hasCurrentClass && (
+              <label
+                htmlFor={`${formUid}-save-class`}
+                className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300"
+              >
+                <input
+                  id={`${formUid}-save-class`}
+                  type="checkbox"
+                  checked={saveClassToProfile}
+                  onChange={(e) => setSaveClassToProfile(e.target.checked)}
+                  disabled={submitting}
+                  className="h-4 w-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                />
+                <span>
+                  {isEn
+                    ? "Save this class to my profile for future requests"
+                    : "Lưu thông tin lớp này vào hồ sơ cho các lần tạo sau"}
+                </span>
+              </label>
+            )}
           </div>
 
-          <SchedulePicker
-            idPrefix={`${formUid}-curr`}
-            state={currentSchedule}
-            onToggleDay={(k) =>
-              setCurrentSchedule((prev) => toggleScheduleDay(prev, k))
-            }
-            onSelectSlot={(day, slotKey) =>
-              setCurrentSchedule((prev) =>
-                selectScheduleSlot(prev, day, slotKey, false),
-              )
-            }
-            onApplyAll={(slotKey) =>
-              setCurrentSchedule((prev) => applySlotToAllDays(prev, slotKey))
-            }
-            slots={slotTemplates}
-            required
-            disabled={submitting}
-            isEn={isEn}
-          />
+          {hasCurrentClass ? (
+            <SchedulePicker
+              idPrefix={`${formUid}-curr`}
+              state={currentSchedule}
+              onToggleDay={(k) =>
+                setCurrentSchedule((prev) => toggleScheduleDay(prev, k))
+              }
+              onSelectSlot={(day, slotKey) =>
+                setCurrentSchedule((prev) =>
+                  selectScheduleSlot(prev, day, slotKey, true),
+                )
+              }
+              onApplyAll={(slotKey) =>
+                setCurrentSchedule((prev) => applySlotToAllDays(prev, slotKey))
+              }
+              slots={slotTemplates}
+              disabled={submitting}
+              allowDeselectSlot
+              isEn={isEn}
+            />
+          ) : (
+            <div className="flex h-[calc(100%-4.25rem)] min-h-[120px] flex-col justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-4 text-xs leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-800/30 dark:text-slate-400">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">
+                {isEn
+                  ? "Current class not specified"
+                  : "Chưa nhập lớp hiện tại"}
+              </p>
+              <p className="mt-1">
+                {isEn
+                  ? "You can leave this blank and still post your request. Enter a class code above if you want to add its study days & slot."
+                  : "Bạn có thể bỏ trống và vẫn đăng yêu cầu bình thường. Muốn thêm ngày học và slot hiện tại thì nhập mã lớp ở trên."}
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-2.5">

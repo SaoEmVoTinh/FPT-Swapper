@@ -94,7 +94,7 @@ function buildGuestTimetable(requests: SwapRequest[]): TimetableSlot[] {
       Boolean(req.targetClassCode && req.targetScheduleText);
     const classCode = useTarget && req.targetClassCode ? req.targetClassCode : req.currentClassCode;
     const schedText = useTarget && req.targetScheduleText ? req.targetScheduleText : req.currentScheduleText;
-    if (!schedText || schedText.startsWith("Theo TKB") || schedText === "Chưa cập nhật lịch") {
+    if (!classCode || !schedText || schedText.startsWith("Theo TKB") || schedText === "Chưa cập nhật lịch") {
       continue;
     }
 
@@ -289,7 +289,7 @@ export default function MyRequestsPage() {
       return (
         req.courseCode.toLowerCase().includes(q) ||
         req.courseName.toLowerCase().includes(q) ||
-        req.currentClassCode.toLowerCase().includes(q) ||
+        (req.currentClassCode || "").toLowerCase().includes(q) ||
         (req.targetClassCode || "").toLowerCase().includes(q) ||
         (req.note || "").toLowerCase().includes(q)
       );
@@ -762,9 +762,17 @@ export default function MyRequestsPage() {
 
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-                          {isEn ? "Current:" : "Hiện tại:"}{" "}
-                          <strong>{req.currentClassCode}</strong>
-                          {cleanCurrentSchedule ? ` (${cleanCurrentSchedule})` : ""}
+                          {req.currentClassCode ? (
+                            <>
+                              {isEn ? "Current:" : "Hiện tại:"}{" "}
+                              <strong>{req.currentClassCode}</strong>
+                              {cleanCurrentSchedule ? ` (${cleanCurrentSchedule})` : ""}
+                            </>
+                          ) : isEn ? (
+                            "Current: Not specified"
+                          ) : (
+                            "Hiện tại: Chưa ghi lớp"
+                          )}
                         </span>
                         <span className="text-slate-400">→</span>
                         <span className="rounded-lg bg-orange-50 px-2.5 py-1 font-semibold text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">

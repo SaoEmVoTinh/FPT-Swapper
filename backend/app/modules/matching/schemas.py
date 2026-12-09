@@ -68,7 +68,7 @@ class DiscoverItem(BaseModel):
     student_id: uuid.UUID
     semester_id: uuid.UUID
     course_id: uuid.UUID
-    current_class_id: uuid.UUID
+    current_class_id: uuid.UUID | None = None
     target_class_id: uuid.UUID | None = None
     note: str | None
     status: SwapRequestStatus
@@ -126,7 +126,7 @@ class ThreeWayParticipantItem(BaseModel):
     student_id: uuid.UUID
     student_name: str
     student_code_masked: str
-    current_class_code: str
+    current_class_code: str = ""
     target_class_code: str = ""
     accepted: bool = False
 
@@ -156,7 +156,7 @@ class SmartRecommendationItem(BaseModel):
     for_request_id: uuid.UUID | None = None
     course_code: str
     course_name: str
-    current_class_code: str
+    current_class_code: str = ""
     target_class_code: str = ""
     current_schedule_text: str
     partner_name: str
