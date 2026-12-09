@@ -187,6 +187,9 @@ export default function DiscoverPage() {
   useEffect(() => {
     if (viewMode !== "cycles" || !isAuthenticated) return;
     let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setCyclesLoading(true);
+    });
     apiFetch<ThreeWayCycle[]>("/class-swap/cycles")
       .then((list) => {
         if (!cancelled) setCycles(list);
@@ -205,6 +208,9 @@ export default function DiscoverPage() {
   useEffect(() => {
     if (viewMode !== "insights" || !isAuthenticated) return;
     let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setInsightsLoading(true);
+    });
     apiFetch<SwapInsights>("/class-swap/insights")
       .then((res) => {
         if (!cancelled) setInsights(res);

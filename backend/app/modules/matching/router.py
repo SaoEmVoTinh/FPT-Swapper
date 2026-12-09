@@ -48,7 +48,7 @@ def discover(
         None,
         description="Limit to compatible candidates for one specific swap request. Omit to browse all ACTIVE posts in your campus.",
     ),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(200, ge=1, le=300),
     current_student: Student = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
