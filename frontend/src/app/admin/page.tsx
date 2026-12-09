@@ -234,6 +234,14 @@ export default function AdminPage() {
 
   // Swap requests filter + delete
   const [requestSearch, setRequestSearch] = useState("");
+  const [requestStatusFilter, setRequestStatusFilter] = useState<string>("ACTIVE");
+  const [requestCampusFilter, setRequestCampusFilter] = useState<string>("ALL");
+  const [requestCourseFilter, setRequestCourseFilter] = useState<string>("ALL");
+  const [requestCurrentClassFilter, setRequestCurrentClassFilter] = useState("");
+  const [requestTargetClassFilter, setRequestTargetClassFilter] = useState("");
+  const [requestIncludeOpenTarget, setRequestIncludeOpenTarget] = useState(true);
+  const [requestSort, setRequestSort] = useState<"newest" | "course">("newest");
+  const [copiedRequestId, setCopiedRequestId] = useState<string | null>(null);
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
 
   // Add course form
@@ -252,7 +260,7 @@ export default function AdminPage() {
       apiFetch<AdminOverview>("/admin/overview"),
       apiFetch<AdminAnalyticsResponse>("/admin/analytics?days=14"),
       apiFetch<AdminUserItem[]>(`/admin/users${qParam}`),
-      apiFetch<AdminRequestItem[]>("/admin/requests?limit=100"),
+      apiFetch<AdminRequestItem[]>("/admin/requests?limit=500"),
       apiFetch<AdminReportItem[]>("/admin/reports"),
       apiFetch<AdminAuditLogItem[]>("/admin/audit-logs?limit=50"),
     ]);
@@ -749,19 +757,152 @@ export default function AdminPage() {
     }
   }
 
+  const requestCampusOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of requests) {
+      if (requestStatusFilter !== "ALL" && r.status !== requestStatusFilter) continue;
+      const name = r.campus_name || "Chưa rõ cơ sở";
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [requests, requestStatusFilter]);
+
+  const requestCourseOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of requests) {
+      if (requestStatusFilter !== "ALL" && r.status !== requestStatusFilter) continue;
+      if (
+        requestCampusFilter !== "ALL" &&
+        (r.campus_name || "Chưa rõ cơ sở") !== requestCampusFilter
+      ) {
+        continue;
+      }
+      const code = (r.course_code || "").toUpperCase();
+      if (!code) continue;
+      counts.set(code, (counts.get(code) || 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [requests, requestStatusFilter, requestCampusFilter]);
+
+  const requestStatusCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: requests.length };
+    for (const r of requests) {
+      counts[r.status] = (counts[r.status] || 0) + 1;
+    }
+    return counts;
+  }, [requests]);
+
   const filteredRequests = useMemo(() => {
     const q = requestSearch.trim().toLowerCase();
-    if (!q) return requests;
-    return requests.filter(
-      (r) =>
-        r.student_email.toLowerCase().includes(q) ||
-        r.student_code.toLowerCase().includes(q) ||
-        (r.student_name ?? "").toLowerCase().includes(q) ||
-        (r.course_code ?? "").toLowerCase().includes(q) ||
-        (r.current_class_code ?? "").toLowerCase().includes(q) ||
-        (r.target_class_code ?? "").toLowerCase().includes(q),
-    );
-  }, [requests, requestSearch]);
+    const curFilter = requestCurrentClassFilter.trim().toLowerCase();
+    const tgtFilter = requestTargetClassFilter.trim().toLowerCase();
+
+    const list = requests.filter((r) => {
+      if (requestStatusFilter !== "ALL" && r.status !== requestStatusFilter) {
+        return false;
+      }
+      if (
+        requestCampusFilter !== "ALL" &&
+        (r.campus_name || "Chưa rõ cơ sở") !== requestCampusFilter
+      ) {
+        return false;
+      }
+      if (
+        requestCourseFilter !== "ALL" &&
+        (r.course_code || "").toUpperCase() !== requestCourseFilter
+      ) {
+        return false;
+      }
+      if (
+        curFilter &&
+        !(r.current_class_code ?? "").toLowerCase().includes(curFilter)
+      ) {
+        return false;
+      }
+      if (tgtFilter) {
+        const tgtCode = (r.target_class_code ?? "").toLowerCase();
+        const matchesExact = tgtCode.includes(tgtFilter);
+        const isOpenTarget = !r.target_class_code;
+        if (!matchesExact && !(requestIncludeOpenTarget && isOpenTarget)) {
+          return false;
+        }
+      }
+      if (q) {
+        const matched =
+          r.student_email.toLowerCase().includes(q) ||
+          r.student_code.toLowerCase().includes(q) ||
+          (r.student_name ?? "").toLowerCase().includes(q) ||
+          (r.campus_name ?? "").toLowerCase().includes(q) ||
+          (r.course_code ?? "").toLowerCase().includes(q) ||
+          (r.current_class_code ?? "").toLowerCase().includes(q) ||
+          (r.target_class_code ?? "").toLowerCase().includes(q) ||
+          (r.note ?? "").toLowerCase().includes(q);
+        if (!matched) return false;
+      }
+      return true;
+    });
+
+    if (requestSort === "course") {
+      return [...list].sort((a, b) => {
+        const byCourse = (a.course_code || "").localeCompare(b.course_code || "");
+        if (byCourse !== 0) return byCourse;
+        const byCampus = (a.campus_name || "").localeCompare(b.campus_name || "");
+        if (byCampus !== 0) return byCampus;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+    }
+    return list;
+  }, [
+    requests,
+    requestSearch,
+    requestStatusFilter,
+    requestCampusFilter,
+    requestCourseFilter,
+    requestCurrentClassFilter,
+    requestTargetClassFilter,
+    requestIncludeOpenTarget,
+    requestSort,
+  ]);
+
+  const hasActiveRequestFilters =
+    requestSearch.trim() !== "" ||
+    requestStatusFilter !== "ALL" ||
+    requestCampusFilter !== "ALL" ||
+    requestCourseFilter !== "ALL" ||
+    requestCurrentClassFilter.trim() !== "" ||
+    requestTargetClassFilter.trim() !== "";
+
+  function resetRequestFilters() {
+    setRequestSearch("");
+    setRequestStatusFilter("ALL");
+    setRequestCampusFilter("ALL");
+    setRequestCourseFilter("ALL");
+    setRequestCurrentClassFilter("");
+    setRequestTargetClassFilter("");
+    setRequestIncludeOpenTarget(true);
+    setRequestSort("newest");
+  }
+
+  async function handleCopyRequestForFb(r: AdminRequestItem) {
+    const origin =
+      typeof window !== "undefined" && window.location.origin
+        ? window.location.origin
+        : "https://fswapper.vercel.app";
+    const campusPart = r.campus_name ? ` (${r.campus_name})` : "";
+    const fromCls = r.current_class_code || "chưa rõ lớp";
+    const toCls = r.target_class_code || "bất kỳ lớp nào phù hợp";
+    const notePart = r.note ? ` — Ghi chú: "${r.note}"` : "";
+    const text = `Trên FSwapper đang có bạn${campusPart} đăng đổi môn ${r.course_code || ""}: từ lớp ${fromCls} → ${toCls}${notePart}. Bạn vào xem & ghép trực tiếp ở đây nhé: ${origin}/discover`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedRequestId(r.id);
+      setTimeout(() => {
+        setCopiedRequestId((prev) => (prev === r.id ? null : prev));
+      }, 2000);
+    } catch {
+      setErrorMsg("Không copy được vào clipboard.");
+    }
+  }
 
   if (!isStaff) {
     return (
@@ -1481,25 +1622,152 @@ export default function AdminPage() {
         {/* ═════════ TAB 2: SWAP REQUESTS ═════════ */}
         {tab === "requests" && (
           <div className="space-y-4">
-            <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-              <div className="relative w-full sm:max-w-md sm:flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
+              {/* Row 1: Search + Quick status pills + Export */}
+              <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="relative w-full lg:max-w-md lg:flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={requestSearch}
+                    onChange={(e) => setRequestSearch(e.target.value)}
+                    placeholder="Tìm nhanh theo môn, lớp, ghi chú, tên SV..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { key: "ACTIVE", label: "Đang mở" },
+                    { key: "MATCHED", label: "Đã ghép" },
+                    { key: "CANCELLED", label: "Đã hủy" },
+                    { key: "ALL", label: "Tất cả" },
+                  ].map((st) => {
+                    const active = requestStatusFilter === st.key;
+                    const count = requestStatusCounts[st.key] || 0;
+                    return (
+                      <button
+                        key={st.key}
+                        type="button"
+                        onClick={() => setRequestStatusFilter(st.key)}
+                        className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "bg-orange-500 text-white shadow-sm"
+                            : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        {st.label} ({count})
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => handleExportCsv("requests")}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Xuất CSV
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Detailed filters for matching FB posts */}
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                <select
+                  aria-label="Lọc theo cơ sở"
+                  value={requestCampusFilter}
+                  onChange={(e) => {
+                    setRequestCampusFilter(e.target.value);
+                    setRequestCourseFilter("ALL");
+                  }}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <option value="ALL">Tất cả cơ sở</option>
+                  {requestCampusOptions.map(([name, cnt]) => (
+                    <option key={name} value={name}>
+                      {name} ({cnt})
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Lọc theo mã môn"
+                  value={requestCourseFilter}
+                  onChange={(e) => setRequestCourseFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <option value="ALL">
+                    Tất cả môn ({requestCourseOptions.length} môn)
+                  </option>
+                  {requestCourseOptions.map(([code, cnt]) => (
+                    <option key={code} value={code}>
+                      {code} ({cnt} tin)
+                    </option>
+                  ))}
+                </select>
+
                 <input
                   type="text"
-                  value={requestSearch}
-                  onChange={(e) => setRequestSearch(e.target.value)}
-                  placeholder="Lọc theo mã SV, môn học, mã lớp..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  value={requestCurrentClassFilter}
+                  onChange={(e) => setRequestCurrentClassFilter(e.target.value)}
+                  placeholder="Đang giữ lớp (VD: SE2116)"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs uppercase placeholder:normal-case outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
+
+                <input
+                  type="text"
+                  value={requestTargetClassFilter}
+                  onChange={(e) => setRequestTargetClassFilter(e.target.value)}
+                  placeholder="Muốn sang lớp (VD: SE2102)"
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs uppercase placeholder:normal-case outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+
+                <select
+                  aria-label="Sắp xếp tin đăng"
+                  value={requestSort}
+                  onChange={(e) =>
+                    setRequestSort(e.target.value as "newest" | "course")
+                  }
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-orange-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <option value="newest">Sắp xếp: Mới nhất</option>
+                  <option value="course">Sắp xếp: Gom theo mã môn (A→Z)</option>
+                </select>
               </div>
-              <button
-                type="button"
-                onClick={() => handleExportCsv("requests")}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-auto"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Xuất CSV
-              </button>
+
+              {/* Row 3: Helper toggle + count + reset */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
+                <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-300">
+                  <span>
+                    Hiển thị{" "}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {filteredRequests.length}
+                    </strong>{" "}
+                    / {requests.length} tin
+                  </span>
+                  {requestTargetClassFilter.trim() !== "" && (
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={requestIncludeOpenTarget}
+                        onChange={(e) =>
+                          setRequestIncludeOpenTarget(e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-orange-500"
+                      />
+                      Gồm cả tin nhận lớp bất kỳ
+                    </label>
+                  )}
+                </div>
+                {hasActiveRequestFilters && (
+                  <button
+                    type="button"
+                    onClick={resetRequestFilters}
+                    className="font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400"
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
+              </div>
             </div>
 
             {selectedRequestIds.length > 0 && (
@@ -1558,8 +1826,8 @@ export default function AdminPage() {
                             {r.course_code || "COURSE"}
                           </span>
                           <span className="font-semibold text-slate-900 dark:text-slate-100">
-                            {r.current_class_code || "?"} →{" "}
-                            {r.target_class_code || "?"}
+                            {r.current_class_code || "Chưa rõ lớp"} →{" "}
+                            {r.target_class_code || "Bất kỳ"}
                           </span>
                           <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                             {r.status}
@@ -1579,15 +1847,34 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={busyRequestId === r.id}
-                        onClick={() => handleDeleteRequest(r.id)}
-                        className="inline-flex items-center gap-1.5 self-start rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:self-center"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Xóa tin
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyRequestForFb(r)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300"
+                        >
+                          {copiedRequestId === r.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              Đã copy!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copy gửi FB
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyRequestId === r.id}
+                          onClick={() => handleDeleteRequest(r.id)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Xóa tin
+                        </button>
+                      </div>
                     </div>
                   ))
                 )}

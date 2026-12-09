@@ -116,7 +116,7 @@ def delete_user(
 
 @router.get("/requests", response_model=list[AdminRequestItem])
 def list_requests(
-    limit: int = Query(100, ge=1, le=200),
+    limit: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
 ) -> list[AdminRequestItem]:
     return AdminService.list_requests(db, limit)
