@@ -148,7 +148,7 @@ function ProfileForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-            Họ và tên
+            Biệt danh / Nickname
           </label>
           <input
             type="text"
@@ -156,6 +156,7 @@ function ProfileForm({
             minLength={2}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
+            placeholder="Tên hiển thị (không cần tên thật)"
             disabled={saving}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />

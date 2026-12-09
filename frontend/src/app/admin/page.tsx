@@ -1177,7 +1177,7 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Họ và tên *
+                      Biệt danh / Tên hiển thị *
                     </label>
                     <input
                       type="text"
@@ -1185,7 +1185,7 @@ export default function AdminPage() {
                       minLength={2}
                       value={newFullName}
                       onChange={(e) => setNewFullName(e.target.value)}
-                      placeholder="Nguyễn Văn A"
+                      placeholder="VD: Minh K19"
                       className="w-full rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 py-2 text-sm outline-none focus:border-orange-400"
                     />
                   </div>

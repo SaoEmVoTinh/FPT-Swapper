@@ -768,7 +768,7 @@ function StudentPublicProfileContent() {
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/50">
                     <p className="text-xs font-semibold text-slate-400">
-                      {isEn ? "Full Name" : "Họ và tên"}
+                      {isEn ? "Nickname / Display Name" : "Biệt danh / Tên hiển thị"}
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                       {profile.full_name}

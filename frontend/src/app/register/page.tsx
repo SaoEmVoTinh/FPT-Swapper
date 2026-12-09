@@ -38,7 +38,7 @@ export default function RegisterPage() {
     const missingOrInvalid: string[] = [];
 
     if (!fullName.trim()) {
-      missingOrInvalid.push("Họ và tên");
+      missingOrInvalid.push("Biệt danh / Nickname");
     }
     if (!cleanUsername) {
       missingOrInvalid.push("Tên đăng nhập");
@@ -145,18 +145,21 @@ export default function RegisterPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Họ và tên (tên hiển thị)
+                  Biệt danh / Nickname
                 </label>
                 <input
                   type="text"
-                  name="name"
-                  autoComplete="name"
+                  name="nickname"
+                  autoComplete="nickname"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Trịnh Trần Phương T"
+                  placeholder="VD: Sói Cô Độc, J97, Sơn Tùng M-TP..."
                   disabled={submitting}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:disabled:bg-slate-800"
                 />
+                <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  Không bắt buộc tên thật, có thể đổi sau.
+                </p>
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -319,7 +322,7 @@ export default function RegisterPage() {
 
             <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm dark:border-slate-700 dark:bg-slate-800/70">
               <div className="flex justify-between gap-3 border-b border-slate-200/70 pb-2 dark:border-slate-700">
-                <span className="text-slate-500 dark:text-slate-400">Họ và tên</span>
+                <span className="text-slate-500 dark:text-slate-400">Biệt danh / Nickname</span>
                 <span className="font-semibold text-slate-900 dark:text-slate-100">{fullName.trim()}</span>
               </div>
               <div className="flex justify-between gap-3 border-b border-slate-200/70 pb-2 dark:border-slate-700">
