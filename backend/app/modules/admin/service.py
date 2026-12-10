@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.common.enums import (
     AccountStatus,
@@ -36,13 +37,17 @@ from app.database.models import (
 from app.modules.admin.schemas import (
     AdminAuditLogItem,
     AdminCreateUserRequest,
+    AdminFeedbackItem,
+    AdminFeedbackReplyItem,
     AdminOverviewResponse,
+    AdminReplyFeedbackRequest,
     AdminReportItem,
     AdminRequestItem,
     AdminResolveReportRequest,
     AdminUserItem,
 )
 from app.modules.auth.service import resolve_campus
+from app.modules.notifications.delivery import dispatch_out_of_app
 from app.modules.realtime.hub import realtime_hub
 from app.modules.students.cleanup import cancel_student_matches_and_notify, purge_student_account
 
@@ -112,6 +117,13 @@ class AdminService:
             .filter(Report.status.in_([ReportStatus.OPEN, ReportStatus.UNDER_REVIEW]))
             .scalar()
             or 0,
+            open_feedbacks=sum(
+                1
+                for (details,) in db.query(AuditLog.details)
+                .filter(AuditLog.action == "USER_FEEDBACK")
+                .all()
+                if ((details or {}).get("status") or "OPEN") == "OPEN"
+            ),
         )
 
     @staticmethod
@@ -651,3 +663,229 @@ class AdminService:
         db.commit()
         db.refresh(report)
         return AdminService._report_to_item(db, report)
+
+    @staticmethod
+    def _feedback_to_item(db: Session, log: AuditLog) -> AdminFeedbackItem:
+        details = dict(log.details or {})
+        student = db.get(Student, log.actor_id) if log.actor_id else None
+        student_name = (
+            student.profile.full_name
+            if student and student.profile and student.profile.full_name
+            else None
+        )
+        category = str(details.get("category") or "IDEA")
+        default_labels = {
+            "MISSING_COURSE": "Thiếu môn / lớp",
+            "BUG": "Báo lỗi",
+            "IDEA": "Ý tưởng hay",
+            "CHEER": "Lời động viên",
+        }
+        category_label = str(
+            details.get("category_label") or default_labels.get(category, category)
+        )
+        sender = str(
+            details.get("sender")
+            or student_name
+            or (student.email if student else "Ẩn danh")
+        )
+        message = str(details.get("message") or "")
+
+        raw_replies = details.get("replies")
+        replies: list[AdminFeedbackReplyItem] = []
+        if isinstance(raw_replies, list):
+            for idx, r in enumerate(raw_replies):
+                if not isinstance(r, dict):
+                    continue
+                created_raw = r.get("created_at")
+                try:
+                    created_dt = (
+                        datetime.fromisoformat(str(created_raw))
+                        if created_raw
+                        else log.created_at
+                    )
+                except ValueError:
+                    created_dt = log.created_at
+                admin_id_val = None
+                if r.get("admin_id"):
+                    try:
+                        admin_id_val = uuid.UUID(str(r["admin_id"]))
+                    except ValueError:
+                        admin_id_val = None
+                replies.append(
+                    AdminFeedbackReplyItem(
+                        id=str(r.get("id") or f"reply-{idx}"),
+                        admin_id=admin_id_val,
+                        admin_email=r.get("admin_email"),
+                        admin_name=r.get("admin_name"),
+                        message=str(r.get("message") or ""),
+                        created_at=created_dt,
+                    )
+                )
+
+        raw_status = str(details.get("status") or ("REPLIED" if replies else "OPEN")).upper()
+        if raw_status not in ("OPEN", "REPLIED", "ARCHIVED"):
+            raw_status = "REPLIED" if replies else "OPEN"
+
+        replied_at_dt = None
+        if details.get("replied_at"):
+            try:
+                replied_at_dt = datetime.fromisoformat(str(details["replied_at"]))
+            except ValueError:
+                replied_at_dt = replies[-1].created_at if replies else None
+        elif replies:
+            replied_at_dt = replies[-1].created_at
+
+        return AdminFeedbackItem(
+            id=log.id,
+            student_id=log.actor_id,
+            student_email=student.email if student else None,
+            student_code=student.student_code if student else None,
+            student_name=student_name,
+            sender=sender,
+            category=category,
+            category_label=category_label,
+            message=message,
+            status=raw_status,  # type: ignore[arg-type]
+            replies=replies,
+            replied_at=replied_at_dt,
+            created_at=log.created_at,
+        )
+
+    @staticmethod
+    def list_feedbacks(
+        db: Session,
+        category: str | None = None,
+        feedback_status: str | None = None,
+        limit: int = 200,
+    ) -> list[AdminFeedbackItem]:
+        rows = (
+            db.query(AuditLog)
+            .filter(AuditLog.action == "USER_FEEDBACK")
+            .order_by(AuditLog.created_at.desc())
+            .limit(limit)
+            .all()
+        )
+        items = [AdminService._feedback_to_item(db, row) for row in rows]
+        if category and category.upper() != "ALL":
+            cat_upper = category.upper()
+            items = [it for it in items if it.category.upper() == cat_upper]
+        if feedback_status and feedback_status.upper() != "ALL":
+            st_upper = feedback_status.upper()
+            items = [it for it in items if it.status.upper() == st_upper]
+        return items
+
+    @staticmethod
+    def reply_feedback(
+        db: Session,
+        actor: Student,
+        feedback_id: uuid.UUID,
+        payload: AdminReplyFeedbackRequest,
+    ) -> AdminFeedbackItem:
+        log = (
+            db.query(AuditLog)
+            .filter(AuditLog.id == feedback_id, AuditLog.action == "USER_FEEDBACK")
+            .first()
+        )
+        if log is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy góp ý này.")
+
+        reply_text = payload.reply_message.strip()
+        if len(reply_text) < 2:
+            raise HTTPException(status_code=422, detail="Nội dung phản hồi quá ngắn.")
+
+        now = datetime.now(timezone.utc)
+        details = dict(log.details or {})
+        existing_replies = list(details.get("replies") or [])
+        admin_name = (
+            actor.profile.full_name
+            if actor.profile and actor.profile.full_name
+            else actor.email
+        )
+        existing_replies.append(
+            {
+                "id": uuid.uuid4().hex,
+                "admin_id": str(actor.id),
+                "admin_email": actor.email,
+                "admin_name": admin_name,
+                "message": reply_text,
+                "created_at": now.isoformat(),
+            }
+        )
+        details["replies"] = existing_replies
+        details["status"] = "REPLIED"
+        details["replied_at"] = now.isoformat()
+        details["replied_by_id"] = str(actor.id)
+        details["replied_by_email"] = actor.email
+        log.details = details
+        flag_modified(log, "details")
+
+        category_label = str(
+            details.get("category_label") or details.get("category") or "Góp ý"
+        )
+        if log.actor_id is not None:
+            recipient = db.get(Student, log.actor_id)
+            if recipient is not None:
+                notif_title = f"Phản hồi góp ý [{category_label}] từ Ban quản trị"
+                db.add(
+                    Notification(
+                        student_id=recipient.id,
+                        notification_type=NotificationType.SYSTEM,
+                        title=notif_title,
+                        body=reply_text,
+                        is_read=False,
+                        reference_id=log.id,
+                    )
+                )
+                dispatch_out_of_app(
+                    db, recipient.id, notif_title, reply_text, kind="SYSTEM"
+                )
+
+        db.add(
+            AuditLog(
+                actor_id=actor.id,
+                action="ADMIN_REPLY_FEEDBACK",
+                entity_type="feedback",
+                entity_id=log.id,
+                details={
+                    "recipient_id": str(log.actor_id) if log.actor_id else None,
+                    "category": details.get("category"),
+                    "reply_message": reply_text[:500],
+                },
+            )
+        )
+        db.commit()
+        db.refresh(log)
+        return AdminService._feedback_to_item(db, log)
+
+    @staticmethod
+    def update_feedback_status(
+        db: Session,
+        actor: Student,
+        feedback_id: uuid.UUID,
+        new_status: str,
+    ) -> AdminFeedbackItem:
+        log = (
+            db.query(AuditLog)
+            .filter(AuditLog.id == feedback_id, AuditLog.action == "USER_FEEDBACK")
+            .first()
+        )
+        if log is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy góp ý này.")
+
+        details = dict(log.details or {})
+        details["status"] = new_status
+        log.details = details
+        flag_modified(log, "details")
+
+        db.add(
+            AuditLog(
+                actor_id=actor.id,
+                action="ADMIN_UPDATE_FEEDBACK_STATUS",
+                entity_type="feedback",
+                entity_id=log.id,
+                details={"status": new_status},
+            )
+        )
+        db.commit()
+        db.refresh(log)
+        return AdminService._feedback_to_item(db, log)

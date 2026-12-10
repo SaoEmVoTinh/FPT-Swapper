@@ -167,6 +167,28 @@ def export_admin_csv(db: Session, resource: str) -> tuple[str, str]:
                 _csv_safe(rep.resolution_note or ""),
                 rep.created_at.isoformat(),
             ])
+    elif resource == "feedbacks":
+        writer.writerow(["id", "student_email", "sender", "category", "message", "status", "replies_count", "created_at"])
+        for log in (
+            db.query(AuditLog)
+            .filter(AuditLog.action == "USER_FEEDBACK")
+            .order_by(AuditLog.created_at.desc())
+            .limit(2000)
+            .all()
+        ):
+            details = log.details or {}
+            stu = db.get(Student, log.actor_id) if log.actor_id else None
+            replies = details.get("replies") if isinstance(details.get("replies"), list) else []
+            writer.writerow([
+                log.id,
+                _csv_safe(stu.email if stu else ""),
+                _csv_safe(details.get("sender") or ""),
+                _csv_safe(details.get("category_label") or details.get("category") or ""),
+                _csv_safe(details.get("message") or ""),
+                _csv_safe(details.get("status") or ("REPLIED" if replies else "OPEN")),
+                len(replies),
+                log.created_at.isoformat(),
+            ])
     elif resource == "audit_logs":
         writer.writerow(["id", "actor_id", "action", "entity_type", "entity_id", "created_at"])
         for log in db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(2000).all():
@@ -179,7 +201,7 @@ def export_admin_csv(db: Session, resource: str) -> tuple[str, str]:
                 log.created_at.isoformat(),
             ])
     else:
-        raise HTTPException(400, "Resource không hợp lệ (chỉ hỗ trợ users, requests, reports, audit_logs).")
+        raise HTTPException(400, "Resource không hợp lệ (chỉ hỗ trợ users, requests, reports, feedbacks, audit_logs).")
 
     csv_content = "\ufeff" + buf.getvalue()
     filename = f"fswapper_{resource}_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv"

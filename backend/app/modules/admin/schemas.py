@@ -21,6 +21,7 @@ class AdminOverviewResponse(BaseModel):
     total_courses: int
     total_campuses: int
     open_reports: int = 0
+    open_feedbacks: int = 0
 
 
 class AdminUserItem(BaseModel):
@@ -147,3 +148,36 @@ class AdminBroadcastRequest(BaseModel):
     title: str = Field(min_length=2, max_length=160)
     body: str = Field(min_length=4, max_length=2000)
     campus_id: uuid.UUID | None = None
+
+
+class AdminFeedbackReplyItem(BaseModel):
+    id: str
+    admin_id: uuid.UUID | None = None
+    admin_email: str | None = None
+    admin_name: str | None = None
+    message: str
+    created_at: datetime
+
+
+class AdminFeedbackItem(BaseModel):
+    id: uuid.UUID
+    student_id: uuid.UUID | None = None
+    student_email: str | None = None
+    student_code: str | None = None
+    student_name: str | None = None
+    sender: str
+    category: str
+    category_label: str
+    message: str
+    status: Literal["OPEN", "REPLIED", "ARCHIVED"] = "OPEN"
+    replies: list[AdminFeedbackReplyItem] = Field(default_factory=list)
+    replied_at: datetime | None = None
+    created_at: datetime
+
+
+class AdminReplyFeedbackRequest(BaseModel):
+    reply_message: str = Field(min_length=2, max_length=2000)
+
+
+class AdminUpdateFeedbackStatusRequest(BaseModel):
+    status: Literal["OPEN", "REPLIED", "ARCHIVED"]

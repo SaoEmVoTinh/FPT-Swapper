@@ -25,12 +25,15 @@ from app.modules.admin.schemas import (
     AdminBulkDeleteRequestsRequest,
     AdminBulkUserStatusRequest,
     AdminCreateUserRequest,
+    AdminFeedbackItem,
     AdminImportTimetableRequest,
     AdminOverviewResponse,
+    AdminReplyFeedbackRequest,
     AdminReportItem,
     AdminRequestItem,
     AdminResetPasswordRequest,
     AdminResolveReportRequest,
+    AdminUpdateFeedbackStatusRequest,
     AdminUpdateRoleRequest,
     AdminUpdateStatusRequest,
     AdminUserItem,
@@ -155,6 +158,41 @@ def resolve_report(
     db: Session = Depends(get_db),
 ) -> AdminReportItem:
     return AdminService.resolve_report(db, actor, report_id, payload)
+
+
+@router.get("/feedbacks", response_model=list[AdminFeedbackItem])
+def list_feedbacks(
+    category: str | None = Query(default=None),
+    feedback_status: str | None = Query(default=None, alias="status"),
+    limit: int = Query(200, ge=1, le=500),
+    db: Session = Depends(get_db),
+) -> list[AdminFeedbackItem]:
+    return AdminService.list_feedbacks(
+        db,
+        category=category,
+        feedback_status=feedback_status,
+        limit=limit,
+    )
+
+
+@router.post("/feedbacks/{feedback_id}/reply", response_model=AdminFeedbackItem)
+def reply_feedback(
+    feedback_id: uuid.UUID,
+    payload: AdminReplyFeedbackRequest,
+    actor: Student = Depends(get_current_staff),
+    db: Session = Depends(get_db),
+) -> AdminFeedbackItem:
+    return AdminService.reply_feedback(db, actor, feedback_id, payload)
+
+
+@router.patch("/feedbacks/{feedback_id}/status", response_model=AdminFeedbackItem)
+def update_feedback_status(
+    feedback_id: uuid.UUID,
+    payload: AdminUpdateFeedbackStatusRequest,
+    actor: Student = Depends(get_current_staff),
+    db: Session = Depends(get_db),
+) -> AdminFeedbackItem:
+    return AdminService.update_feedback_status(db, actor, feedback_id, payload.status)
 
 
 @router.get("/analytics")

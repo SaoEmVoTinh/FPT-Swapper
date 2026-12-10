@@ -4,9 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  Archive,
   Ban,
   BarChart3,
   BookOpen,
+  Bug,
   Building2,
   CalendarDays,
   Check,
@@ -15,13 +17,19 @@ import {
   Copy,
   Download,
   Flag,
+  Heart,
   KeyRound,
+  Lightbulb,
   LockKeyhole,
   Megaphone,
+  MessageSquareHeart,
   Pencil,
   Plus,
+  PlusCircle,
   RefreshCw,
+  RotateCcw,
   Search,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -41,10 +49,54 @@ import { UserRole } from "@/types";
 
 const SUPER_ADMIN_EMAIL = "pmquan1406@gmail.com";
 
-type AdminTab = "users" | "requests" | "reports" | "academic" | "logs" | "security";
+type AdminTab =
+  | "users"
+  | "requests"
+  | "reports"
+  | "feedbacks"
+  | "academic"
+  | "logs"
+  | "security";
 type AcademicSubTab = "courses" | "semesters" | "campuses" | "classes";
 type AccountStatus = "ACTIVE" | "SUSPENDED" | "PENDING_VERIFY";
 type ReportStatus = "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "DISMISSED";
+type FeedbackStatus = "OPEN" | "REPLIED" | "ARCHIVED";
+
+const FEEDBACK_CATEGORIES: Array<{
+  key: "ALL" | "MISSING_COURSE" | "BUG" | "IDEA" | "CHEER";
+  label: string;
+}> = [
+  { key: "ALL", label: "Tất cả loại" },
+  { key: "MISSING_COURSE", label: "Thiếu môn / lớp" },
+  { key: "BUG", label: "Báo lỗi" },
+  { key: "IDEA", label: "Ý tưởng hay" },
+  { key: "CHEER", label: "Lời động viên" },
+];
+
+interface AdminFeedbackReplyItem {
+  id: string;
+  admin_id?: string | null;
+  admin_email?: string | null;
+  admin_name?: string | null;
+  message: string;
+  created_at: string;
+}
+
+interface AdminFeedbackItem {
+  id: string;
+  student_id?: string | null;
+  student_email?: string | null;
+  student_code?: string | null;
+  student_name?: string | null;
+  sender: string;
+  category: string;
+  category_label: string;
+  message: string;
+  status: FeedbackStatus;
+  replies: AdminFeedbackReplyItem[];
+  replied_at?: string | null;
+  created_at: string;
+}
 
 interface AdminOverview {
   total_students: number;
@@ -60,6 +112,7 @@ interface AdminOverview {
   total_courses: number;
   total_campuses: number;
   open_reports?: number;
+  open_feedbacks?: number;
 }
 
 interface AdminReportItem {
@@ -187,12 +240,22 @@ export default function AdminPage() {
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [requests, setRequests] = useState<AdminRequestItem[]>([]);
   const [reports, setReports] = useState<AdminReportItem[]>([]);
+  const [feedbacks, setFeedbacks] = useState<AdminFeedbackItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogItem[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [selectedRequestIds, setSelectedRequestIds] = useState<string[]>([]);
   const [reportFilter, setReportFilter] = useState<string>("ALL");
   const [reportNotes, setReportNotes] = useState<Record<string, string>>({});
   const [busyReportId, setBusyReportId] = useState<string | null>(null);
+  const [feedbackCategoryFilter, setFeedbackCategoryFilter] =
+    useState<string>("ALL");
+  const [feedbackStatusFilter, setFeedbackStatusFilter] =
+    useState<string>("ALL");
+  const [feedbackSearch, setFeedbackSearch] = useState("");
+  const [feedbackReplyDrafts, setFeedbackReplyDrafts] = useState<
+    Record<string, string>
+  >({});
+  const [busyFeedbackId, setBusyFeedbackId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [flashMsg, setFlashMsg] = useState("");
@@ -256,15 +319,16 @@ export default function AdminPage() {
     const qParam = searchQuery.trim()
       ? `?q=${encodeURIComponent(searchQuery.trim())}`
       : "";
-    const [ov, an, usr, reqs, reps, logs] = await Promise.all([
+    const [ov, an, usr, reqs, reps, fbs, logs] = await Promise.all([
       apiFetch<AdminOverview>("/admin/overview"),
       apiFetch<AdminAnalyticsResponse>("/admin/analytics?days=14"),
       apiFetch<AdminUserItem[]>(`/admin/users${qParam}`),
       apiFetch<AdminRequestItem[]>("/admin/requests?limit=500"),
       apiFetch<AdminReportItem[]>("/admin/reports"),
+      apiFetch<AdminFeedbackItem[]>("/admin/feedbacks?limit=500"),
       apiFetch<AdminAuditLogItem[]>("/admin/audit-logs?limit=50"),
     ]);
-    return { ov, an, usr, reqs, reps, logs };
+    return { ov, an, usr, reqs, reps, fbs, logs };
   }, []);
 
   useEffect(() => {
@@ -281,6 +345,7 @@ export default function AdminPage() {
         setUsers(data.usr);
         setRequests(data.reqs);
         setReports(data.reps);
+        setFeedbacks(data.fbs);
         setAuditLogs(data.logs);
         setTotpEnabled(Boolean(twoFa.totp_enabled));
         setErrorMsg("");
@@ -311,6 +376,7 @@ export default function AdminPage() {
       setUsers(data.usr);
       setRequests(data.reqs);
       setReports(data.reps);
+      setFeedbacks(data.fbs);
       setAuditLogs(data.logs);
     } catch (err) {
       setErrorMsg(
@@ -604,8 +670,83 @@ export default function AdminPage() {
     }
   }
 
-  function handleExportCsv(resource: "users" | "requests" | "reports" | "audit_logs") {
+  function handleExportCsv(
+    resource: "users" | "requests" | "reports" | "feedbacks" | "audit_logs",
+  ) {
     window.open(`/api/v1/admin/export/${resource}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleReplyFeedback(feedbackId: string) {
+    const replyText = (feedbackReplyDrafts[feedbackId] || "").trim();
+    if (replyText.length < 2) {
+      setErrorMsg("Vui lòng nhập nội dung phản hồi (ít nhất 2 ký tự).");
+      return;
+    }
+    setBusyFeedbackId(feedbackId);
+    setErrorMsg("");
+    setFlashMsg("");
+    try {
+      const updated = await apiFetch<AdminFeedbackItem>(
+        `/admin/feedbacks/${feedbackId}/reply`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reply_message: replyText }),
+        },
+      );
+      setFeedbacks((prev) =>
+        prev.map((item) => (item.id === feedbackId ? updated : item)),
+      );
+      setFeedbackReplyDrafts((prev) => ({ ...prev, [feedbackId]: "" }));
+      setFlashMsg(
+        updated.student_id
+          ? "Đã gửi phản hồi tới mục Thông báo của sinh viên."
+          : "Đã lưu phản hồi cho góp ý.",
+      );
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.message : "Không gửi được phản hồi góp ý.",
+      );
+    } finally {
+      setBusyFeedbackId(null);
+    }
+  }
+
+  async function handleUpdateFeedbackStatus(
+    feedbackId: string,
+    nextStatus: FeedbackStatus,
+  ) {
+    setBusyFeedbackId(feedbackId);
+    setErrorMsg("");
+    setFlashMsg("");
+    try {
+      const updated = await apiFetch<AdminFeedbackItem>(
+        `/admin/feedbacks/${feedbackId}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: nextStatus }),
+        },
+      );
+      setFeedbacks((prev) =>
+        prev.map((item) => (item.id === feedbackId ? updated : item)),
+      );
+      setFlashMsg(
+        nextStatus === "ARCHIVED"
+          ? "Đã lưu trữ góp ý."
+          : nextStatus === "OPEN"
+            ? "Đã mở lại góp ý."
+            : "Đã cập nhật trạng thái góp ý.",
+      );
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError
+          ? err.message
+          : "Không cập nhật được trạng thái góp ý.",
+      );
+    } finally {
+      setBusyFeedbackId(null);
+    }
   }
 
   async function handleBulkUserStatus(newStatus: "ACTIVE" | "SUSPENDED") {
@@ -954,6 +1095,11 @@ export default function AdminPage() {
       key: "reports",
       label: `Báo cáo (${reports.filter((r) => r.status === "OPEN" || r.status === "UNDER_REVIEW").length}/${reports.length})`,
       icon: Flag,
+    },
+    {
+      key: "feedbacks",
+      label: `Góp ý (${feedbacks.filter((f) => f.status === "OPEN").length}/${feedbacks.length})`,
+      icon: MessageSquareHeart,
     },
     { key: "academic", label: "Học vụ", icon: BookOpen },
     { key: "logs", label: `Nhật ký (${auditLogs.length})`, icon: Activity },
@@ -2333,6 +2479,326 @@ export default function AdminPage() {
                     );
                   })
               )}
+            </div>
+          </div>
+        )}
+
+        {/* ═════════ TAB: FEEDBACKS & REPLIES ═════════ */}
+        {tab === "feedbacks" && (
+          <div className="space-y-4">
+            {/* Category filter pills + Export */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                  {FEEDBACK_CATEGORIES.map((cat) => {
+                    const count =
+                      cat.key === "ALL"
+                        ? feedbacks.length
+                        : feedbacks.filter((f) => f.category === cat.key).length;
+                    const active = feedbackCategoryFilter === cat.key;
+                    return (
+                      <button
+                        key={cat.key}
+                        type="button"
+                        onClick={() => setFeedbackCategoryFilter(cat.key)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                          active
+                            ? "bg-slate-900 text-white dark:bg-orange-500"
+                            : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        {cat.key === "MISSING_COURSE" && (
+                          <PlusCircle className="h-3.5 w-3.5" />
+                        )}
+                        {cat.key === "BUG" && <Bug className="h-3.5 w-3.5" />}
+                        {cat.key === "IDEA" && (
+                          <Lightbulb className="h-3.5 w-3.5" />
+                        )}
+                        {cat.key === "CHEER" && (
+                          <Heart className="h-3.5 w-3.5" />
+                        )}
+                        {cat.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleExportCsv("feedbacks")}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-auto"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Xuất CSV
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { key: "ALL", label: "Tất cả trạng thái" },
+                      {
+                        key: "OPEN",
+                        label: `Chưa phản hồi (${feedbacks.filter((f) => f.status === "OPEN").length})`,
+                      },
+                      {
+                        key: "REPLIED",
+                        label: `Đã phản hồi (${feedbacks.filter((f) => f.status === "REPLIED").length})`,
+                      },
+                      {
+                        key: "ARCHIVED",
+                        label: `Đã lưu trữ (${feedbacks.filter((f) => f.status === "ARCHIVED").length})`,
+                      },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.key}
+                      type="button"
+                      onClick={() => setFeedbackStatusFilter(st.key)}
+                      className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                        feedbackStatusFilter === st.key
+                          ? "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200/70 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={feedbackSearch}
+                    onChange={(e) => setFeedbackSearch(e.target.value)}
+                    placeholder="Tìm nội dung, người gửi, email..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Feedback list */}
+            <div className="space-y-3">
+              {(() => {
+                const needle = feedbackSearch.trim().toLowerCase();
+                const filteredFeedbacks = feedbacks.filter((fb) => {
+                  if (
+                    feedbackCategoryFilter !== "ALL" &&
+                    fb.category !== feedbackCategoryFilter
+                  ) {
+                    return false;
+                  }
+                  if (
+                    feedbackStatusFilter !== "ALL" &&
+                    fb.status !== feedbackStatusFilter
+                  ) {
+                    return false;
+                  }
+                  if (needle) {
+                    const hay = [
+                      fb.message,
+                      fb.sender,
+                      fb.student_email,
+                      fb.student_name,
+                      fb.student_code,
+                      fb.category_label,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                      .toLowerCase();
+                    if (!hay.includes(needle)) return false;
+                  }
+                  return true;
+                });
+
+                if (filteredFeedbacks.length === 0) {
+                  return (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                      Không có góp ý nào khớp với bộ lọc hiện tại.
+                    </div>
+                  );
+                }
+
+                return filteredFeedbacks.map((fb) => {
+                  const busy = busyFeedbackId === fb.id;
+                  const catBadgeClass =
+                    fb.category === "BUG"
+                      ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+                      : fb.category === "MISSING_COURSE"
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                        : fb.category === "IDEA"
+                          ? "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"
+                          : fb.category === "CHEER"
+                            ? "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300"
+                            : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+
+                  const statusBadgeClass =
+                    fb.status === "REPLIED"
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : fb.status === "ARCHIVED"
+                        ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                        : "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300";
+
+                  const statusLabel =
+                    fb.status === "REPLIED"
+                      ? "Đã phản hồi"
+                      : fb.status === "ARCHIVED"
+                        ? "Đã lưu trữ"
+                        : "Chưa phản hồi";
+
+                  return (
+                    <div
+                      key={fb.id}
+                      className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${catBadgeClass}`}
+                          >
+                            {fb.category === "MISSING_COURSE" && (
+                              <PlusCircle className="h-3 w-3" />
+                            )}
+                            {fb.category === "BUG" && (
+                              <Bug className="h-3 w-3" />
+                            )}
+                            {fb.category === "IDEA" && (
+                              <Lightbulb className="h-3 w-3" />
+                            )}
+                            {fb.category === "CHEER" && (
+                              <Heart className="h-3 w-3" />
+                            )}
+                            {fb.category_label}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusBadgeClass}`}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-400">
+                          {formatDateTime(fb.created_at)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                        <span>
+                          Người gửi:{" "}
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">
+                            {fb.sender}
+                          </span>
+                        </span>
+                        {fb.student_code && (
+                          <span>
+                            MSSV:{" "}
+                            <span className="font-mono font-semibold">
+                              {fb.student_code}
+                            </span>
+                          </span>
+                        )}
+                        {fb.student_email && (
+                          <span className="break-all text-slate-500 dark:text-slate-400">
+                            {fb.student_email}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3.5 text-sm text-slate-800 dark:bg-slate-800/80 dark:text-slate-200">
+                        {fb.message}
+                      </p>
+
+                      {fb.replies.length > 0 && (
+                        <div className="space-y-2 border-l-2 border-emerald-400 pl-3 dark:border-emerald-500/60">
+                          {fb.replies.map((rep) => (
+                            <div
+                              key={rep.id}
+                              className="rounded-xl bg-emerald-50/70 p-3 text-xs dark:bg-emerald-950/30"
+                            >
+                              <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                                <span className="font-semibold">
+                                  Phản hồi từ{" "}
+                                  {rep.admin_name || rep.admin_email || "Admin"}
+                                </span>
+                                <span className="text-emerald-600/80 dark:text-emerald-400/80">
+                                  {formatDateTime(rep.created_at)}
+                                </span>
+                              </div>
+                              <p className="whitespace-pre-wrap break-words text-slate-700 dark:text-slate-200">
+                                {rep.message}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                          <textarea
+                            rows={2}
+                            value={feedbackReplyDrafts[fb.id] ?? ""}
+                            onChange={(e) =>
+                              setFeedbackReplyDrafts((prev) => ({
+                                ...prev,
+                                [fb.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={
+                              fb.student_id
+                                ? "Nhập câu trả lời (sẽ gửi thông báo trực tiếp tới sinh viên)..."
+                                : "Nhập ghi chú phản hồi (tài khoản người gửi không còn tồn tại)..."
+                            }
+                            className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={
+                                busy ||
+                                (feedbackReplyDrafts[fb.id] ?? "").trim()
+                                  .length < 2
+                              }
+                              onClick={() => handleReplyFeedback(fb.id)}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                            >
+                              <Send className="h-3.5 w-3.5" />
+                              {fb.replies.length > 0
+                                ? "Gửi thêm phản hồi"
+                                : "Gửi phản hồi"}
+                            </button>
+                            {fb.status !== "ARCHIVED" ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  handleUpdateFeedbackStatus(fb.id, "ARCHIVED")
+                                }
+                                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                <Archive className="h-3.5 w-3.5" />
+                                Lưu trữ
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  handleUpdateFeedbackStatus(fb.id, "OPEN")
+                                }
+                                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                Mở lại
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
         )}
