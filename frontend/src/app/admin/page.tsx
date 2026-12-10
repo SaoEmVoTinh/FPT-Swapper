@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Activity,
   Archive,
+  ArrowLeftRight,
   Ban,
   BarChart3,
   BookOpen,
@@ -13,12 +14,15 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   Copy,
   Download,
   Flag,
   Heart,
   KeyRound,
+  Layers,
   Lightbulb,
   LockKeyhole,
   Megaphone,
@@ -304,6 +308,9 @@ export default function AdminPage() {
   const [requestTargetClassFilter, setRequestTargetClassFilter] = useState("");
   const [requestIncludeOpenTarget, setRequestIncludeOpenTarget] = useState(true);
   const [requestSort, setRequestSort] = useState<"newest" | "course">("newest");
+  const [requestOnlySameCourseCampus, setRequestOnlySameCourseCampus] =
+    useState(false);
+  const [showSameCoursePanel, setShowSameCoursePanel] = useState(true);
   const [copiedRequestId, setCopiedRequestId] = useState<string | null>(null);
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
 
@@ -933,6 +940,76 @@ export default function AdminPage() {
     return counts;
   }, [requests]);
 
+  const { sameCourseCampusClusters, sameCourseClusterMap } = useMemo(() => {
+    const grouped = new Map<
+      string,
+      {
+        key: string;
+        campusName: string;
+        courseCode: string;
+        items: AdminRequestItem[];
+      }
+    >();
+
+    for (const r of requests) {
+      if (requestStatusFilter !== "ALL" && r.status !== requestStatusFilter) {
+        continue;
+      }
+      const courseCode = (r.course_code || "").trim().toUpperCase();
+      if (!courseCode) continue;
+      const campusName = r.campus_name || "Chưa rõ cơ sở";
+      const key = `${campusName}::${courseCode}`;
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.items.push(r);
+      } else {
+        grouped.set(key, { key, campusName, courseCode, items: [r] });
+      }
+    }
+
+    const clusters = Array.from(grouped.values())
+      .filter((g) => g.items.length >= 2)
+      .map((g) => {
+        const studentIds = new Set(g.items.map((it) => it.student_id));
+        let potentialMatchPairs = 0;
+        for (let i = 0; i < g.items.length; i++) {
+          for (let j = i + 1; j < g.items.length; j++) {
+            const a = g.items[i];
+            const b = g.items[j];
+            if (a.student_id === b.student_id) continue;
+            const aCur = (a.current_class_code || "").trim().toUpperCase();
+            const aTgt = (a.target_class_code || "").trim().toUpperCase();
+            const bCur = (b.current_class_code || "").trim().toUpperCase();
+            const bTgt = (b.target_class_code || "").trim().toUpperCase();
+            if (aCur && bCur && aCur === bCur) continue;
+            const aWantsB = !aTgt || (bCur !== "" && aTgt === bCur);
+            const bWantsA = !bTgt || (aCur !== "" && bTgt === aCur);
+            if (aWantsB && bWantsA) {
+              potentialMatchPairs += 1;
+            }
+          }
+        }
+        return {
+          ...g,
+          uniqueStudentCount: studentIds.size,
+          hasDuplicateStudent: g.items.length > studentIds.size,
+          potentialMatchPairs,
+        };
+      })
+      .sort((a, b) => {
+        if (b.potentialMatchPairs !== a.potentialMatchPairs) {
+          return b.potentialMatchPairs - a.potentialMatchPairs;
+        }
+        if (b.items.length !== a.items.length) {
+          return b.items.length - a.items.length;
+        }
+        return a.courseCode.localeCompare(b.courseCode);
+      });
+
+    const map = new Map(clusters.map((c) => [c.key, c]));
+    return { sameCourseCampusClusters: clusters, sameCourseClusterMap: map };
+  }, [requests, requestStatusFilter]);
+
   const filteredRequests = useMemo(() => {
     const q = requestSearch.trim().toLowerCase();
     const curFilter = requestCurrentClassFilter.trim().toLowerCase();
@@ -941,6 +1018,13 @@ export default function AdminPage() {
     const list = requests.filter((r) => {
       if (requestStatusFilter !== "ALL" && r.status !== requestStatusFilter) {
         return false;
+      }
+      if (requestOnlySameCourseCampus) {
+        const courseCode = (r.course_code || "").trim().toUpperCase();
+        const campusName = r.campus_name || "Chưa rõ cơ sở";
+        if (!courseCode || !sameCourseClusterMap.has(`${campusName}::${courseCode}`)) {
+          return false;
+        }
       }
       if (
         requestCampusFilter !== "ALL" &&
@@ -1003,6 +1087,8 @@ export default function AdminPage() {
     requestTargetClassFilter,
     requestIncludeOpenTarget,
     requestSort,
+    requestOnlySameCourseCampus,
+    sameCourseClusterMap,
   ]);
 
   const hasActiveRequestFilters =
@@ -1011,7 +1097,8 @@ export default function AdminPage() {
     requestCampusFilter !== "ALL" ||
     requestCourseFilter !== "ALL" ||
     requestCurrentClassFilter.trim() !== "" ||
-    requestTargetClassFilter.trim() !== "";
+    requestTargetClassFilter.trim() !== "" ||
+    requestOnlySameCourseCampus;
 
   function resetRequestFilters() {
     setRequestSearch("");
@@ -1021,6 +1108,7 @@ export default function AdminPage() {
     setRequestCurrentClassFilter("");
     setRequestTargetClassFilter("");
     setRequestIncludeOpenTarget(true);
+    setRequestOnlySameCourseCampus(false);
     setRequestSort("newest");
   }
 
@@ -1890,6 +1978,25 @@ export default function AdminPage() {
                     </strong>{" "}
                     / {requests.length} tin
                   </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRequestOnlySameCourseCampus((prev) => !prev)
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                      requestOnlySameCourseCampus
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300"
+                    }`}
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    Chỉ tin cùng môn & cơ sở (
+                    {sameCourseCampusClusters.reduce(
+                      (sum, c) => sum + c.items.length,
+                      0,
+                    )}
+                    )
+                  </button>
                   {requestTargetClassFilter.trim() !== "" && (
                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-slate-600 dark:text-slate-300">
                       <input
@@ -1914,6 +2021,142 @@ export default function AdminPage() {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Same-course & same-campus cluster detection panel */}
+            <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-3.5 shadow-sm dark:border-indigo-500/30 dark:bg-indigo-950/20 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                    <Layers className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 sm:text-sm">
+                      Phát hiện tin đăng cùng môn · cùng cơ sở
+                    </h3>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                      {sameCourseCampusClusters.length > 0
+                        ? `Tìm thấy ${sameCourseCampusClusters.length} cụm (${sameCourseCampusClusters.reduce((sum, c) => sum + c.items.length, 0)} tin) trong bộ lọc trạng thái hiện tại.`
+                        : "Chưa phát hiện cụm nào có từ 2 tin trở lên cùng môn & cùng cơ sở."}
+                    </p>
+                  </div>
+                </div>
+                {sameCourseCampusClusters.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSameCoursePanel((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/35 dark:bg-slate-900 dark:text-indigo-300"
+                  >
+                    {showSameCoursePanel ? (
+                      <>
+                        Thu gọn
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        Xem {sameCourseCampusClusters.length} cụm
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {showSameCoursePanel && sameCourseCampusClusters.length > 0 && (
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {sameCourseCampusClusters.map((cluster) => {
+                    const isFocused =
+                      requestCampusFilter === cluster.campusName &&
+                      requestCourseFilter === cluster.courseCode;
+                    return (
+                      <div
+                        key={cluster.key}
+                        className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3 transition ${
+                          isFocused
+                            ? "border-orange-400 bg-orange-50/70 ring-1 ring-orange-400/40 dark:border-orange-500/60 dark:bg-orange-950/25"
+                            : "border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900"
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-lg bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-800 dark:bg-orange-500/20 dark:text-orange-300">
+                                {cluster.courseCode}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                {cluster.campusName}
+                              </span>
+                            </div>
+                            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                              {cluster.items.length} tin ·{" "}
+                              {cluster.uniqueStudentCount} SV
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap gap-1.5">
+                            {cluster.potentialMatchPairs > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                <ArrowLeftRight className="h-3 w-3" />
+                                {cluster.potentialMatchPairs} cặp khớp tiềm năng
+                              </span>
+                            )}
+                            {cluster.hasDuplicateStudent && (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                Có SV đăng trùng
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="space-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                            {cluster.items.slice(0, 4).map((it) => (
+                              <div
+                                key={it.id}
+                                className="flex items-center justify-between gap-2 truncate"
+                              >
+                                <span className="truncate">
+                                  <strong className="text-slate-800 dark:text-slate-100">
+                                    {it.student_name || it.student_code}
+                                  </strong>
+                                </span>
+                                <span className="shrink-0 font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                                  {it.current_class_code || "?"} →{" "}
+                                  {it.target_class_code || "Bất kỳ"}
+                                </span>
+                              </div>
+                            ))}
+                            {cluster.items.length > 4 && (
+                              <p className="text-[11px] text-slate-400">
+                                +{cluster.items.length - 4} tin khác...
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isFocused) {
+                              setRequestCampusFilter("ALL");
+                              setRequestCourseFilter("ALL");
+                            } else {
+                              setRequestCampusFilter(cluster.campusName);
+                              setRequestCourseFilter(cluster.courseCode);
+                              setRequestSort("course");
+                            }
+                          }}
+                          className={`w-full rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                            isFocused
+                              ? "bg-orange-500 text-white hover:bg-orange-600"
+                              : "bg-slate-100 text-slate-700 hover:bg-indigo-100 hover:text-indigo-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                          }`}
+                        >
+                          {isFocused ? "Đang lọc cụm này (Bấm để bỏ)" : "Lọc xem cụm này"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {selectedRequestIds.length > 0 && (
@@ -1978,6 +2221,25 @@ export default function AdminPage() {
                           <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                             {r.status}
                           </span>
+                          {(() => {
+                            const clusterKey = `${r.campus_name || "Chưa rõ cơ sở"}::${(r.course_code || "").trim().toUpperCase()}`;
+                            const cluster = sameCourseClusterMap.get(clusterKey);
+                            if (!cluster) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRequestCampusFilter(cluster.campusName);
+                                  setRequestCourseFilter(cluster.courseCode);
+                                }}
+                                title="Bấm để lọc tất cả tin cùng môn & cùng cơ sở này"
+                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300"
+                              >
+                                <Layers className="h-3 w-3" />
+                                Cùng môn & cơ sở ({cluster.items.length})
+                              </button>
+                            );
+                          })()}
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-300">
                           {r.student_name || r.student_email} ({r.student_code})
