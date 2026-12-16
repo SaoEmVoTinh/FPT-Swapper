@@ -940,6 +940,36 @@ export default function AdminPage() {
     return counts;
   }, [requests]);
 
+  const requestStatusPills = useMemo(() => {
+    const knownStatuses: Array<{
+      key: string;
+      label: string;
+      alwaysShow?: boolean;
+    }> = [
+      { key: "ACTIVE", label: "Đang mở", alwaysShow: true },
+      { key: "PAUSED", label: "Tạm ẩn" },
+      { key: "MATCHED", label: "Đã ghép", alwaysShow: true },
+      { key: "COMPLETED", label: "Hoàn tất" },
+      { key: "CANCELLED", label: "Đã hủy", alwaysShow: true },
+      { key: "EXPIRED", label: "Hết hạn", alwaysShow: true },
+      { key: "DRAFT", label: "Nháp" },
+    ];
+    const knownKeys = new Set(knownStatuses.map((s) => s.key));
+    const pills = knownStatuses.filter(
+      (st) =>
+        st.alwaysShow ||
+        (requestStatusCounts[st.key] || 0) > 0 ||
+        requestStatusFilter === st.key,
+    );
+    for (const key of Object.keys(requestStatusCounts)) {
+      if (key !== "ALL" && !knownKeys.has(key) && requestStatusCounts[key] > 0) {
+        pills.push({ key, label: key });
+      }
+    }
+    pills.push({ key: "ALL", label: "Tất cả", alwaysShow: true });
+    return pills;
+  }, [requestStatusCounts, requestStatusFilter]);
+
   const { sameCourseCampusClusters, sameCourseClusterMap } = useMemo(() => {
     const grouped = new Map<
       string,
@@ -1870,12 +1900,7 @@ export default function AdminPage() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { key: "ACTIVE", label: "Đang mở" },
-                    { key: "MATCHED", label: "Đã ghép" },
-                    { key: "CANCELLED", label: "Đã hủy" },
-                    { key: "ALL", label: "Tất cả" },
-                  ].map((st) => {
+                  {requestStatusPills.map((st) => {
                     const active = requestStatusFilter === st.key;
                     const count = requestStatusCounts[st.key] || 0;
                     return (
