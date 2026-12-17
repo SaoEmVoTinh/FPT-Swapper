@@ -101,7 +101,7 @@ export default function MatchesPage() {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
     } finally {
       setRefreshing(false);
     }

@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_admin, get_current_student
@@ -32,11 +32,20 @@ from app.modules.academic.service import (
 
 router = APIRouter(prefix="/academic", tags=["Academic"])
 
+_PUBLIC_CATALOG_CACHE = "public, max-age=60, s-maxage=1800, stale-while-revalidate=86400"
+_PUBLIC_CATALOG_CDN_CACHE = "public, s-maxage=1800, stale-while-revalidate=86400"
+
+
+def _apply_catalog_cache_headers(response: Response) -> None:
+    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+    response.headers["CDN-Cache-Control"] = _PUBLIC_CATALOG_CDN_CACHE
+
 
 # ══════════════════ Campuses ══════════════════
 
 @router.get("/campuses", response_model=list[CampusResponse])
-def list_campuses(db: Session = Depends(get_db)):
+def list_campuses(response: Response, db: Session = Depends(get_db)):
+    _apply_catalog_cache_headers(response)
     return CampusService.list(db)
 
 
@@ -85,15 +94,17 @@ def delete_campus(campus_id: uuid.UUID, db: Session = Depends(get_db)):
 # ══════════════════ Semesters ══════════════════
 
 @router.get("/semesters", response_model=list[SemesterResponse])
-def list_semesters(db: Session = Depends(get_db)):
+def list_semesters(response: Response, db: Session = Depends(get_db)):
+    _apply_catalog_cache_headers(response)
     return SemesterService.list(db)
 
 
 @router.get("/semesters/active", response_model=SemesterResponse)
-def get_active_semester(db: Session = Depends(get_db)):
+def get_active_semester(response: Response, db: Session = Depends(get_db)):
     semester = SemesterService.get_active(db)
     if not semester:
         raise HTTPException(status_code=404, detail="No active semester")
+    _apply_catalog_cache_headers(response)
     return semester
 
 
@@ -142,7 +153,8 @@ def delete_semester(semester_id: uuid.UUID, db: Session = Depends(get_db)):
 # ══════════════════ Courses ══════════════════
 
 @router.get("/courses", response_model=list[CourseResponse])
-def list_courses(db: Session = Depends(get_db)):
+def list_courses(response: Response, db: Session = Depends(get_db)):
+    _apply_catalog_cache_headers(response)
     return CourseService.list(db)
 
 

@@ -350,15 +350,63 @@ function mapNotification(n: ApiNotification): NotificationItem {
   };
 }
 
-async function safeFetch<T>(path: string): Promise<T | null> {
+async function safeFetch<T>(path: string, options?: RequestInit): Promise<T | null> {
   try {
-    return await apiFetch<T>(path);
+    return await apiFetch<T>(path, options);
   } catch {
     return null;
   }
 }
 
 const STORAGE_STUDENT_KEY = "fpt_classswap_student_v1";
+const STORAGE_ACADEMIC_CATALOG_KEY = "fpt_classswap_academic_catalog_v1";
+const ACADEMIC_CATALOG_TTL_MS = 30 * 60 * 1000;
+const WORKSPACE_POLL_INTERVAL_MS = 60_000;
+const WORKSPACE_REFRESH_COOLDOWN_MS = 20_000;
+
+interface CachedAcademicCatalog {
+  savedAt: number;
+  campuses: Campus[];
+  semesters: Semester[];
+  courses: Course[];
+}
+
+function readCachedAcademicCatalog(): CachedAcademicCatalog | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_ACADEMIC_CATALOG_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedAcademicCatalog;
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== "number" ||
+      Date.now() - parsed.savedAt > ACADEMIC_CATALOG_TTL_MS ||
+      !Array.isArray(parsed.campuses) ||
+      !Array.isArray(parsed.semesters) ||
+      !Array.isArray(parsed.courses) ||
+      parsed.campuses.length === 0 ||
+      parsed.semesters.length === 0 ||
+      parsed.courses.length === 0
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAcademicCatalog(catalog: Omit<CachedAcademicCatalog, "savedAt">): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      STORAGE_ACADEMIC_CATALOG_KEY,
+      JSON.stringify({ ...catalog, savedAt: Date.now() })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function sanitizeCampuses(list: Campus[]): Campus[] {
   return list.map((c) => ({ ...c, name: normalizeCampusName(c.name) }));
@@ -430,7 +478,7 @@ interface AppStateContextValue {
   clearReadNotifications: () => Promise<void>;
   unreadNotificationsCount: number;
   unreadMessagesCount: number;
-  refreshWorkspace: () => Promise<void>;
+  refreshWorkspace: (options?: { force?: boolean }) => Promise<void>;
   soundEnabled: boolean;
   toggleSound: () => void;
   actionError: string | null;
@@ -466,6 +514,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const lastFetchedMsgAtRef = useRef<Map<string, string>>(new Map());
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const refreshSeqRef = useRef(0);
+  const lastWorkspaceRefreshAtRef = useRef(0);
+  const workspaceRefreshInFlightRef = useRef(false);
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -498,106 +548,121 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /** Reload requests / discover / matches / conversations / notifications from the database. */
-  const refreshWorkspace = useCallback(async () => {
-    const seq = ++refreshSeqRef.current;
-    const [reqs, cards, ms, convs, notifs] = await Promise.all([
-      safeFetch<ApiRequest[]>("/class-swap/requests/me"),
-      safeFetch<ApiDiscover[]>("/class-swap/discover"),
-      safeFetch<ApiMatch[]>("/class-swap/matches"),
-      safeFetch<ApiConversation[]>("/conversations"),
-      safeFetch<ApiNotification[]>("/notifications"),
-    ]);
-    if (seq !== refreshSeqRef.current) return;
-    if (reqs) setRequests(reqs.map(mapRequest));
-    if (cards) setDiscoverCards(cards.map(mapDiscover));
-    if (ms) setMatches(ms.map(mapMatch));
-
-    let ringMessage = false;
-    let ringNotification = false;
-
-    const onChatPage =
-      typeof window !== "undefined" && window.location.pathname.startsWith("/chat");
-
-    if (convs) {
-      const nextStamps = new Map<string, string>();
-      const bumpedUnread = new Set<string>();
-      for (const c of convs) {
-        const stamp = c.last_message_at || "";
-        nextStamps.set(c.id, stamp);
-        const prevStamp = seenConvStampRef.current.get(c.id);
-        if (
-          convsInitializedRef.current &&
-          stamp &&
-          stamp !== prevStamp &&
-          c.last_message_sender_id &&
-          c.last_message_sender_id !== workspaceOwnerRef.current
-        ) {
-          ringMessage = true;
-          bumpedUnread.add(c.id);
-          if (!onChatPage) {
-            pushToast({
-              id: `msg-${c.id}-${stamp}`,
-              type: "MESSAGE",
-              title: `Tin nhắn từ ${c.partner_name || "Đối tác"}`,
-              body: c.last_message || "Bạn có tin nhắn mới.",
-              href: `/chat?conv=${encodeURIComponent(c.id)}`,
-            });
-          }
-        }
-      }
-      seenConvStampRef.current = nextStamps;
-      convsInitializedRef.current = true;
-
-      setConversations((prev) =>
-        convs.map((c) => {
-          const prevUnread = prev.find((p) => p.id === c.id)?.unreadCount ?? 0;
-          return mapConversation(c, bumpedUnread.has(c.id) ? prevUnread + 1 : prevUnread);
-        })
-      );
+  const refreshWorkspace = useCallback(async (options?: { force?: boolean }) => {
+    const force = Boolean(options?.force);
+    const now = Date.now();
+    if (!force) {
+      if (workspaceRefreshInFlightRef.current) return;
+      if (now - lastWorkspaceRefreshAtRef.current < WORKSPACE_REFRESH_COOLDOWN_MS) return;
     }
+    workspaceRefreshInFlightRef.current = true;
+    lastWorkspaceRefreshAtRef.current = now;
+    const seq = ++refreshSeqRef.current;
+    try {
+      const [reqs, cards, ms, convs, notifs] = await Promise.all([
+        safeFetch<ApiRequest[]>("/class-swap/requests/me"),
+        safeFetch<ApiDiscover[]>("/class-swap/discover"),
+        safeFetch<ApiMatch[]>("/class-swap/matches"),
+        safeFetch<ApiConversation[]>("/conversations"),
+        safeFetch<ApiNotification[]>("/notifications"),
+      ]);
+      if (seq !== refreshSeqRef.current) return;
+      lastWorkspaceRefreshAtRef.current = Date.now();
+      if (reqs) setRequests(reqs.map(mapRequest));
+      if (cards) setDiscoverCards(cards.map(mapDiscover));
+      if (ms) setMatches(ms.map(mapMatch));
 
-    if (notifs) {
-      const tabHidden =
-        typeof document !== "undefined" && document.visibilityState === "hidden";
-      const canBrowserNotify =
-        tabHidden &&
-        typeof window !== "undefined" &&
-        "Notification" in window &&
-        Notification.permission === "granted";
+      let ringMessage = false;
+      let ringNotification = false;
 
-      for (const n of notifs) {
-        if (notifsInitializedRef.current && !n.is_read && !seenNotifIdsRef.current.has(n.id)) {
-          ringNotification = true;
-          const mapped = mapNotification(n);
-          pushToast({
-            id: `notif-${n.id}`,
-            notificationId: n.id,
-            type: mapped.type,
-            title: mapped.title,
-            body: mapped.body,
-            href: mapped.href || "/notifications",
-          });
-          if (canBrowserNotify) {
-            try {
-              new Notification(mapped.title, {
-                body: mapped.body,
-                icon: "/icon-192.png",
+      const onChatPage =
+        typeof window !== "undefined" && window.location.pathname.startsWith("/chat");
+
+      if (convs) {
+        const nextStamps = new Map<string, string>();
+        const bumpedUnread = new Set<string>();
+        for (const c of convs) {
+          const stamp = c.last_message_at || "";
+          nextStamps.set(c.id, stamp);
+          const prevStamp = seenConvStampRef.current.get(c.id);
+          if (
+            convsInitializedRef.current &&
+            stamp &&
+            stamp !== prevStamp &&
+            c.last_message_sender_id &&
+            c.last_message_sender_id !== workspaceOwnerRef.current
+          ) {
+            ringMessage = true;
+            bumpedUnread.add(c.id);
+            if (!onChatPage) {
+              pushToast({
+                id: `msg-${c.id}-${stamp}`,
+                type: "MESSAGE",
+                title: `Tin nhắn từ ${c.partner_name || "Đối tác"}`,
+                body: c.last_message || "Bạn có tin nhắn mới.",
+                href: `/chat?conv=${encodeURIComponent(c.id)}`,
               });
-            } catch {
-              // ignore native notification error
             }
           }
         }
-        seenNotifIdsRef.current.add(n.id);
-      }
-      notifsInitializedRef.current = true;
-      setNotifications(notifs.map(mapNotification));
-    }
+        seenConvStampRef.current = nextStamps;
+        convsInitializedRef.current = true;
 
-    if (ringMessage) {
-      playNotificationBell("message");
-    } else if (ringNotification) {
-      playNotificationBell("notification");
+        setConversations((prev) =>
+          convs.map((c) => {
+            const prevUnread = prev.find((p) => p.id === c.id)?.unreadCount ?? 0;
+            return mapConversation(c, bumpedUnread.has(c.id) ? prevUnread + 1 : prevUnread);
+          })
+        );
+      }
+
+      if (notifs) {
+        const tabHidden =
+          typeof document !== "undefined" && document.visibilityState === "hidden";
+        const canBrowserNotify =
+          tabHidden &&
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted";
+
+        for (const n of notifs) {
+          if (notifsInitializedRef.current && !n.is_read && !seenNotifIdsRef.current.has(n.id)) {
+            ringNotification = true;
+            const mapped = mapNotification(n);
+            pushToast({
+              id: `notif-${n.id}`,
+              notificationId: n.id,
+              type: mapped.type,
+              title: mapped.title,
+              body: mapped.body,
+              href: mapped.href || "/notifications",
+            });
+            if (canBrowserNotify) {
+              try {
+                new Notification(mapped.title, {
+                  body: mapped.body,
+                  icon: "/icon-192.png",
+                });
+              } catch {
+                // ignore native notification error
+              }
+            }
+          }
+          seenNotifIdsRef.current.add(n.id);
+        }
+        notifsInitializedRef.current = true;
+        setNotifications(notifs.map(mapNotification));
+      }
+
+      if (ringMessage) {
+        playNotificationBell("message");
+      } else if (ringNotification) {
+        playNotificationBell("notification");
+      }
+    } finally {
+      if (seq === refreshSeqRef.current) {
+        workspaceRefreshInFlightRef.current = false;
+      }
     }
   }, [pushToast]);
 
@@ -653,7 +718,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setMessages([]);
         setNotifications([]);
       }
-      void refreshWorkspace();
+      void refreshWorkspace({ force: true });
     },
     [refreshWorkspace]
   );
@@ -674,6 +739,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     seenWsMessageIdsRef.current = new Set();
     loadedConvMsgsRef.current = new Set();
     lastFetchedMsgAtRef.current = new Map();
+    lastWorkspaceRefreshAtRef.current = 0;
     setBackendAuthed(false);
     setStudent(GUEST_STUDENT);
     setRequests(DEMO_REQUESTS);
@@ -743,12 +809,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     });
 
     (async () => {
+      const cachedCatalog = readCachedAcademicCatalog();
       const mePromise = apiFetch<AuthMeResponse>("/auth/me").catch(() => null);
-      const campusesPromise = safeFetch<Campus[]>("/academic/campuses");
-      const semestersPromise = safeFetch<
-        Array<{ id: string; code: string; name: string; is_active: boolean }>
-      >("/academic/semesters");
-      const coursesPromise = safeFetch<Course[]>("/academic/courses");
+      const publicFetchOpts: RequestInit = { credentials: "omit" };
+      const campusesPromise = cachedCatalog
+        ? Promise.resolve(cachedCatalog.campuses)
+        : safeFetch<Campus[]>("/academic/campuses", publicFetchOpts);
+      const semestersPromise = cachedCatalog
+        ? Promise.resolve(null)
+        : safeFetch<
+            Array<{ id: string; code: string; name: string; is_active: boolean }>
+          >("/academic/semesters", publicFetchOpts);
+      const coursesPromise = cachedCatalog
+        ? Promise.resolve(cachedCatalog.courses)
+        : safeFetch<Course[]>("/academic/courses", publicFetchOpts);
 
       let loadedCampuses = DEMO_CAMPUSES;
       const [me, dbCampuses] = await Promise.all([mePromise, campusesPromise]);
@@ -765,24 +839,44 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         clearAuthSession();
       }
 
+      if (cachedCatalog) {
+        setSemesters(cachedCatalog.semesters);
+        setCourses(cachedCatalog.courses);
+        return;
+      }
+
       const [dbSemesters, dbCourses] = await Promise.all([
         semestersPromise,
         coursesPromise,
       ]);
       if (!active) return;
 
+      let mappedSemesters: Semester[] | null = null;
       if (dbSemesters && dbSemesters.length > 0) {
-        setSemesters(
-          dbSemesters.map((s) => ({
-            id: s.id,
-            code: s.code,
-            name: s.name,
-            isActive: s.is_active,
-          }))
-        );
+        mappedSemesters = dbSemesters.map((s) => ({
+          id: s.id,
+          code: s.code,
+          name: s.name,
+          isActive: s.is_active,
+        }));
+        setSemesters(mappedSemesters);
       }
       if (dbCourses && dbCourses.length > 0) {
         setCourses(dbCourses);
+      }
+      if (
+        dbCampuses &&
+        dbCampuses.length > 0 &&
+        mappedSemesters &&
+        mappedSemesters.length > 0 &&
+        dbCourses &&
+        dbCourses.length > 0
+      ) {
+        writeCachedAcademicCatalog({
+          campuses: loadedCampuses,
+          semesters: mappedSemesters,
+          courses: dbCourses,
+        });
       }
     })();
     return () => {
@@ -797,7 +891,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (typeof document === "undefined" || document.visibilityState === "visible") {
         void refreshWorkspace();
       }
-    }, 20000);
+    }, WORKSPACE_POLL_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [backendAuthed, refreshWorkspace]);
 
@@ -808,7 +902,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         event.type === "match.updated" ||
         event.type === "notification.created"
       ) {
-        void refreshWorkspace();
+        void refreshWorkspace({ force: true });
         return;
       }
       if (event.type === "chat.typing" && event.data) {
@@ -1106,7 +1200,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     });
     if (backendAuthed) {
       // Campus/major changes can change which candidates are visible.
-      void refreshWorkspace();
+      void refreshWorkspace({ force: true });
     }
   };
 
@@ -1151,7 +1245,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           expires_at: req.expiresAt ? `${req.expiresAt}T23:59:59Z` : null,
         }),
       });
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       return;
     }
 
@@ -1186,7 +1280,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         reportError(err, "Không cập nhật được yêu cầu. Thử lại nhé.");
         throw err;
       }
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       return;
     }
     setRequests((prev) =>
@@ -1216,7 +1310,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         reportError(err, "Không cập nhật được yêu cầu. Thử lại nhé.");
       }
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       return;
     }
     setRequests((prev) =>
@@ -1341,7 +1435,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         if (res.match && res.match_created) {
           const match = mapMatch(res.match);
           setMatches((prev) => [match, ...prev.filter((m) => m.id !== match.id)]);
-          void refreshWorkspace();
+          void refreshWorkspace({ force: true });
           return {
             matched: true,
             swiped: true,
@@ -1460,7 +1554,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         reportError(err, "Không cập nhật được trạng thái Match. Thử lại nhé.");
       }
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       return;
     }
 
@@ -1666,7 +1760,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (!backendAuthed) return false;
     try {
       await apiFetch("/class-swap/swipes/undo", { method: "POST" });
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       return true;
     } catch (err) {
       reportError(err, "Không hoàn tác được lượt quẹt.");
@@ -1681,7 +1775,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         method: "POST",
         body: JSON.stringify({ reason: reason || null }),
       });
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
     } catch (err) {
       reportError(err, "Không chặn được người dùng.");
       throw err;
@@ -1721,7 +1815,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
     } catch (err) {
       reportError(err, "Không gửi được đánh giá.");
       throw err;

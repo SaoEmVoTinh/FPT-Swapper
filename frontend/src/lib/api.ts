@@ -83,7 +83,7 @@ export async function apiFetch<T>(
       "Content-Type": "application/json",
       ...(options.headers || {}),
     },
-    credentials: "include",
+    credentials: options.credentials ?? "include",
   });
 
   if (

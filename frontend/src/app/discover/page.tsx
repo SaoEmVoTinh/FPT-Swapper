@@ -231,7 +231,7 @@ export default function DiscoverPage() {
     setNeedsRequestPrompt(null);
     setLocalError(null);
     try {
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       if (viewMode === "cycles" && isAuthenticated) {
         await loadCycles();
       } else if (viewMode === "insights" && isAuthenticated) {
@@ -299,7 +299,7 @@ export default function DiscoverPage() {
           `${c.req_a_id}-${c.req_b_id}-${c.req_c_id}` === key ? updated : c
         )
       );
-      await refreshWorkspace();
+      await refreshWorkspace({ force: true });
       setLikeFeedback(
         updated.status === "CONFIRMED"
           ? "Cả 3 bạn đã xác nhận! Nhóm chat 3 bên đã tạo."
@@ -319,7 +319,7 @@ export default function DiscoverPage() {
     setLocalError(null);
     try {
       await apiFetch(`/class-swap/cycles/${proposalId}/decline`, { method: "POST" });
-      await Promise.all([loadCycles(), refreshWorkspace()]);
+      await Promise.all([loadCycles(), refreshWorkspace({ force: true })]);
     } catch (err) {
       setLocalError(
         err instanceof ApiError ? err.message : "Không từ chối được vòng đổi 3 bên."
