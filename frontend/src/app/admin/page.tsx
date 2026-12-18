@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   Ban,
   BarChart3,
+  Bell,
   BookOpen,
   Bug,
   Building2,
@@ -40,6 +41,7 @@ import {
   Upload,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 
 import { QRCodeSVG } from "qrcode.react";
@@ -313,6 +315,24 @@ export default function AdminPage() {
   const [showSameCoursePanel, setShowSameCoursePanel] = useState(true);
   const [copiedRequestId, setCopiedRequestId] = useState<string | null>(null);
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+  const [notifyModal, setNotifyModal] = useState<{
+    sourceKey?: string;
+    courseCode?: string;
+    campusName?: string;
+    recipients: Array<{
+      studentId: string;
+      name: string;
+      studentCode: string;
+      email: string;
+      postCount: number;
+      swaps: string[];
+    }>;
+  } | null>(null);
+  const [notifySelectedStudentIds, setNotifySelectedStudentIds] = useState<string[]>([]);
+  const [notifyTitle, setNotifyTitle] = useState("");
+  const [notifyBody, setNotifyBody] = useState("");
+  const [sendingTargetedNotify, setSendingTargetedNotify] = useState(false);
+  const [notifiedClusterKeys, setNotifiedClusterKeys] = useState<Record<string, number>>({});
 
   // Add course form
   const [courseCode, setCourseCode] = useState("");
@@ -1160,6 +1180,134 @@ export default function AdminPage() {
       }, 2000);
     } catch {
       setErrorMsg("Không copy được vào clipboard.");
+    }
+  }
+
+  function openNotifyModalFromItems(
+    items: AdminRequestItem[],
+    meta?: {
+      sourceKey?: string;
+      courseCode?: string;
+      campusName?: string;
+      potentialMatchPairs?: number;
+    },
+  ) {
+    if (items.length === 0) return;
+    const byStudent = new Map<
+      string,
+      {
+        studentId: string;
+        name: string;
+        studentCode: string;
+        email: string;
+        postCount: number;
+        swaps: string[];
+      }
+    >();
+    for (const it of items) {
+      const swapLabel = `${it.current_class_code || "?"} → ${it.target_class_code || "Bất kỳ"}`;
+      const existing = byStudent.get(it.student_id);
+      if (existing) {
+        existing.postCount += 1;
+        existing.swaps.push(swapLabel);
+      } else {
+        byStudent.set(it.student_id, {
+          studentId: it.student_id,
+          name: it.student_name || it.student_code || it.student_email,
+          studentCode: it.student_code,
+          email: it.student_email,
+          postCount: 1,
+          swaps: [swapLabel],
+        });
+      }
+    }
+    const recipients = Array.from(byStudent.values());
+    const courseSet = new Set(
+      items.map((it) => (it.course_code || "").trim().toUpperCase()).filter(Boolean),
+    );
+    const campusSet = new Set(
+      items.map((it) => it.campus_name || "Chưa rõ cơ sở").filter(Boolean),
+    );
+    const courseCode =
+      meta?.courseCode || (courseSet.size === 1 ? Array.from(courseSet)[0] : undefined);
+    const campusName =
+      meta?.campusName || (campusSet.size === 1 ? Array.from(campusSet)[0] : undefined);
+
+    const swapSummary = items
+      .slice(0, 5)
+      .map((it) => `${it.current_class_code || "?"} → ${it.target_class_code || "Bất kỳ"}`)
+      .join(", ");
+
+    let defaultTitle: string;
+    let defaultBody: string;
+    if (recipients.length === 1 && items.length > 1 && courseCode) {
+      defaultTitle = `Nhắc nhở: Bạn đang có ${items.length} tin đăng trùng môn ${courseCode}`;
+      defaultBody = `Admin phát hiện bạn đang có ${items.length} tin đăng cùng môn ${courseCode}${campusName ? ` (${campusName})` : ""}. Bạn vui lòng vào mục Tin đăng của tôi trên FSwapper để kiểm tra, giữ lại tin phù hợp nhất và ẩn hoặc hủy tin trùng nhé!`;
+    } else if (courseCode && (meta?.potentialMatchPairs ?? 0) > 0) {
+      defaultTitle = `Có bạn cùng môn ${courseCode} đang muốn đổi lớp phù hợp!`;
+      defaultBody = `Admin phát hiện có ${recipients.length} sinh viên cùng môn ${courseCode}${campusName ? ` tại ${campusName}` : ""} đang đăng đổi lớp (${swapSummary}) và có khả năng khớp lớp với bạn. Hãy vào mục Khám phá (Discover) trên FSwapper để quẹt và nhắn tin trao đổi ngay nhé!`;
+    } else if (courseCode) {
+      defaultTitle = `Có ${recipients.length} tin đăng cùng môn ${courseCode}${campusName ? ` (${campusName})` : ""}`;
+      defaultBody = `Hiện đang có ${recipients.length} sinh viên cùng đăng nhu cầu đổi lớp môn ${courseCode}${campusName ? ` tại ${campusName}` : ""} (${swapSummary}). Bạn hãy vào mục Khám phá (Discover) trên FSwapper để kiểm tra và kết nối đổi lớp nhé!`;
+    } else {
+      defaultTitle = "Thông báo về tin đăng đổi lớp của bạn trên FSwapper";
+      defaultBody =
+        "Admin vừa kiểm tra các tin đăng đổi lớp và phát hiện có sinh viên khác cùng nhu cầu với bạn. Bạn hãy vào FSwapper (mục Khám phá / Tin đăng của tôi) để kiểm tra và kết nối ngay nhé!";
+    }
+
+    setNotifyModal({
+      sourceKey: meta?.sourceKey,
+      courseCode,
+      campusName,
+      recipients,
+    });
+    setNotifySelectedStudentIds(recipients.map((r) => r.studentId));
+    setNotifyTitle(defaultTitle);
+    setNotifyBody(defaultBody);
+  }
+
+  async function handleSendTargetedNotification(e: React.FormEvent) {
+    e.preventDefault();
+    if (!notifyModal || notifySelectedStudentIds.length === 0) return;
+    if (notifyTitle.trim().length < 2 || notifyBody.trim().length < 4) {
+      setErrorMsg("Vui lòng nhập tiêu đề và nội dung thông báo hợp lệ.");
+      return;
+    }
+    setSendingTargetedNotify(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await apiFetch<{ sent_count: number; email_sent_count?: number }>(
+        "/admin/notifications/send",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            student_ids: notifySelectedStudentIds,
+            title: notifyTitle.trim(),
+            body: notifyBody.trim(),
+            course_code: notifyModal.courseCode || null,
+          }),
+        },
+      );
+      if (notifyModal.sourceKey) {
+        const key = notifyModal.sourceKey;
+        setNotifiedClusterKeys((prev) => ({ ...prev, [key]: res.sent_count }));
+      }
+      setNotifyModal(null);
+      setSuccessMsg(
+        `Đã gửi thông báo đến ${res.sent_count} sinh viên${
+          res.email_sent_count && res.email_sent_count > 0
+            ? ` (gồm ${res.email_sent_count} email)`
+            : ""
+        }.`,
+      );
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.message : "Không gửi được thông báo đến sinh viên.",
+      );
+    } finally {
+      setSendingTargetedNotify(false);
     }
   }
 
@@ -2157,26 +2305,56 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isFocused) {
-                              setRequestCampusFilter("ALL");
-                              setRequestCourseFilter("ALL");
-                            } else {
-                              setRequestCampusFilter(cluster.campusName);
-                              setRequestCourseFilter(cluster.courseCode);
-                              setRequestSort("course");
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isFocused) {
+                                setRequestCampusFilter("ALL");
+                                setRequestCourseFilter("ALL");
+                              } else {
+                                setRequestCampusFilter(cluster.campusName);
+                                setRequestCourseFilter(cluster.courseCode);
+                                setRequestSort("course");
+                              }
+                            }}
+                            className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                              isFocused
+                                ? "bg-orange-500 text-white hover:bg-orange-600"
+                                : "bg-slate-100 text-slate-700 hover:bg-indigo-100 hover:text-indigo-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                            }`}
+                          >
+                            {isFocused ? "Bỏ lọc cụm" : "Lọc xem"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openNotifyModalFromItems(cluster.items, {
+                                sourceKey: cluster.key,
+                                courseCode: cluster.courseCode,
+                                campusName: cluster.campusName,
+                                potentialMatchPairs: cluster.potentialMatchPairs,
+                              })
                             }
-                          }}
-                          className={`w-full rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                            isFocused
-                              ? "bg-orange-500 text-white hover:bg-orange-600"
-                              : "bg-slate-100 text-slate-700 hover:bg-indigo-100 hover:text-indigo-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
-                          }`}
-                        >
-                          {isFocused ? "Đang lọc cụm này (Bấm để bỏ)" : "Lọc xem cụm này"}
-                        </button>
+                            className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                              notifiedClusterKeys[cluster.key]
+                                ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                : "bg-indigo-600 text-white hover:bg-indigo-700"
+                            }`}
+                          >
+                            {notifiedClusterKeys[cluster.key] ? (
+                              <>
+                                <Check className="h-3.5 w-3.5" />
+                                Đã báo ({notifiedClusterKeys[cluster.key]})
+                              </>
+                            ) : (
+                              <>
+                                <Bell className="h-3.5 w-3.5" />
+                                Báo {cluster.uniqueStudentCount} SV
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -2189,7 +2367,20 @@ export default function AdminPage() {
                 <span className="font-semibold text-rose-800 dark:text-rose-200">
                   Đã chọn {selectedRequestIds.length} tin đăng
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = requests.filter((r) =>
+                        selectedRequestIds.includes(r.id),
+                      );
+                      openNotifyModalFromItems(chosen);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 font-semibold text-white hover:bg-indigo-700"
+                  >
+                    <Bell className="h-3.5 w-3.5" />
+                    Thông báo SV đã chọn
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleBulkDeleteRequests()}
@@ -3298,6 +3489,157 @@ export default function AdminPage() {
                 </div>
               </form>
             )}
+          </div>
+        )}
+
+        {/* Targeted notification modal for overlapping/same-course requests */}
+        {notifyModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                    <Bell className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Thông báo đến sinh viên
+                      {notifyModal.courseCode ? ` · ${notifyModal.courseCode}` : ""}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Gửi thông báo trực tiếp trong app (và email nếu SV đã bật nhận mail).
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotifyModal(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  aria-label="Đóng"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSendTargetedNotification} className="mt-4 space-y-3.5">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      Người nhận ({notifySelectedStudentIds.length}/{notifyModal.recipients.length} SV)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNotifySelectedStudentIds(
+                          notifySelectedStudentIds.length === notifyModal.recipients.length
+                            ? []
+                            : notifyModal.recipients.map((r) => r.studentId),
+                        )
+                      }
+                      className="font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                    >
+                      {notifySelectedStudentIds.length === notifyModal.recipients.length
+                        ? "Bỏ chọn tất cả"
+                        : "Chọn tất cả"}
+                    </button>
+                  </div>
+                  <div className="max-h-36 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-2 dark:border-slate-700 dark:bg-slate-800/60">
+                    {notifyModal.recipients.map((rec) => {
+                      const checked = notifySelectedStudentIds.includes(rec.studentId);
+                      return (
+                        <label
+                          key={rec.studentId}
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-white dark:hover:bg-slate-800"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) =>
+                                setNotifySelectedStudentIds((prev) =>
+                                  e.target.checked
+                                    ? [...prev, rec.studentId]
+                                    : prev.filter((id) => id !== rec.studentId),
+                                )
+                              }
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                            />
+                            <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                              {rec.name}
+                            </span>
+                            <span className="shrink-0 text-[11px] text-slate-500">
+                              ({rec.studentCode})
+                            </span>
+                            {rec.postCount > 1 && (
+                              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                {rec.postCount} tin
+                              </span>
+                            )}
+                          </div>
+                          <span className="shrink-0 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                            {rec.swaps[0]}
+                            {rec.swaps.length > 1 ? ` (+${rec.swaps.length - 1})` : ""}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Tiêu đề thông báo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={160}
+                    value={notifyTitle}
+                    onChange={(e) => setNotifyTitle(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Nội dung thông báo
+                  </label>
+                  <textarea
+                    required
+                    minLength={4}
+                    maxLength={2000}
+                    rows={4}
+                    value={notifyBody}
+                    onChange={(e) => setNotifyBody(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setNotifyModal(null)}
+                    disabled={sendingTargetedNotify}
+                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      sendingTargetedNotify || notifySelectedStudentIds.length === 0
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {sendingTargetedNotify
+                      ? "Đang gửi..."
+                      : `Gửi thông báo (${notifySelectedStudentIds.length} SV)`}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
       </div>

@@ -150,6 +150,13 @@ class AdminBroadcastRequest(BaseModel):
     campus_id: uuid.UUID | None = None
 
 
+class AdminNotifyStudentsRequest(BaseModel):
+    student_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=2, max_length=160)
+    body: str = Field(min_length=4, max_length=2000)
+    course_code: str | None = Field(default=None, max_length=64)
+
+
 class AdminFeedbackReplyItem(BaseModel):
     id: str
     admin_id: uuid.UUID | None = None

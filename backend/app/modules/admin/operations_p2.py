@@ -596,3 +596,71 @@ def broadcast_system_announcement(
     )
     db.commit()
     return {"sent_count": sent_count}
+
+
+def send_targeted_notifications(
+    db: Session,
+    actor: Student,
+    student_ids: list[uuid.UUID],
+    title: str,
+    body: str,
+    course_code: str | None = None,
+) -> dict:
+    unique_ids = list(dict.fromkeys(student_ids))
+    if not unique_ids:
+        raise HTTPException(422, "Vui lòng chọn ít nhất 1 sinh viên để gửi thông báo.")
+
+    clean_title = title.strip()
+    clean_body = body.strip()
+    if len(clean_title) < 2 or len(clean_body) < 4:
+        raise HTTPException(422, "Tiêu đề và nội dung thông báo không được để trống.")
+
+    targets = (
+        db.query(Student)
+        .filter(
+            Student.id.in_(unique_ids),
+            Student.status == AccountStatus.ACTIVE,
+        )
+        .all()
+    )
+
+    sent_count = 0
+    email_sent_count = 0
+    for target in targets:
+        db.add(
+            Notification(
+                student_id=target.id,
+                notification_type=NotificationType.SYSTEM,
+                title=clean_title,
+                body=clean_body,
+                is_read=False,
+                reference_id=None,
+            )
+        )
+        dispatch_res = dispatch_out_of_app(
+            db, target.id, clean_title, clean_body, kind="SYSTEM"
+        )
+        if dispatch_res.get("email_sent"):
+            email_sent_count += 1
+        sent_count += 1
+
+    db.add(
+        AuditLog(
+            actor_id=actor.id,
+            action="ADMIN_NOTIFY_STUDENTS",
+            entity_type="notification",
+            details={
+                "title": clean_title,
+                "course_code": course_code.strip().upper() if course_code else None,
+                "requested_count": len(unique_ids),
+                "sent_count": sent_count,
+                "email_sent_count": email_sent_count,
+                "student_ids": [str(t.id) for t in targets[:50]],
+            },
+        )
+    )
+    db.commit()
+    return {
+        "sent_count": sent_count,
+        "email_sent_count": email_sent_count,
+    }

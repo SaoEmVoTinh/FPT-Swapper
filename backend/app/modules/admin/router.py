@@ -18,6 +18,7 @@ from app.modules.admin.operations_p2 import (
     bulk_update_user_status,
     export_admin_csv,
     import_timetable_rows,
+    send_targeted_notifications,
 )
 from app.modules.admin.schemas import (
     AdminAuditLogItem,
@@ -27,6 +28,7 @@ from app.modules.admin.schemas import (
     AdminCreateUserRequest,
     AdminFeedbackItem,
     AdminImportTimetableRequest,
+    AdminNotifyStudentsRequest,
     AdminOverviewResponse,
     AdminReplyFeedbackRequest,
     AdminReportItem,
@@ -262,4 +264,20 @@ def admin_broadcast(
         title=payload.title,
         body=payload.body,
         campus_id=payload.campus_id,
+    )
+
+
+@router.post("/notifications/send")
+def admin_notify_students(
+    payload: AdminNotifyStudentsRequest,
+    actor: Student = Depends(get_current_staff),
+    db: Session = Depends(get_db),
+) -> dict:
+    return send_targeted_notifications(
+        db,
+        actor,
+        student_ids=payload.student_ids,
+        title=payload.title,
+        body=payload.body,
+        course_code=payload.course_code,
     )
