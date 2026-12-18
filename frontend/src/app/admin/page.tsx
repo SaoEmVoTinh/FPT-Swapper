@@ -1274,8 +1274,8 @@ export default function AdminPage() {
       return;
     }
     setSendingTargetedNotify(true);
-    setErrorMsg(null);
-    setSuccessMsg(null);
+    setErrorMsg("");
+    setFlashMsg("");
     try {
       const res = await apiFetch<{ sent_count: number; email_sent_count?: number }>(
         "/admin/notifications/send",
@@ -1294,7 +1294,7 @@ export default function AdminPage() {
         setNotifiedClusterKeys((prev) => ({ ...prev, [key]: res.sent_count }));
       }
       setNotifyModal(null);
-      setSuccessMsg(
+      setFlashMsg(
         `Đã gửi thông báo đến ${res.sent_count} sinh viên${
           res.email_sent_count && res.email_sent_count > 0
             ? ` (gồm ${res.email_sent_count} email)`
